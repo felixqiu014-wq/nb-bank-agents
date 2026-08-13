@@ -1,0 +1,102 @@
+<template>
+  <section v-if="source === 'empty'" class="data-state data-state-empty" role="status">
+    <span class="data-state-kicker">DATA REQUIRED</span>
+    <h2>暂无可用业务数据</h2>
+    <p>当前没有已确认的业务数据，请先完成资料上传与审阅。</p>
+    <RouterLink class="data-state-action" :to="uploadRoute">上传资料</RouterLink>
+  </section>
+  <div v-else class="data-state data-state-banner is-uploaded" role="status">
+    <strong>业务数据</strong>
+    <span>当前视图由已确认上传数据生成。</span>
+  </div>
+</template>
+
+<script setup lang="ts">
+import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
+
+const props = defineProps<{
+  source: 'uploaded' | 'empty';
+  target: string;
+}>();
+
+const uploadRoute = computed(() => ({
+  name: 'upload-review',
+  query: { target: props.target }
+}));
+</script>
+
+<style scoped>
+.data-state {
+  border: 1px solid var(--line, rgba(42, 36, 28, 0.14));
+  background: var(--paper-1, rgba(255, 255, 255, 0.9));
+  color: var(--ink, #2a241c);
+}
+
+.data-state-banner {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 0 0 14px;
+  padding: 9px 14px;
+  font-size: 12px;
+}
+
+.data-state-banner strong {
+  color: var(--brand, #ff8503);
+}
+
+.data-state-banner.is-uploaded strong {
+  color: var(--up, #16853a);
+}
+
+.data-state-empty {
+  margin-top: 20px;
+  padding: 48px;
+  text-align: center;
+}
+
+.data-state-empty h2 {
+  margin: 8px 0;
+  font-size: 24px;
+}
+
+.data-state-empty p {
+  margin: 0 auto 24px;
+  color: var(--ink-mute, #8f8674);
+}
+
+.data-state-kicker {
+  color: var(--brand, #ff8503);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+}
+
+/* 主行动：暖橙体系（与全站 .primary-btn 同语义），不再使用旧墨金冷色块 */
+.data-state-action {
+  display: inline-flex;
+  align-items: center;
+  height: 40px;
+  padding: 0 20px;
+  border: 1px solid var(--brand, #ff8503);
+  border-radius: var(--r-ctrl, 3px);
+  background: linear-gradient(135deg, var(--brand-soft, #ffb60a), var(--brand, #ff8503));
+  color: #fff;
+  font-size: 12px;
+  letter-spacing: .1em;
+  text-decoration: none;
+  transition: filter .25s var(--expo, ease), transform .25s var(--expo, ease), box-shadow .25s var(--expo, ease);
+}
+
+.data-state-action:hover {
+  filter: brightness(1.06);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-brand, 0 12px 28px -10px rgba(255, 133, 3, .35));
+}
+
+.data-state-action:active {
+  transform: translateY(0) scale(.98);
+  box-shadow: none;
+}
+</style>

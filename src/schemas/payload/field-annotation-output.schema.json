@@ -1,0 +1,35 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/payload/field-annotation-output.schema.json",
+  "title": "FieldAnnotationOutput",
+  "description": "字段归一输出：AI 只回填 tag；前端根据 tag 与元数据字段表匹配 key 并赋值。兼容 field_mapping_collection 外壳。",
+  "type": "object",
+  "required": ["templateType", "columns"],
+  "properties": {
+    "schemaVersion": { "type": "string", "default": "1.2" },
+    "templateType": { "const": "field_mapping_collection" },
+    "filename": { "type": "string" },
+    "sheetName": { "type": "string" },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["columnIndex", "tag"],
+        "properties": {
+          "columnIndex": { "type": "integer", "minimum": 0 },
+          "tag": { "type": "string", "description": "AI 判断后的最终标签；不确定为空；忽略列为 __ignore__。" },
+          "confidence": { "type": ["number", "null"] },
+          "reason": { "type": "string" },
+          "requiresReview": { "type": "boolean" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "reviewFields": { "type": "array" },
+    "schemas": {
+      "type": "array",
+      "description": "兼容旧工作流的字段映射外壳；若存在，前端会读取 schemas[0].columns。"
+    }
+  },
+  "additionalProperties": true
+}

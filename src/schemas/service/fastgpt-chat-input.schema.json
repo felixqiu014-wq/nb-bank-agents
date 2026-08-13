@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/service/fastgpt-chat-input.schema.json",
+  "title": "FastGPTChatInput",
+  "type": "object",
+  "properties": {
+    "configKey": { "type": "string" },
+    "text": { "type": "string" },
+    "content": {},
+    "files": { "type": "array" },
+    "messages": { "type": "array" },
+    "variables": { "type": "object", "additionalProperties": true },
+    "stream": { "type": "boolean" },
+    "detail": { "type": "boolean" }
+  },
+  "additionalProperties": true
+}

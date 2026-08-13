@@ -1,0 +1,307 @@
+/* ============================================================
+   页面骨架与共享元件（v3 页面层唯一定义）
+   收纳：页面骨架 / 中档按钮 / 共享小元件 / Toast / reveal 入场。
+   页面 CSS（financing/audit/forecast/analysis/home）只写业务布局，
+   不再重复定义本文件内容。token 与控件尺寸标尺见 system.css。
+   ============================================================ */
+
+/* ================= 页面骨架 ================= */
+
+.stage { min-height: 100vh; margin-left: 88px; padding-bottom: 90px; }
+
+.stage-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px 20px; flex-wrap: wrap;
+  padding: 20px clamp(22px, 3.5vw, 52px);
+  border-bottom: 1px solid var(--line);
+}
+
+.stage-pill {
+  padding: 6px 12px; border: 1px solid var(--line-gold); border-radius: 2px;
+  color: var(--gold); font-family: var(--mono); font-size: 10px; letter-spacing: .16em;
+  white-space: nowrap;
+}
+
+.title-band {
+  display: flex; align-items: flex-end; justify-content: space-between; gap: 20px;
+  padding: clamp(26px, 4.5vh, 46px) clamp(22px, 3.5vw, 52px) 20px;
+}
+.title-band .sub { max-width: 720px; margin: 12px 0 0; color: var(--ink-mute); font-size: 13px; line-height: 1.9; }
+
+/* 面板基座：.panel 容器 + .section-head/.panel-head 头（两者同构，后者为审核页命名） */
+.panel { border: 1px solid var(--line); border-radius: 3px; background: var(--paper-1); }
+
+.section-head, .panel-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+  min-width: 0; padding: 16px 18px 12px;
+  flex-wrap: wrap;
+}
+.section-head { border-bottom: 1px solid var(--line); }
+.section-head > div, .panel-head > div { min-width: 0; }
+.section-head h2 { margin: 0; font-family: var(--serif); font-size: 20px; letter-spacing: .04em; }
+.panel-head h2 { margin: 0; font-family: var(--serif); font-size: 18px; }
+.section-head p, .panel-head p { margin: 5px 0 0; color: var(--ink-mute); font-size: 11px; line-height: 1.7; }
+
+.panel-pad { padding: 14px 18px 18px; }
+
+/* ================= 中档按钮（34px，页面主行动） ================= */
+
+.primary-btn, .soft-btn, .ghost-btn {
+  display: inline-flex; align-items: center; text-decoration: none;
+  height: var(--ctrl-h-md); padding: 0 14px; border-radius: 2px; font-size: 12px; cursor: pointer;
+  transition: all .25s var(--expo); white-space: nowrap;
+}
+.primary-btn { border: 1px solid var(--brand); background: var(--brand); color: #fff; }
+.primary-btn:hover:not(:disabled) { filter: brightness(1.08); transform: translateY(-1px); box-shadow: 0 10px 22px -14px rgba(255, 133, 3, .65); }
+.soft-btn { border: 1px solid var(--line-gold); background: transparent; color: var(--gold); }
+.soft-btn:hover:not(:disabled) { background: rgba(255, 133, 3, .1); transform: translateY(-1px); }
+.ghost-btn { border: 1px solid var(--line); background: transparent; color: var(--ink-soft); }
+.ghost-btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold); transform: translateY(-1px); }
+.primary-btn:active:not(:disabled), .soft-btn:active:not(:disabled), .ghost-btn:active:not(:disabled) { transform: translateY(0) scale(.97); box-shadow: none; }
+.primary-btn:disabled, .soft-btn:disabled, .ghost-btn:disabled { opacity: .48; cursor: not-allowed; transform: none; }
+
+/* 工具级小按钮（28px）：台账工具行、表内操作 */
+.mini-btn {
+  height: var(--ctrl-h-sm); padding: 0 10px; border: 1px solid var(--line); border-radius: 2px;
+  background: transparent; color: var(--ink-soft); font-size: 11px; cursor: pointer;
+  transition: all .25s var(--expo); white-space: nowrap;
+}
+.mini-btn:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-1px); }
+.mini-btn:active { transform: translateY(0) scale(.97); }
+.mini-btn.is-gold { border-color: var(--line-gold); color: var(--gold); }
+.mini-btn.is-gold:hover { background: rgba(255, 133, 3, .1); }
+.mini-btn.is-primary { background: var(--brand); border-color: var(--brand); color: #fff; }
+.mini-btn.is-primary:hover { filter: brightness(1.08); color: #fff; }
+.mini-btn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* 无蒙版弹层：仅挂载内容面板，不创建全屏背景层或阻止页面交互。 */
+.modal-layer,
+.tpl-layer {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  pointer-events: none;
+}
+.modal-layer > *,
+.tpl-layer > * { pointer-events: auto; }
+
+/* 弹层关闭钮（融资模态 / 通用对话框） */
+.close-btn {
+  border: 0; background: transparent; color: var(--ink-mute); font-size: 20px; cursor: pointer; line-height: 1;
+  transition: color .2s ease, background .2s ease, transform .2s ease;
+}
+.close-btn:hover { color: var(--risk); background: rgba(242, 75, 68, .06); transform: rotate(90deg); }
+.close-btn:active { transform: rotate(90deg) scale(.92); }
+
+/* 返回上传入口（融资/预测/分析标题带共用，中档高度） */
+.back-upload-btn {
+  display: inline-flex; align-items: center; height: var(--ctrl-h-md); padding: 0 14px;
+  border: 1px solid var(--line); border-radius: 2px; color: var(--ink-soft);
+  font-size: 12px; text-decoration: none; white-space: nowrap; transition: all .25s var(--expo);
+}
+.back-upload-btn:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-1px); }
+.back-upload-btn:active { transform: translateY(0) scale(.98); }
+
+/* ================= 共享元件 ================= */
+
+/* 模式切换 segment（审核场景入口 / 经营分析模式） */
+.mode-segment {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  background: var(--paper-1);
+  overflow: hidden;
+}
+.mode-segment button {
+  position: relative;
+  height: 36px;
+  padding: 0 18px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-mute);
+  font-size: 12px;
+  letter-spacing: .06em;
+  cursor: pointer;
+  overflow: hidden;
+  transition: color .18s var(--expo), background .18s var(--expo),
+              box-shadow .18s var(--expo), transform .18s var(--expo);
+}
+.mode-segment button::after {
+  content: "";
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform .25s var(--expo);
+}
+.mode-segment button:last-child { border-right: 0; }
+.mode-segment button:hover { color: var(--brand); background: rgba(42, 36, 28, .035); }
+.mode-segment button.active {
+  background: rgba(255, 133, 3, .08);
+  color: var(--brand);
+  box-shadow: inset 0 0 0 1px rgba(255, 133, 3, .45);
+}
+.mode-segment button.active::after { transform: scaleX(1); }
+.mode-segment button:active { transform: scale(.97); }
+
+/* 图卡工具栏 + 迷你分段（融资图表周期 / 预测图表口径） */
+.chart-toolbar { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.chart-toolbar select,
+.chart-toolbar input[type="date"] {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid var(--line);
+  border-radius: 2px;
+  background: var(--paper-1);
+  color: var(--ink-2);
+  font-size: 11px;
+  font-family: var(--mono);
+  outline: none;
+}
+.chart-toolbar select:focus,
+.chart-toolbar input[type="date"]:focus { border-color: var(--gold); }
+
+/* seg-mini 为工具密度（30px），不参与 --ctrl-h-sm 28px 档 */
+.seg-mini { display: inline-flex; border: 1px solid var(--line); border-radius: 2px; overflow: hidden; }
+.seg-mini button {
+  position: relative;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-mute);
+  font-size: 11px;
+  cursor: pointer;
+  overflow: hidden;
+  transition: color .18s var(--expo), background .18s var(--expo),
+              box-shadow .18s var(--expo), transform .18s var(--expo);
+}
+.seg-mini button::after {
+  content: "";
+  position: absolute;
+  left: 7px;
+  right: 7px;
+  bottom: 0;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--brand);
+  transform: scaleX(0);
+  transform-origin: center;
+  transition: transform .25s var(--expo);
+}
+.seg-mini button:last-child { border-right: 0; }
+.seg-mini button:hover { color: var(--brand); background: rgba(42, 36, 28, .035); }
+.seg-mini button.active {
+  background: rgba(255, 133, 3, .08);
+  color: var(--brand);
+  box-shadow: inset 0 0 0 1px rgba(255, 133, 3, .45);
+}
+.seg-mini button.active::after { transform: scaleX(1); }
+.seg-mini button:active { transform: scale(.97); }
+
+/* 图表容器基座（各页面高度由业务 CSS 给定） */
+.chart-box { position: relative; width: 100%; }
+.chart-box > div { width: 100%; }
+
+/* 综合分析条（融资预警分析 / 预测风险分析共用） */
+.risk-analysis {
+  margin-top: 12px;
+  padding: 12px 14px;
+  border-left: 2px solid var(--gold);
+  background: rgba(255, 133, 3, .06);
+  color: var(--ink-soft);
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+/* KPI 口径 ⓘ tooltip：ⓘ 圆仅 16px，用 width:max-content 保证说明横排铺开 */
+.info-tip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px; height: 16px;
+  border: 1px solid var(--ink-mute);
+  border-radius: 50%;
+  color: var(--ink-mute);
+  font-size: 10px;
+  font-weight: 700;
+  cursor: help;
+  margin-left: 4px;
+  position: relative;
+  flex-shrink: 0;
+}
+.info-tip:hover,
+.info-tip:focus-visible {
+  border-color: var(--gold);
+  color: var(--gold);
+  background: var(--paper-1);
+}
+.info-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 8px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 320px;
+  text-align: center;
+  padding: 8px 12px;
+  border-radius: 4px;
+  background: var(--paper-2);
+  border: 1px solid var(--line-strong);
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.5;
+  white-space: normal;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity .2s;
+  z-index: var(--z-popover);
+}
+.info-tip:hover::after,
+.info-tip:focus-visible::after { opacity: 1; }
+
+/* ================= Toast（fixed 定位完整版，页面组件 ToastNotice 使用） ================= */
+
+.toast {
+  position: fixed; left: 50%; bottom: 30px; z-index: var(--z-toast); transform: translate(-50%, 16px);
+  padding: 10px 18px; border: 1px solid var(--line-gold); border-radius: var(--r-ctrl);
+  background: var(--ink); color: var(--paper-1); font-size: 12px;
+  opacity: 0; pointer-events: none; transition: all .35s var(--expo);
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ================= 入场编排（reveal） ================= */
+
+[data-reveal] {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity .7s var(--expo), transform .7s var(--expo);
+  transition-delay: calc(var(--i, 0) * 80ms);
+}
+[data-reveal].in { opacity: 1; transform: none; }
+
+/* 行内文字揭示（首页英雄区标题） */
+.line-mask { display: block; overflow: hidden; }
+.line-mask > span {
+  display: block;
+  transform: translateY(110%);
+  transition: transform 1s var(--expo);
+  transition-delay: calc(var(--i, 0) * 110ms);
+}
+.in .line-mask > span, .line-mask.in > span { transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal], .line-mask > span { opacity: 1 !important; transform: none !important; }
+}

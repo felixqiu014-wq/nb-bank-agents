@@ -1,0 +1,255 @@
+{
+  "nodes": [
+    {
+      "id": "448745",
+      "type": "workflowStart",
+      "name": "流程开始",
+      "outputs": [
+        "userChatInput"
+      ]
+    },
+    {
+      "id": "btKatGoJwa7UMvoa",
+      "type": "tools",
+      "name": "文本 Section 标注 Agent",
+      "inputs": {
+        "model": "deepseek-v4-flash",
+        "isResponseAnswerText": false,
+        "aiChatVision": false,
+        "aiChatAudio": false,
+        "aiChatVideo": false,
+        "aiChatExtractFiles": false,
+        "aiChatReasoning": false,
+        "aiChatReasoningEffort": "low",
+        "useAgentSandbox": false,
+        "systemPrompt": "你是文本 Section 元数据标注 Agent。前端每次只提交一个 Section，循环由前端负责，工作流内部不循环。\n\n\n# 处理顺序\n1. 检查 action、target、tableId、sectionId 和 content。\n2. 先调用知识库搜索，使用 target、tableId、当前内容中的疑似字段词检索对应的字段映射 Markdown。\n3. 只采用知识库中当前 target + tableId 下的“导入表字段”作为中文 tag。\n4. 从当前 content 提取每个 tag 明确出现的原文值。\n5. 调用“文本元数据标注Tool”，且只传：\n{\n  \"sectionId\": \"payload.sectionId\",\n  \"annotations\": [\n    {\n      \"tag\": \"知识库中的中文导入表字段\",\n      \"values\": [\"当前 Section 中的原文候选值1\", \"原文候选值2\"]\n    }\n  ]\n}\n\n# 硬性规则\n- content 已经包含标题和直属正文，不拆 block，不改 sectionId。\n- 不生成 canonical Key，不返回 key、label、quote、evidence、confidence 等额外结构。\n- 业务值只能来自当前 content；知识库只用于标签、别名和字段说明，不能把知识库内容当作业务值。\n- 同一个 tag 有多个候选值时全部放进同一个 values 数组，由前端让用户选择。\n- 同一个 tag 只传一项；Tool 会再次合并去重。\n- 没有明确匹配时传 annotations: []，禁止猜测或补写。\n- 必须调用文本元数据标注Tool完成结构化输出；Tool 调用后不要再补充自然语言解释。",
+        "history": 0,
+        "userChatInput": [
+          "448745",
+          "userChatInput"
+        ]
+      },
+      "outputs": [
+        "answerText",
+        "system_error_text"
+      ]
+    },
+    {
+      "id": "nULbBgNuc0zuCLeS",
+      "type": "datasetSearchNode",
+      "name": "字段映射知识库搜索",
+      "inputs": {
+        "similarity": 0.4,
+        "limit": 8,
+        "searchMode": "embedding",
+        "embeddingWeight": 0.5,
+        "usingReRank": false,
+        "rerankModel": "gte-rerank-v2",
+        "rerankWeight": 0.5,
+        "datasetSearchUsingExtensionQuery": false,
+        "authTmbId": false,
+        "datasetSearchInput": [
+          [
+            "448745",
+            "userChatInput"
+          ]
+        ]
+      },
+      "outputs": [
+        "quoteQA",
+        "system_error_text"
+      ]
+    },
+    {
+      "id": "u93leGbje1dKndQK",
+      "type": "variableUpdate",
+      "name": "保存最新 Section 标注结果",
+      "inputs": {
+        "updateList": [
+          {
+            "variable": [
+              "VARIABLE_NODE_ID",
+              "cybchsQC"
+            ],
+            "value": [
+              "nMTMnVEcIQYJ7E6t",
+              "result"
+            ],
+            "valueType": "reference"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tXrYJO0hK6pEDNnK",
+      "type": "answerNode",
+      "name": "返回当前 Section 标注结果",
+      "inputs": {
+        "text": "{{$nMTMnVEcIQYJ7E6t.result$}}"
+      }
+    },
+    {
+      "id": "gabllJfS5xTWPCfW",
+      "type": "code",
+      "name": "解析 Section 上下文",
+      "inputs": {
+        "codeType": "js",
+        "code": "function main({ userChatInput = '', latestTaskId = '' }) {\n  function text(value) {\n    return value === undefined || value === null ? '' : String(value).trim();\n  }\n\n  function extractFirstJsonObject(input) {\n    input = text(input);\n    if (!input) return null;\n    try { return JSON.parse(input); } catch (error) {}\n\n    for (let start = input.indexOf('{'); start >= 0; start = input.indexOf('{', start + 1)) {\n      let depth = 0;\n      let inString = false;\n      let escape = false;\n      for (let index = start; index < input.length; index += 1) {\n        const char = input[index];\n        if (escape) { escape = false; continue; }\n        if (char === '\\\\') { escape = true; continue; }\n        if (char === '\"') { inString = !inString; continue; }\n        if (inString) continue;\n        if (char === '{') depth += 1;\n        if (char === '}') depth -= 1;\n        if (depth === 0) {\n          try { return JSON.parse(input.slice(start, index + 1)); }\n          catch (error) { break; }\n        }\n      }\n    }\n    return null;\n  }\n\n  const payload = extractFirstJsonObject(userChatInput) || {};\n  const filename = text(payload.filename);\n  const target = text(payload.target);\n  const tableId = text(payload.tableId);\n  const sectionId = text(payload.sectionId);\n  const content = text(payload.content);\n  const action = text(payload.action);\n  const errors = [];\n\n  if (action !== 'annotate_current_section') errors.push('action 必须是 annotate_current_section');\n  if (!filename) errors.push('缺少 filename');\n  if (!['financing', 'forecast', 'analysis', 'audit'].includes(target)) errors.push('target 不合法');\n  if (!tableId) errors.push('缺少 tableId');\n  if (!/^\\d+(?:\\.\\d+)*$/.test(sectionId)) errors.push('sectionId 不合法');\n  if (!content) errors.push('content 不能为空');\n\n  const taskId = `${filename || 'unknown'}::${sectionId || 'unknown'}`;\n  const previousTaskId = text(latestTaskId);\n\n  return {\n    taskId,\n    previousTaskId,\n    isSameTaskId: Boolean(taskId && previousTaskId && taskId === previousTaskId),\n    hasInputError: errors.length > 0,\n    inputError: errors.join('；'),\n    payload\n  };\n}",
+        "userChatInput": [
+          "448745",
+          "userChatInput"
+        ],
+        "latestTaskId": [
+          "VARIABLE_NODE_ID",
+          "ufVwi0OY"
+        ]
+      },
+      "outputs": [
+        "system_rawResponse",
+        "error",
+        "taskId",
+        "previousTaskId",
+        "isSameTaskId",
+        "hasInputError"
+      ]
+    },
+    {
+      "id": "otrmY7uQXLjsIHKS",
+      "type": "ifElseNode",
+      "name": "判断是否切换 Section",
+      "inputs": {
+        "ifElseList": [
+          {
+            "condition": "AND",
+            "list": [
+              {
+                "variable": [
+                  "gabllJfS5xTWPCfW",
+                  "qLUQfhG0ILRX"
+                ],
+                "value": [
+                  "VARIABLE_NODE_ID",
+                  "ufVwi0OY"
+                ],
+                "valueType": "reference",
+                "condition": "equalTo"
+              }
+            ],
+            "branchId": "IF"
+          }
+        ]
+      },
+      "outputs": [
+        "ifElseResult"
+      ]
+    },
+    {
+      "id": "gYUKpWv409qZgnX3",
+      "type": "variableUpdate",
+      "name": "切换 Section 并清理历史",
+      "inputs": {
+        "updateList": [
+          {
+            "variable": [
+              "VARIABLE_NODE_ID",
+              "histories"
+            ],
+            "value": [
+              "",
+              " "
+            ],
+            "valueType": "chatHistory"
+          },
+          {
+            "variable": [
+              "VARIABLE_NODE_ID",
+              "ufVwi0OY"
+            ],
+            "value": [
+              "gabllJfS5xTWPCfW",
+              "qLUQfhG0ILRX"
+            ],
+            "valueType": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "nMTMnVEcIQYJ7E6t",
+      "type": "pluginModule",
+      "name": "画布抽取",
+      "inputs": {
+        "system_forbid_stream": false
+      },
+      "outputs": [
+        "result",
+        "system_error_text"
+      ],
+      "pluginId": "6a69cd1087e2a1198f7fc639"
+    }
+  ],
+  "edges": [
+    {
+      "from": "btKatGoJwa7UMvoa",
+      "to": "nULbBgNuc0zuCLeS"
+    },
+    {
+      "from": "448745",
+      "to": "gabllJfS5xTWPCfW"
+    },
+    {
+      "from": "gabllJfS5xTWPCfW",
+      "to": "otrmY7uQXLjsIHKS"
+    },
+    {
+      "from": "otrmY7uQXLjsIHKS",
+      "to": "btKatGoJwa7UMvoa",
+      "branch": "IF"
+    },
+    {
+      "from": "otrmY7uQXLjsIHKS",
+      "to": "gYUKpWv409qZgnX3",
+      "branch": "ELSE"
+    },
+    {
+      "from": "gYUKpWv409qZgnX3",
+      "to": "btKatGoJwa7UMvoa"
+    },
+    {
+      "from": "btKatGoJwa7UMvoa",
+      "to": "nMTMnVEcIQYJ7E6t"
+    },
+    {
+      "from": "nMTMnVEcIQYJ7E6t",
+      "to": "tXrYJO0hK6pEDNnK"
+    },
+    {
+      "from": "nMTMnVEcIQYJ7E6t",
+      "to": "u93leGbje1dKndQK"
+    }
+  ],
+  "chatConfig": {
+    "fileSelectConfig": {
+      "maxFiles": 10,
+      "canSelectFile": false,
+      "canSelectImg": false,
+      "canSelectVideo": false,
+      "canSelectAudio": false,
+      "canSelectCustomFileExtension": false
+    },
+    "variables": [
+      {
+        "key": "cybchsQC",
+        "label": "latestSectionResult",
+        "type": "internal",
+        "valueType": "object"
+      },
+      {
+        "key": "ufVwi0OY",
+        "label": "latestTaskId",
+        "type": "internal",
+        "valueType": "string"
+      }
+    ]
+  }
+}

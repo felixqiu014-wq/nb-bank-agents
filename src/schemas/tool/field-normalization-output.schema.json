@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/tool/field-normalization-output.schema.json",
+  "title": "FieldNormalizationOutput",
+  "description": "字段归一 Tool 极简出参。AI 只回最终 tag，前端基于 tag 与元数据字段表匹配 key 并赋值。",
+  "type": "object",
+  "required": ["templateType", "columns"],
+  "properties": {
+    "schemaVersion": { "type": "string", "default": "1.2" },
+    "templateType": { "const": "field_mapping_collection" },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["columnIndex", "tag"],
+        "properties": {
+          "columnIndex": { "type": "integer", "minimum": 0 },
+          "tag": { "type": "string", "description": "最终标签；不确定为空；忽略为 __ignore__。" },
+          "confidence": { "type": ["number", "null"] },
+          "reason": { "type": "string" },
+          "requiresReview": { "type": "boolean" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

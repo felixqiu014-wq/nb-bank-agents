@@ -1,0 +1,64 @@
+{
+  "nodes": [
+    {
+      "id": "pluginInput",
+      "type": "pluginInput",
+      "name": "插件开始",
+      "outputs": [
+        "sheetName",
+        "columns"
+      ]
+    },
+    {
+      "id": "pluginOutput",
+      "type": "pluginOutput",
+      "name": "插件输出",
+      "inputs": {
+        "schema": [
+          "rSVjEO9EmXP5berh",
+          "schema"
+        ]
+      }
+    },
+    {
+      "id": "pluginConfig",
+      "type": "pluginConfig",
+      "name": "系统配置"
+    },
+    {
+      "id": "rSVjEO9EmXP5berh",
+      "type": "code",
+      "name": "Schema 拼接代码",
+      "inputs": {
+        "codeType": "js",
+        "code": "function main({ sheetName = '', columns = [] }) {\n  function parse(value, fallback, name) {\n    if (value === undefined || value === null || value === '') return fallback;\n    if (typeof value !== 'string') return value;\n    try { return JSON.parse(value); }\n    catch (err) { throw new Error(JSON.stringify({ code: 'INVALID_JSON_INPUT', message: `${name} 不是合法 JSON`, detail: err.message })); }\n  }\n  function text(value) { return value === undefined || value === null ? '' : String(value).trim(); }\n  function num(value, fallback) { const n = Number(value); return Number.isFinite(n) ? n : fallback; }\n  function bool(value) { return value === true || value === 'true'; }\n  function fail(code, message, detail) { throw new Error(JSON.stringify({ code, message, detail: detail || null })); }\n\n  columns = parse(columns, [], 'columns');\n  if (!Array.isArray(columns) || columns.length === 0) fail('EMPTY_COLUMNS', 'columns 必须是非空数组。');\n\n  const templateName = '字段映射模板集合';\n  const lowConfidenceThreshold = 0.7;\n  const reviewConfidenceThreshold = 0.9;\n  const tableId = 'current';\n  const now = new Date().toISOString();\n\n  function normalizeKey(key) {\n    key = text(key);\n    if (!key || key === '__ignore__') return key;\n    return key;\n  }\n  function columnValues(column) {\n    const value = Array.isArray(column.value) ? column.value : [];\n    return value.map(text);\n  }\n  function sourceHeader(column, index) {\n    return text(column.name) || text(column.tag) || `第${index + 1}列`;\n  }\n  function confidenceOf(column, key, requiresReview) {\n    const c = Number(column.confidence);\n    if (Number.isFinite(c)) return c;\n    if (!key) return null;\n    if (requiresReview) return Math.min(0.69, lowConfidenceThreshold - 0.01);\n    return 0.95;\n  }\n  function reviewTypesOf(key, confidence, requiresReview) {\n    const types = [];\n    if (!key) types.push('empty_key');\n    if (Number.isFinite(confidence) && confidence < reviewConfidenceThreshold) types.push('low_confidence');\n    if (requiresReview) types.push('requires_review');\n    return types;\n  }\n\n  const rowCount = Math.max(0, ...columns.map(col => columnValues(col).length));\n  const schemaColumns = columns.map((column, index) => {\n    const viewColumnIndex = num(column.columnIndex, index);\n    const tag = normalizeKey(column.tag);\n    const explicitReview = bool(column.requiresReview) || bool(column.review);\n    const requiresReview = explicitReview || !tag;\n    const confidence = confidenceOf(column, tag, requiresReview);\n    const header = sourceHeader(column, index);\n    return {\n      columnIndex: viewColumnIndex,\n      absoluteColumnIndex: viewColumnIndex,\n      sourceHeader: header,\n      key: tag,\n      label: text(column.label) || tag || header,\n      action: tag ? (tag === '__ignore__' ? 'ignore' : 'map') : 'manual_review',\n      confidence,\n      reason: text(column.reason),\n      requiresReview\n    };\n  });\n\n  function reviewField(column) {\n    const reviewTypes = reviewTypesOf(column.key, column.confidence, column.requiresReview);\n    return {\n      schemaId: tableId,\n      tableId,\n      sheetName: text(sheetName),\n      columnIndex: column.columnIndex,\n      sourceHeader: column.sourceHeader,\n      key: column.key,\n      label: column.label,\n      confidence: column.confidence,\n      reason: column.reason,\n      requiresReview: column.requiresReview,\n      reviewTypes\n    };\n  }\n\n  const reviewFields = schemaColumns\n    .filter(col => col.requiresReview || !col.key || (Number.isFinite(col.confidence) && col.confidence < reviewConfidenceThreshold))\n    .map(reviewField);\n  const lowConfidenceFields = reviewFields.filter(field => field.reviewTypes.includes('low_confidence'));\n  const emptyFields = reviewFields.filter(field => field.reviewTypes.includes('empty_key'));\n\n  const schema = {\n    schemaVersion: '1.1',\n    templateType: 'field_mapping_collection',\n    templateName,\n    thresholds: { lowConfidenceThreshold, reviewConfidenceThreshold },\n    schemas: [{\n      schemaVersion: '1.1',\n      templateType: 'field_mapping',\n      schemaId: tableId,\n      target: {\n        tableId,\n        schemaId: tableId,\n        fileId: '',\n          sheetId: '',\n        sheetName: text(sheetName),\n        tableIndex: 0\n      },\n      range: {\n        startRowIndex: 0,\n        startColumnIndex: 0,\n        headerRowIndex: text(columns[0]?.name) ? 0 : null,\n        autoDetectedHeaderRowOffset: 0,\n        rowCount,\n        columnCount: columns.length\n      },\n      columns: schemaColumns,\n      warnings: []\n    }],\n    reviewFields,\n    lowConfidenceFields,\n    emptyFields,\n    generatedAt: now\n  };\n\n  return { schema };\n}",
+        "sheetName": [
+          "pluginInput",
+          "sheetName"
+        ],
+        "columns": [
+          "pluginInput",
+          "columns"
+        ]
+      },
+      "outputs": [
+        "system_rawResponse",
+        "error",
+        "schema"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "pluginInput",
+      "to": "rSVjEO9EmXP5berh"
+    },
+    {
+      "from": "rSVjEO9EmXP5berh",
+      "to": "pluginOutput"
+    }
+  ],
+  "chatConfig": {
+    "welcomeText": "字段归一化 Tool 已就绪。"
+  }
+}

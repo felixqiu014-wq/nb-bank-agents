@@ -1,0 +1,64 @@
+{
+  "nodes": [
+    {
+      "id": "pluginInput",
+      "type": "pluginInput",
+      "name": "插件开始",
+      "outputs": [
+        "sectionId",
+        "annotations"
+      ]
+    },
+    {
+      "id": "pluginOutput",
+      "type": "pluginOutput",
+      "name": "插件输出",
+      "inputs": {
+        "result": [
+          "rSVjEO9EmXP5berh",
+          "result"
+        ]
+      }
+    },
+    {
+      "id": "pluginConfig",
+      "type": "pluginConfig",
+      "name": "系统配置"
+    },
+    {
+      "id": "rSVjEO9EmXP5berh",
+      "type": "code",
+      "name": "合并 Section 标注结果",
+      "inputs": {
+        "codeType": "js",
+        "code": "function main({ sectionId = '', annotations = [] }) {\n  function parse(value, fallback, name) {\n    if (value === undefined || value === null || value === '') return fallback;\n    if (typeof value !== 'string') return value;\n    try { return JSON.parse(value); }\n    catch (error) {\n      throw new Error(JSON.stringify({\n        code: 'INVALID_JSON_INPUT',\n        message: `${name} 不是合法 JSON`,\n        detail: error.message\n      }));\n    }\n  }\n\n  function text(value) {\n    return value === undefined || value === null ? '' : String(value).trim();\n  }\n\n  sectionId = text(sectionId);\n  annotations = parse(annotations, [], 'annotations');\n\n  if (!/^\\d+(?:\\.\\d+)*$/.test(sectionId)) {\n    throw new Error(JSON.stringify({\n      code: 'INVALID_SECTION_ID',\n      message: 'sectionId 必须是 1、1.1、1.1.2 这类层级编号。'\n    }));\n  }\n  if (!Array.isArray(annotations)) {\n    throw new Error(JSON.stringify({\n      code: 'INVALID_ANNOTATIONS',\n      message: 'annotations 必须是数组。'\n    }));\n  }\n\n  const merged = new Map();\n  annotations.forEach((item) => {\n    const tag = text(item && item.tag);\n    if (!tag) return;\n    const sourceValues = Array.isArray(item.values)\n      ? item.values\n      : (item && item.value !== undefined ? [item.value] : []);\n    const values = sourceValues.map(text).filter(Boolean);\n    if (!values.length) return;\n    if (!merged.has(tag)) merged.set(tag, []);\n    const targetValues = merged.get(tag);\n    values.forEach((value) => {\n      if (!targetValues.includes(value)) targetValues.push(value);\n    });\n  });\n\n  const result = {\n    sectionId,\n    annotations: Array.from(merged, ([tag, values]) => ({ tag, values }))\n  };\n\n  return { result };\n}",
+        "sectionId": [
+          "pluginInput",
+          "sectionId"
+        ],
+        "annotations": [
+          "pluginInput",
+          "annotations"
+        ]
+      },
+      "outputs": [
+        "system_rawResponse",
+        "error",
+        "result"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "pluginInput",
+      "to": "rSVjEO9EmXP5berh"
+    },
+    {
+      "from": "rSVjEO9EmXP5berh",
+      "to": "pluginOutput"
+    }
+  ],
+  "chatConfig": {
+    "welcomeText": "字段归一化 Tool 已就绪。"
+  }
+}

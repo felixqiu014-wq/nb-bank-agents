@@ -1,0 +1,30 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/payload/document-metadata-extraction-input.schema.json",
+  "title": "DocumentMetadataExtractionInput",
+  "description": "文稿元数据抽取极简入参：按 sectionId 提供标题路径、页码范围和正文片段。",
+  "type": "object",
+  "required": ["type", "action", "sections"],
+  "properties": {
+    "type": { "const": "document_metadata" },
+    "action": { "const": "extract_document_metadata" },
+    "documentId": { "type": "string" },
+    "filename": { "type": "string" },
+    "target": { "type": "string" },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sectionId", "text"],
+        "properties": {
+          "sectionId": { "type": "string" },
+          "titlePath": { "type": "array", "items": { "type": "string" } },
+          "pageRange": { "type": "array", "items": { "type": "integer" }, "maxItems": 2 },
+          "text": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

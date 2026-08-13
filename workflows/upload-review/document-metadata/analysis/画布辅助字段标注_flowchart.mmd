@@ -1,0 +1,10 @@
+flowchart TD
+    START["开始: 接收单 Section JSON"] --> PARSE["代码运行: 解析 Section 上下文"]
+    PARSE --> ROUTE["判断器: 是否切换 Section"]
+    ROUTE -->|same_section| AGENT["工具调用: Section 元数据 Agent"]
+    ROUTE -->|new_section| RESET["变量更新: 清理历史并保存任务 ID"]
+    RESET --> AGENT
+    AGENT --> KB["知识库搜索: 字段映射"]
+    AGENT --> TOOL["工具: 画布抽取"]
+    TOOL --> SAVE["变量更新: 保存当前 Section 结果"]
+    TOOL --> RESULT["指定回复: 返回当前 Section 结果"]

@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/payload/document-parse-input.schema.json",
+  "title": "DocumentParseInput",
+  "type": "object",
+  "required": ["uploadedFiles"],
+  "properties": {
+    "promptTemplateId": { "type": "string", "default": "uploadReview.documentParseMarkdown" },
+    "uploadedFiles": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name", "url"],
+        "properties": {
+          "name": { "type": "string" },
+          "url": { "type": "string" },
+          "uploadId": { "type": "string" },
+          "uploadedName": { "type": "string" },
+          "fileType": { "type": "string", "default": "file" }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

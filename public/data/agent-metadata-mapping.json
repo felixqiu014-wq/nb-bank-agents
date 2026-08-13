@@ -1,0 +1,5132 @@
+{
+  "version": "0.1.0",
+  "status": "draft",
+  "description": "四个 Agent 目标页面拥有的元数据与上传标签映射表。上传页仅根据 target 读取对应表定义并完成临时字段映射，不拥有业务元数据。",
+  "contract": {
+    "metadataOwner": "target-page",
+    "uploadRole": "stateless-intermediate-mapper",
+    "flow": [
+      "target/nextPage 确定目标 Agent",
+      "读取目标 Agent 元数据表",
+      "按当前资料类型生成标签集",
+      "源文件列映射到 fields[].key",
+      "确认后输出标准化数据集",
+      "目标页面消费数据集并计算 derivedMetrics"
+    ],
+    "tagSource": "当前资料表 fields + 可映射的 commonFields/commonDimensions",
+    "nonTagSource": "agents.<target>.derivedMetrics 以及 source=context 的上下文字段",
+    "metadataResolution": "由目标页面声明 target 和 metadataUrl；上传页只读取，不复制、不修改、不持久化目标元数据",
+    "tableScopeRequired": true,
+    "aliasResolutionOrder": [
+      "当前资料表 fields",
+      "Agent 共享字段",
+      "未命中或冲突时标记 requiresReview"
+    ],
+    "requirementValues": [
+      "required",
+      "conditional",
+      "recommended",
+      "optional"
+    ],
+    "fieldTypeValues": [
+      "string",
+      "date",
+      "month",
+      "number",
+      "amount",
+      "percentage",
+      "currency",
+      "enum",
+      "boolean"
+    ]
+  },
+  "agents": {
+    "financing": {
+      "label": "融资管理",
+      "page": "融资管理.html",
+      "commonFieldPolicy": "separate-fallback-group",
+      "uploadSlots": [
+        {
+          "id": "loan-contract",
+          "label": "贷款合同",
+          "primaryTableId": "financingLedger",
+          "relatedTableIds": [
+            "repaymentSchedule",
+            "guaranteeLedger"
+          ]
+        },
+        {
+          "id": "credit-approval",
+          "label": "授信批复",
+          "primaryTableId": "creditFacility",
+          "relatedTableIds": []
+        },
+        {
+          "id": "repayment-plan",
+          "label": "还款计划",
+          "primaryTableId": "repaymentSchedule",
+          "relatedTableIds": [
+            "financingLedger"
+          ]
+        },
+        {
+          "id": "lpr-rate",
+          "label": "LPR / 利率",
+          "primaryTableId": "lprHistory",
+          "relatedTableIds": []
+        },
+        {
+          "id": "guarantee",
+          "label": "担保抵押资料",
+          "primaryTableId": "guaranteeLedger",
+          "relatedTableIds": [
+            "financingLedger"
+          ]
+        },
+        {
+          "id": "supplement",
+          "label": "银行回单 / 明细及补充资料",
+          "primaryTableId": null,
+          "relatedTableIds": [
+            "instrumentLedger",
+            "repaymentSchedule",
+            "financingLedger"
+          ]
+        }
+      ],
+      "commonFields": [
+        {
+          "label": "日期",
+          "key": "date",
+          "aliases": [
+            "日期",
+            "业务日期",
+            "发生日期"
+          ],
+          "type": "date",
+          "requirement": "optional"
+        },
+        {
+          "label": "金额",
+          "key": "amount",
+          "aliases": [
+            "金额",
+            "业务金额",
+            "发生额"
+          ],
+          "type": "amount",
+          "requirement": "optional"
+        },
+        {
+          "label": "备注",
+          "key": "remark",
+          "aliases": [
+            "备注",
+            "说明",
+            "附注"
+          ],
+          "type": "string",
+          "requirement": "optional"
+        }
+      ],
+      "tables": [
+        {
+          "id": "financingLedger",
+          "label": "贷款明细",
+          "templateSheet": "贷款明细",
+          "acceptedSources": [
+            "Excel",
+            "CSV",
+            "PDF",
+            "Word",
+            "Image"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "序号",
+              "key": "serialNo",
+              "uiKey": "seq",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "自动编号",
+              "templateRemark": ""
+            },
+            {
+              "order": 2,
+              "label": "业务单位",
+              "key": "finEntity",
+              "uiKey": "unit",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选择（集团内法人）",
+              "templateRemark": "",
+              "aliases": [
+                "融资主体",
+                "借款主体",
+                "借款人",
+                "融资单位",
+                "公司名称",
+                "子公司"
+              ]
+            },
+            {
+              "order": 3,
+              "label": "所属事业部/板块",
+              "key": "businessSegment",
+              "uiKey": "businessSegment",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "便于按板块汇总",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 4,
+              "label": "金融机构名称",
+              "key": "loanBank",
+              "uiKey": "bank",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "具体金融机构名称",
+              "templateRemark": "不许到支行",
+              "aliases": [
+                "贷款银行",
+                "贷款行",
+                "借款银行",
+                "金融机构",
+                "债权人"
+              ]
+            },
+            {
+              "order": 5,
+              "label": "机构行号",
+              "key": "institutionBankCode",
+              "uiKey": "institutionBankCode",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "机构行号为对应银行的联行号。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 6,
+              "label": "融资账户币种",
+              "key": "financingAccountCurrency",
+              "uiKey": "financingAccountCurrency",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：\n人民币\n美元\n欧元\n日元\n英镑\n港币\n新加坡元\n瑞士法郎\n新台币\n澳元\n加元\n韩元\n泰铢\n卢布\n印度卢比\n巴西雷亚尔\n南非兰特\n墨西哥比索\n其他",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 7,
+              "label": "融资账户",
+              "key": "financingAccount",
+              "uiKey": "financingAccount",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 8,
+              "label": "还款账户币种",
+              "key": "repaymentAccountCurrency",
+              "uiKey": "repaymentAccountCurrency",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：人民币、美元等。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 9,
+              "label": "还款账户",
+              "key": "repaymentAccount",
+              "uiKey": "repaymentAccount",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 10,
+              "label": "借款合同编号",
+              "key": "contractNo",
+              "uiKey": "contractNo",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "唯一性",
+              "templateRemark": "",
+              "aliases": [
+                "合同编号",
+                "贷款合同编号",
+                "借款合同号",
+                "合同号"
+              ]
+            },
+            {
+              "order": 11,
+              "label": "合同名称",
+              "key": "contractName",
+              "uiKey": "contractName",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 12,
+              "label": "融资类别",
+              "key": "financingType",
+              "uiKey": "category",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：\n流动资金贷款\n固定资产贷款\n项目贷款\n并购贷款\n银团贷款\n贸易融资\n委托贷款\n信托贷款\n保理\n融资租赁\n透支",
+              "templateRemark": "",
+              "aliases": [
+                "融资类别",
+                "融资类型",
+                "融资产品",
+                "贷款类型",
+                "业务品种",
+                "融资方式"
+              ]
+            },
+            {
+              "order": 13,
+              "label": "借款合同金额",
+              "key": "contractAmount",
+              "uiKey": "contractAmount",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 14,
+              "label": "借款合同签署日",
+              "key": "contractSignedDate",
+              "uiKey": "contractSignedDate",
+              "type": "date",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "格式为YYYY/MM/DD。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 15,
+              "label": "业务金额",
+              "key": "loanAmount",
+              "uiKey": "amount",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "单位为元，整数13位，小数两位限制。",
+              "templateRemark": "初始融资金额",
+              "aliases": [
+                "融资金额",
+                "借款金额",
+                "贷款金额",
+                "合同金额",
+                "融资总额"
+              ]
+            },
+            {
+              "order": 16,
+              "label": "业务币种",
+              "key": "currency",
+              "uiKey": "ccy",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：人民币、美元、欧元等。",
+              "templateRemark": "",
+              "aliases": [
+                "币种",
+                "货币",
+                "币别",
+                "原币币种"
+              ]
+            },
+            {
+              "order": 17,
+              "label": "融资费用",
+              "key": "financingFee",
+              "uiKey": "financingFee",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "手续费、中介费之类",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 18,
+              "label": "用途",
+              "key": "financingPurpose",
+              "uiKey": "financingPurpose",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 19,
+              "label": "综合资金成本",
+              "key": "comprehensiveFundingCost",
+              "uiKey": "comprehensiveFundingCost",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "含手续费后的IRR",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 20,
+              "label": "业务起息日",
+              "key": "startDate",
+              "uiKey": "startDate",
+              "type": "date",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "格式为YYYY/MM/DD。",
+              "templateRemark": "",
+              "aliases": [
+                "起始日",
+                "放款日",
+                "提款日",
+                "合同起始日",
+                "借款起始日"
+              ]
+            },
+            {
+              "order": 21,
+              "label": "业务到期日",
+              "key": "maturityDate",
+              "uiKey": "dueDate",
+              "type": "date",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "业务到期日必须大于业务起息日，格式为YYYY/MM/DD。",
+              "templateRemark": "",
+              "aliases": [
+                "到期日",
+                "贷款到期日",
+                "合同到期日",
+                "借款终止日"
+              ]
+            },
+            {
+              "order": 22,
+              "label": "还款资金来源",
+              "key": "repaySource",
+              "uiKey": "repaySource",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 23,
+              "label": "折算汇率",
+              "key": "conversionRate",
+              "uiKey": "conversionRate",
+              "type": "number",
+              "requirement": "conditional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "若填写了关联项目，当业务币种与项目币种一致时，折算汇率默认为1；当业务币种与项目币种不一致时，折算汇率必填，需大于0，折算汇率=项目币种/业务币种。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 24,
+              "label": "担保方式",
+              "key": "guaranteeType",
+              "uiKey": "guarantee",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：信用/抵押/质押/保证",
+              "templateRemark": "",
+              "aliases": [
+                "担保方式",
+                "保证方式",
+                "增信方式",
+                "抵押质押方式"
+              ]
+            },
+            {
+              "order": 25,
+              "label": "浮动标的",
+              "key": "floatingBenchmark",
+              "uiKey": "floatingBenchmark",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：LPR（一年期）、LPR（五年期）。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 26,
+              "label": "LPR取值日",
+              "key": "lprValueDate",
+              "uiKey": "lprValueDate",
+              "type": "date",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "格式为YYYY/MM/DD。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 27,
+              "label": "LPR利率",
+              "key": "lprRate",
+              "uiKey": "lprRate",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 28,
+              "label": "浮动幅度",
+              "key": "floatingSpread",
+              "uiKey": "floatingSpread",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "浮动幅度(单位)和初始年化借款利率(%)选填其一。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 29,
+              "label": "浮动幅度单位",
+              "key": "floatingSpreadUnit",
+              "uiKey": "floatingSpreadUnit",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：%。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 30,
+              "label": "利率(%)",
+              "key": "interestRate",
+              "uiKey": "rate",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "浮动幅度(单位)和初始年化借款利率(%)选填其一。",
+              "templateRemark": "初始合同确定的利率",
+              "aliases": [
+                "利率",
+                "贷款利率",
+                "年利率",
+                "执行利率",
+                "当前利率"
+              ]
+            },
+            {
+              "order": 31,
+              "label": "浮动方式",
+              "key": "floatingMethod",
+              "uiKey": "floatingMethod",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "小币种仅支持固定利率和分段固定计息。\n下拉选项如：按月浮动、按季浮动、按半年浮动、按年浮动、分段固定计息、分段浮动计息、其他。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 32,
+              "label": "分段计息利率策略",
+              "key": "segmentedRateStrategy",
+              "uiKey": "segmentedRateStrategy",
+              "type": "string",
+              "requirement": "conditional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "当浮动方式选择“分段固定计息”或“分段浮动计息”时必填。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 33,
+              "label": "利率调整日",
+              "key": "rateAdjustmentDate",
+              "uiKey": "rateAdjustmentDate",
+              "type": "string",
+              "requirement": "conditional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "当浮动方式为“按月浮动、按季浮动、按半年浮动、按年浮动、其他”时必填。\n设置为每月1日，每月2日...每月31日",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 34,
+              "label": "已还本金",
+              "key": "paidPrincipal",
+              "uiKey": "paidPrincipal",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "自动累加",
+              "templateRemark": ""
+            },
+            {
+              "order": 35,
+              "label": "已付利息",
+              "key": "paidInterest",
+              "uiKey": "paidInterest",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "自动累加",
+              "templateRemark": ""
+            },
+            {
+              "order": 36,
+              "label": "剩余本金余额",
+              "key": "outstandingBalance",
+              "uiKey": "balance",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "放款金额-已还本金",
+              "templateRemark": "",
+              "aliases": [
+                "融资余额",
+                "贷款余额",
+                "本金余额",
+                "有息负债余额",
+                "存量余额"
+              ]
+            },
+            {
+              "order": 37,
+              "label": "下次还本日期",
+              "key": "nextRepayDate",
+              "uiKey": "nextPrincipalDate",
+              "type": "date",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "最近一次还款节点。格式为YYYY/MM/DD。",
+              "templateRemark": "",
+              "aliases": [
+                "下期还款日",
+                "下一还款日",
+                "下次还本日",
+                "近期还款日"
+              ]
+            },
+            {
+              "order": 38,
+              "label": "下次应还本金",
+              "key": "nextPrincipalAmount",
+              "uiKey": "nextPrincipal",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "根据还款计划来自动关联",
+              "templateRemark": ""
+            },
+            {
+              "order": 39,
+              "label": "下次付息日期",
+              "key": "nextInterestDate",
+              "uiKey": "nextInterestDate",
+              "type": "date",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "最近一次付息节点。格式为YYYY/MM/DD。",
+              "templateRemark": ""
+            },
+            {
+              "order": 40,
+              "label": "下次应付利息",
+              "key": "nextInterestAmount",
+              "uiKey": "nextInterest",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "公式自动计算",
+              "templateRemark": "计算公式明细待补充"
+            },
+            {
+              "order": 41,
+              "label": "融资状态",
+              "key": "financingStatus",
+              "uiKey": "status",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：正常/预警/逾期/展期/已结清",
+              "templateRemark": "",
+              "aliases": [
+                "业务状态",
+                "贷款状态",
+                "存续状态",
+                "结清状态"
+              ]
+            },
+            {
+              "order": 42,
+              "label": "逾期天数",
+              "key": "overdueDays",
+              "uiKey": "overdueDays",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "自动计算:从到期日的后一天开始",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 43,
+              "label": "逾期利率(单位:%)",
+              "key": "overdueRate",
+              "uiKey": "overdueRate",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 44,
+              "label": "逾期利息",
+              "key": "overdueInterest",
+              "uiKey": "overdueInterest",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 45,
+              "label": "还款方式",
+              "key": "repaymentMethod",
+              "uiKey": "repayMode",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：一次性还款、等额本金、等额本息。",
+              "templateRemark": "是不是应该是等额本金、等额本息这个？"
+            },
+            {
+              "order": 46,
+              "label": "付息方式",
+              "key": "interestPaymentMethod",
+              "uiKey": "interestMode",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：按月付息、按年付息、一次性还款、其他付息方式。",
+              "templateRemark": ""
+            },
+            {
+              "order": 47,
+              "label": "结息日",
+              "key": "interestSettlementDay",
+              "uiKey": "settleDay",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "设置为每月1日，每月2日...每月31日",
+              "templateRemark": ""
+            },
+            {
+              "order": 48,
+              "label": "计息基准",
+              "key": "dayCountBasis",
+              "uiKey": "accrualBasis",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：ACT/360、ACT/365等。",
+              "templateRemark": "要么就ACT/360和ACT/365？"
+            },
+            {
+              "order": 49,
+              "label": "利息计算方式",
+              "key": "interestCalculationMethod",
+              "uiKey": "interestCalc",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：算头又算尾、算头不算尾等。",
+              "templateRemark": ""
+            },
+            {
+              "order": 50,
+              "label": "是否多次放款",
+              "key": "multipleDrawdown",
+              "uiKey": "multipleDrawdown",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "下拉选项：是、否。",
+              "templateRemark": "隐藏"
+            }
+          ]
+        },
+        {
+          "id": "bondLedger",
+          "label": "债券明细",
+          "templateSheet": "债券明细",
+          "acceptedSources": [
+            "Excel",
+            "CSV",
+            "PDF",
+            "Word",
+            "Image"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "序号",
+              "key": "serialNo",
+              "uiKey": "seq",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 2,
+              "label": "债券简称",
+              "key": "bondShortName",
+              "uiKey": "bondShortName",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "债券类业务的简称，贷款类通常为空。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 3,
+              "label": "业务单位/发行人",
+              "key": "bondIssuer",
+              "uiKey": "issuer",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "融资主体名称，即借款人/发行人的全称。",
+              "templateRemark": ""
+            },
+            {
+              "order": 4,
+              "label": "融资账户",
+              "key": "bondFinancingAccount",
+              "uiKey": "fundAccount",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "用于放款的银行账号。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 5,
+              "label": "还款账户",
+              "key": "bondRepaymentAccount",
+              "uiKey": "repaymentAccount",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "用于还款的银行账号。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 6,
+              "label": "融资类别",
+              "key": "financingType",
+              "uiKey": "category",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：\n流动资金贷款\n固定资产贷款\n项目贷款\n并购贷款\n银团贷款\n贸易融资\n委托贷款\n信托贷款\n保理\n融资租赁\n透支",
+              "templateRemark": "待确认明细"
+            },
+            {
+              "order": 7,
+              "label": "债权人/承销商",
+              "key": "creditorUnderwriterInstitution",
+              "uiKey": "creditorHidden",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "具体银行或非银行金融机构名称，例如宁波银行、招商银行等。",
+              "templateRemark": "隐藏；后续做表计算"
+            },
+            {
+              "order": 8,
+              "label": "债权人/承销商",
+              "key": "creditorUnderwriter",
+              "uiKey": "creditor",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "债权人或承销商的全称，例如宁波银行股份有限公司北斗支行。",
+              "templateRemark": ""
+            },
+            {
+              "order": 9,
+              "label": "当前年化借款利率(%)",
+              "key": "currentInterestRate",
+              "uiKey": "currentRate",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "当前生效的年化借款利率，单位为百分比。",
+              "templateRemark": "债券利率是不是还要新增个框？"
+            },
+            {
+              "order": 10,
+              "label": "利率(%)",
+              "key": "interestRate",
+              "uiKey": "rate",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "业务起始时的年化借款利率，单位为百分比。",
+              "templateRemark": "初始利率"
+            },
+            {
+              "order": 11,
+              "label": "业务金额",
+              "key": "businessAmount",
+              "uiKey": "amount",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "本次放款/融资的实际金额，单位为元。",
+              "templateRemark": ""
+            },
+            {
+              "order": 12,
+              "label": "币种",
+              "key": "currency",
+              "uiKey": "ccy",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "业务币种，例如人民币、美元、欧元、新台币等。",
+              "templateRemark": ""
+            },
+            {
+              "order": 13,
+              "label": "汇率",
+              "key": "baseExchangeRate",
+              "uiKey": "exchangeRate",
+              "type": "number",
+              "requirement": "conditional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "外币业务时，折算为本币的汇率。本币业务时通常为1。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 14,
+              "label": "业务金额(折本币)",
+              "key": "businessAmountBase",
+              "uiKey": "amountCny",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "业务金额按汇率折算后的本币金额，带千分位格式显示。",
+              "templateRemark": ""
+            },
+            {
+              "order": 15,
+              "label": "余额",
+              "key": "outstandingBalance",
+              "uiKey": "balance",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "当前未偿还的本金余额，单位为元。",
+              "templateRemark": ""
+            },
+            {
+              "order": 16,
+              "label": "余额(折本币)",
+              "key": "outstandingBalanceBase",
+              "uiKey": "balanceCny",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "余额按汇率折算后的本币金额，带千分位格式显示。",
+              "templateRemark": ""
+            },
+            {
+              "order": 17,
+              "label": "已付利息",
+              "key": "paidInterest",
+              "uiKey": "paidInterest",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "截至当前已支付的利息总额，单位为元。",
+              "templateRemark": ""
+            },
+            {
+              "order": 18,
+              "label": "已还本金",
+              "key": "paidPrincipal",
+              "uiKey": "paidPrincipal",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "截至当前已归还的本金总额，单位为元。",
+              "templateRemark": ""
+            },
+            {
+              "order": 19,
+              "label": "应付利息",
+              "key": "payableInterest",
+              "uiKey": "payableInterest",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "截至当前应计但尚未支付的利息，单位为元。",
+              "templateRemark": ""
+            },
+            {
+              "order": 20,
+              "label": "担保方式",
+              "key": "guaranteeType",
+              "uiKey": "guarantee",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "担保类型，例如信用、保证、抵押、质押，多个用逗号分隔。",
+              "templateRemark": ""
+            },
+            {
+              "order": 21,
+              "label": "用途",
+              "key": "financingPurpose",
+              "uiKey": "purpose",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "融资资金的具体用途描述。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 22,
+              "label": "融资费用",
+              "key": "financingFee",
+              "uiKey": "financingFee",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "融资过程中产生的费用，允许纯数字或百分比组合。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 23,
+              "label": "综合资金成本",
+              "key": "comprehensiveFundingCost",
+              "uiKey": "comprehensiveCost",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "融资的综合成本率，单位为百分比。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 24,
+              "label": "业务起息日",
+              "key": "startDate",
+              "uiKey": "startDate",
+              "type": "date",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "融资开始计息的日期，格式为 YYYY-MM-DD。",
+              "templateRemark": ""
+            },
+            {
+              "order": 25,
+              "label": "业务到期日",
+              "key": "maturityDate",
+              "uiKey": "dueDate",
+              "type": "date",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "融资到期日，必须大于起息日，格式为 YYYY-MM-DD。",
+              "templateRemark": ""
+            },
+            {
+              "order": 26,
+              "label": "还款方式",
+              "key": "repaymentMethod",
+              "uiKey": "repayMode",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：一次性还款、等额本金、等额本息。",
+              "templateRemark": ""
+            },
+            {
+              "order": 27,
+              "label": "还款资金来源",
+              "key": "repaySource",
+              "uiKey": "repaySource",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "还款资金的来源说明。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 28,
+              "label": "浮动标的",
+              "key": "floatingBenchmark",
+              "uiKey": "floatingBenchmark",
+              "type": "string",
+              "requirement": "conditional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "利率浮动所参照的基准，例如 LPR（一年期）、LPR（五年期）、人民币贷款基准(一年以内)、LIBOR(一月期) 等。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 29,
+              "label": "浮动方式",
+              "key": "floatingMethod",
+              "uiKey": "floatingMethod",
+              "type": "string",
+              "requirement": "required",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "利率调整方式，例如固定利率、按月浮动、按季浮动、按半年浮动、按年浮动、即时浮动、分段固定计息等。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 30,
+              "label": "浮动幅度",
+              "key": "floatingSpread",
+              "uiKey": "floatingSpread",
+              "type": "string",
+              "requirement": "required",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "利率浮动的点数或百分比，例如 0BP、10BP、-325BP、-10%、140.5BP 等。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 31,
+              "label": "付息方式",
+              "key": "interestPaymentMethod",
+              "uiKey": "interestMode",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "利息支付频率和方式，例如按月付息、按季付息、按半年付息、按年付息、到期付息、利息前置、其他付息方式。",
+              "templateRemark": ""
+            },
+            {
+              "order": 32,
+              "label": "结息日",
+              "key": "interestSettlementDay",
+              "uiKey": "settleDay",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "具体的结息日期，例如每月1日、每月20日、每季末月21日、2028-07-31 等。",
+              "templateRemark": ""
+            },
+            {
+              "order": 33,
+              "label": "逾期利率(%)",
+              "key": "overdueRate",
+              "uiKey": "overdueRate",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "逾期后适用的罚息利率，单位为百分比。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 34,
+              "label": "业务状态",
+              "key": "businessStatus",
+              "uiKey": "status",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "融资当前的状态，例如存续、逾期未结清等。",
+              "templateRemark": ""
+            },
+            {
+              "order": 35,
+              "label": "是否多次放款",
+              "key": "multipleDrawdown",
+              "uiKey": "multipleDrawdown",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "下拉选项：是、否。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 36,
+              "label": "计息基准",
+              "key": "dayCountBasis",
+              "uiKey": "accrualBasis",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "计息天数计算规则，例如 ACT/360、ACT/365等。",
+              "templateRemark": ""
+            },
+            {
+              "order": 37,
+              "label": "利息计算方式",
+              "key": "interestCalculationMethod",
+              "uiKey": "interestCalc",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "利息计算的头尾规则，例如算头不算尾、算头又算尾。",
+              "templateRemark": ""
+            },
+            {
+              "order": 38,
+              "label": "借款合同编号",
+              "key": "contractNo",
+              "uiKey": "contractNo",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "借款合同的编号。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 39,
+              "label": "合同名称",
+              "key": "contractName",
+              "uiKey": "contractName",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "融资合同的名称。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 40,
+              "label": "借款合同签署日",
+              "key": "contractSignedDate",
+              "uiKey": "contractSignedDate",
+              "type": "date",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "借款合同的签署日期，格式为 YYYY-MM-DD。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 41,
+              "label": "借款合同金额",
+              "key": "contractAmount",
+              "uiKey": "contractAmount",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "借款合同约定的总金额，单位为元。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 42,
+              "label": "剩余本金余额",
+              "key": "remainingPrincipalBalance",
+              "uiKey": "remainingBalance",
+              "type": "number",
+              "requirement": "required",
+              "visible": false,
+              "backendOnly": true,
+              "templateNote": "放款金额-已还本金",
+              "templateRemark": "作为后台逻辑取数归类用"
+            },
+            {
+              "order": 43,
+              "label": "下次还本日期",
+              "key": "nextRepayDate",
+              "uiKey": "nextPrincipalDate",
+              "type": "date",
+              "requirement": "required",
+              "visible": false,
+              "backendOnly": true,
+              "templateNote": "最近一次还款节点。格式为YYYY/MM/DD。",
+              "templateRemark": "作为后台逻辑取数归类用"
+            },
+            {
+              "order": 44,
+              "label": "下次应还本金",
+              "key": "nextPrincipalAmount",
+              "uiKey": "nextPrincipal",
+              "type": "number",
+              "requirement": "required",
+              "visible": false,
+              "backendOnly": true,
+              "templateNote": "根据还款计划来自动关联",
+              "templateRemark": "作为后台逻辑取数归类用"
+            },
+            {
+              "order": 45,
+              "label": "下次付息日期",
+              "key": "nextInterestDate",
+              "uiKey": "nextInterestDate",
+              "type": "date",
+              "requirement": "required",
+              "visible": false,
+              "backendOnly": true,
+              "templateNote": "最近一次付息节点。格式为YYYY/MM/DD。",
+              "templateRemark": "作为后台逻辑取数归类用"
+            },
+            {
+              "order": 46,
+              "label": "下次应付利息",
+              "key": "nextInterestAmount",
+              "uiKey": "nextInterest",
+              "type": "number",
+              "requirement": "required",
+              "visible": false,
+              "backendOnly": true,
+              "templateNote": "公式自动计算",
+              "templateRemark": "作为后台逻辑取数归类用"
+            },
+            {
+              "order": 47,
+              "label": "融资状态",
+              "key": "financingStatus",
+              "uiKey": "financingStatus",
+              "type": "string",
+              "requirement": "required",
+              "visible": false,
+              "backendOnly": true,
+              "templateNote": "下拉选项如：正常/预警/逾期/展期/已结清",
+              "templateRemark": "作为后台逻辑取数归类用"
+            }
+          ]
+        },
+        {
+          "id": "instrumentLedger",
+          "label": "其他明细",
+          "templateSheet": "其他明细",
+          "acceptedSources": [
+            "Excel",
+            "CSV",
+            "PDF",
+            "Word",
+            "Image"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "序号",
+              "key": "serialNo",
+              "uiKey": "seq",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "自动编号",
+              "templateRemark": ""
+            },
+            {
+              "order": 2,
+              "label": "业务单位",
+              "key": "finEntity",
+              "uiKey": "unit",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "融资主体名称。",
+              "templateRemark": ""
+            },
+            {
+              "order": 3,
+              "label": "融资类别",
+              "key": "instrumentType",
+              "uiKey": "category",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：\n银行承兑汇票\n国内信用证\n国际信用证\n同业拆借\n同业回购\n其他同业类融资业务\n供应链金融\n融资保函\n非融资保函",
+              "templateRemark": "",
+              "aliases": [
+                "类型",
+                "业务类型",
+                "票据/信用证类型"
+              ]
+            },
+            {
+              "order": 4,
+              "label": "债权人",
+              "key": "creditor",
+              "uiKey": "creditor",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "具体银行或非银行金融机构名称，例如宁波银行、招商银行等。",
+              "templateRemark": ""
+            },
+            {
+              "order": 5,
+              "label": "机构行号",
+              "key": "institutionBankCode",
+              "uiKey": "institutionBankCode",
+              "type": "number",
+              "requirement": "conditional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "机构行号为对应银行的联行号。当债权人类别为银行时，债权人和机构行号选填一个。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 6,
+              "label": "业务币种",
+              "key": "currency",
+              "uiKey": "ccy",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：人民币、美元、欧元等。",
+              "templateRemark": "",
+              "aliases": [
+                "币种",
+                "货币",
+                "原币币种"
+              ]
+            },
+            {
+              "order": 7,
+              "label": "业务金额（单位：元）",
+              "key": "businessAmount",
+              "uiKey": "amount",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "单位为元，整数13位，小数两位限制。",
+              "templateRemark": "",
+              "aliases": [
+                "业务金额",
+                "票面金额",
+                "信用证金额",
+                "余额"
+              ]
+            },
+            {
+              "order": 8,
+              "label": "敞口金额（单位：元）",
+              "key": "exposureAmount",
+              "uiKey": "exposure",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "敞口金额指未受担保覆盖的风险暴露金额，单位为元。",
+              "templateRemark": "已用授信额度",
+              "aliases": [
+                "敞口金额",
+                "敞口余额",
+                "风险敞口"
+              ]
+            },
+            {
+              "order": 9,
+              "label": "业务起始日",
+              "key": "startDate",
+              "uiKey": "startDate",
+              "type": "date",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "标题标红字段为必填。格式为YYYY/MM/DD。",
+              "templateRemark": ""
+            },
+            {
+              "order": 10,
+              "label": "业务到期日",
+              "key": "maturityDate",
+              "uiKey": "dueDate",
+              "type": "date",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "标题标红字段为必填。业务到期日必须大于业务起息日，格式为YYYY/MM/DD。",
+              "templateRemark": "",
+              "aliases": [
+                "到期日",
+                "兑付日",
+                "票据到期日",
+                "信用证到期日"
+              ]
+            },
+            {
+              "order": 11,
+              "label": "融资账户币种",
+              "key": "financingAccountCurrency",
+              "uiKey": "fundCcy",
+              "type": "string",
+              "requirement": "optional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：人民币、美元等。",
+              "templateRemark": ""
+            },
+            {
+              "order": 12,
+              "label": "融资账户",
+              "key": "financingAccount",
+              "uiKey": "fundAccount",
+              "type": "string",
+              "requirement": "optional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "用于放款的银行账号。",
+              "templateRemark": ""
+            },
+            {
+              "order": 13,
+              "label": "保证金账户币种",
+              "key": "marginAccountCurrency",
+              "uiKey": "marginCcy",
+              "type": "string",
+              "requirement": "optional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "保证金账户对应的币种，下拉选项如：人民币、美元等。",
+              "templateRemark": ""
+            },
+            {
+              "order": 14,
+              "label": "保证金账户",
+              "key": "marginAccount",
+              "uiKey": "marginAccount",
+              "type": "string",
+              "requirement": "optional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "用于存放保证金的银行账号。",
+              "templateRemark": ""
+            },
+            {
+              "order": 15,
+              "label": "保证金金额",
+              "key": "marginAmount",
+              "uiKey": "marginAmount",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 16,
+              "label": "票据（包）号",
+              "key": "instrumentNo",
+              "uiKey": "instrumentNo",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "票据类业务的票据号码。",
+              "templateRemark": "隐藏",
+              "aliases": [
+                "票号/信用证号",
+                "票号",
+                "票据编号",
+                "信用证号",
+                "业务编号"
+              ]
+            },
+            {
+              "order": 17,
+              "label": "借款合同编号",
+              "key": "contractNo",
+              "uiKey": "contractNo",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "借款合同的编号。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 18,
+              "label": "借款合同金额（单位：元）",
+              "key": "contractAmount",
+              "uiKey": "contractAmount",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "借款合同约定的总金额，单位为元。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 19,
+              "label": "借款合同签署日",
+              "key": "contractSignedDate",
+              "uiKey": "contractSignedDate",
+              "type": "date",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "借款合同的签署日期，格式为YYYY/MM/DD。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 20,
+              "label": "融资费用",
+              "key": "financingFee",
+              "uiKey": "financingFee",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "手续费",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 21,
+              "label": "综合成本",
+              "key": "comprehensiveCost",
+              "uiKey": "comprehensiveCost",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "允许输入纯数字或纯数字和%的组合。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 22,
+              "label": "收票人",
+              "key": "payee",
+              "uiKey": "payee",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "票据业务中接收票据的主体名称。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 23,
+              "label": "收票人账号",
+              "key": "payeeAccount",
+              "uiKey": "payeeAccount",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "收票人的银行账号。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 24,
+              "label": "业务日期",
+              "key": "businessDate",
+              "uiKey": "businessDate",
+              "type": "date",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "业务发生的日期，格式为YYYY/MM/DD。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 25,
+              "label": "核算科目",
+              "key": "accountingSubject",
+              "uiKey": "accountingSubject",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "会计核算科目名称或编码。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 26,
+              "label": "罚息方式",
+              "key": "penaltyInterestMethod",
+              "uiKey": "penaltyInterestMethod",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "逾期罚息的计算方式，例如按日计息、按期计息等。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 27,
+              "label": "加点或加息（%）",
+              "key": "additionalRate",
+              "uiKey": "additionalRate",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "在基准利率基础上加点或加息的百分比数值。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 28,
+              "label": "日利率折算天数方式",
+              "key": "dayCountConversionBasis",
+              "uiKey": "dayCountBasis",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "日利率折算所采用的天数基数，例如360天、365天等。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 29,
+              "label": "合同年利率（%）",
+              "key": "contractAnnualRate",
+              "uiKey": "contractAnnualRate",
+              "type": "number",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "借款合同中约定的年化利率，单位为百分比。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 30,
+              "label": "是否多次放款",
+              "key": "multipleDrawdown",
+              "uiKey": "multipleDrawdown",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "下拉选项如：是、否。",
+              "templateRemark": "隐藏"
+            }
+          ]
+        },
+        {
+          "id": "creditFacility",
+          "label": "综合授信额度",
+          "templateSheet": "综合授信额度",
+          "acceptedSources": [
+            "Excel",
+            "CSV",
+            "PDF",
+            "Word",
+            "Image"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "授信模式",
+              "key": "creditMode",
+              "uiKey": "creditMode",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "授信的运作模式，例如集团授信、单一授信等。",
+              "templateRemark": ""
+            },
+            {
+              "order": 2,
+              "label": "授信单位",
+              "key": "creditEntity",
+              "uiKey": "creditEntity",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "获得授信额度的主体名称，即借款人/被授信方全称。",
+              "templateRemark": ""
+            },
+            {
+              "order": 3,
+              "label": "授信机构",
+              "key": "creditBank",
+              "uiKey": "creditBank",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "提供授信的机构全称，例如宁波银行股份有限公司鄞州支行。",
+              "templateRemark": "",
+              "aliases": [
+                "授信银行",
+                "授信机构",
+                "批复银行",
+                "银行名称"
+              ]
+            },
+            {
+              "order": 4,
+              "label": "机构行号",
+              "key": "institutionBankCode",
+              "uiKey": "institutionBankCode",
+              "type": "number",
+              "requirement": "conditional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "授信机构的联行号。当授信机构类型为银行时建议填写。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 5,
+              "label": "授信起始日",
+              "key": "creditStart",
+              "uiKey": "creditStart",
+              "type": "date",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "授信额度生效的起始日期，格式为YYYY/MM/DD。",
+              "templateRemark": "",
+              "aliases": [
+                "授信起始日",
+                "额度生效日",
+                "授信生效日期"
+              ]
+            },
+            {
+              "order": 6,
+              "label": "授信到期日",
+              "key": "creditEnd",
+              "uiKey": "creditEnd",
+              "type": "date",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "授信额度失效的到期日期，必须大于授信起始日，格式为YYYY/MM/DD。",
+              "templateRemark": "",
+              "aliases": [
+                "授信到期日",
+                "额度到期日",
+                "授信有效期至"
+              ]
+            },
+            {
+              "order": 7,
+              "label": "授信是否可循环",
+              "key": "creditReusable",
+              "uiKey": "creditReusable",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "授信额度是否可循环使用。下拉选项如：是、否。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 8,
+              "label": "授信额度",
+              "key": "creditLimit",
+              "uiKey": "creditLimit",
+              "type": "number",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "授信的总金额上限，单位为元。",
+              "templateRemark": "",
+              "aliases": [
+                "授信额度",
+                "授信总额度",
+                "总授信额度",
+                "批复额度",
+                "额度"
+              ]
+            },
+            {
+              "order": 9,
+              "label": "授信币种",
+              "key": "currency",
+              "uiKey": "ccy",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "授信额度对应的币种，例如人民币、美元等。",
+              "templateRemark": "",
+              "aliases": [
+                "币种",
+                "额度币种",
+                "货币"
+              ]
+            },
+            {
+              "order": 10,
+              "label": "授信合同",
+              "key": "creditContract",
+              "uiKey": "creditContract",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "授信合同的编号或名称。",
+              "templateRemark": ""
+            },
+            {
+              "order": 11,
+              "label": "担保方式",
+              "key": "guaranteeType",
+              "uiKey": "guarantee",
+              "type": "string",
+              "requirement": "required",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "授信采用的担保类型，例如信用、保证、抵押、质押等。",
+              "templateRemark": ""
+            },
+            {
+              "order": 12,
+              "label": "授信范围说明",
+              "key": "creditScopeDescription",
+              "uiKey": "creditScope",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "对授信适用范围或条件的补充说明。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 13,
+              "label": "贷款性质",
+              "key": "loanNature",
+              "uiKey": "loanNature",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "贷款的性质分类，例如流动资金贷款、固定资产贷款等。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 14,
+              "label": "可否续贷",
+              "key": "renewable",
+              "uiKey": "renewable",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "授信到期后是否允许续贷。下拉选项如：是、否。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 15,
+              "label": "担保抵押方式",
+              "key": "collateralMethod",
+              "uiKey": "collateralMethod",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "具体的担保或抵押方式描述。比如房屋抵押。",
+              "templateRemark": "隐藏"
+            },
+            {
+              "order": 16,
+              "label": "备注",
+              "key": "remark",
+              "uiKey": "remark",
+              "type": "string",
+              "requirement": "optional",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "其他需要补充说明的信息。",
+              "templateRemark": "隐藏",
+              "aliases": [
+                "备注",
+                "说明",
+                "附注"
+              ]
+            },
+            {
+              "order": 17,
+              "label": "额度类型",
+              "key": "creditType",
+              "uiKey": "creditType",
+              "type": "string",
+              "requirement": "required",
+              "visible": false,
+              "backendOnly": false,
+              "templateNote": "授信额度的细分类型，例如专项额度、综合额度等。",
+              "templateRemark": "隐藏"
+            }
+          ]
+        },
+        {
+          "id": "repaymentSchedule",
+          "label": "还款计划明细",
+          "templateSheet": "还款计划明细",
+          "acceptedSources": [
+            "Excel",
+            "CSV",
+            "PDF",
+            "Word",
+            "Image"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "序号",
+              "key": "serialNo",
+              "uiKey": "seq",
+              "type": "string",
+              "requirement": "optional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 2,
+              "label": "金融机构名称",
+              "key": "loanBank",
+              "uiKey": "bank",
+              "type": "string",
+              "requirement": "optional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 3,
+              "label": "合同编号",
+              "key": "contractNo",
+              "uiKey": "contractNo",
+              "type": "string",
+              "requirement": "optional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            },
+            {
+              "order": 4,
+              "label": "还本日期",
+              "key": "repaymentDate",
+              "uiKey": "repaymentDate",
+              "type": "string",
+              "requirement": "optional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": "",
+              "aliases": [
+                "到期日",
+                "还款日",
+                "付息日",
+                "兑付日"
+              ]
+            },
+            {
+              "order": 5,
+              "label": "应还本金",
+              "key": "principalAmount",
+              "uiKey": "principal",
+              "type": "string",
+              "requirement": "optional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": "",
+              "aliases": [
+                "本金",
+                "应还本金",
+                "到期本金",
+                "还本金额"
+              ]
+            },
+            {
+              "order": 6,
+              "label": "应付利息",
+              "key": "interestAmount",
+              "uiKey": "interest",
+              "type": "string",
+              "requirement": "optional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": "",
+              "aliases": [
+                "利息",
+                "应付利息",
+                "到期利息",
+                "付息金额"
+              ]
+            },
+            {
+              "order": 7,
+              "label": "本息合计",
+              "key": "totalAmount",
+              "uiKey": "total",
+              "type": "string",
+              "requirement": "optional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "",
+              "templateRemark": ""
+            }
+          ]
+        },
+        {
+          "id": "lprHistory",
+          "label": "LPR 历史",
+          "acceptedSources": [
+            "Excel",
+            "CSV",
+            "PDF",
+            "Word"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "LPR期限",
+              "key": "lprTerm",
+              "aliases": [
+                "LPR期限",
+                "期限品种",
+                "1年期/5年期"
+              ],
+              "type": "enum",
+              "requirement": "required"
+            },
+            {
+              "order": 2,
+              "label": "LPR利率值",
+              "key": "lprValue",
+              "aliases": [
+                "LPR利率值",
+                "LPR",
+                "基准利率",
+                "报价利率"
+              ],
+              "type": "percentage",
+              "requirement": "required"
+            },
+            {
+              "order": 3,
+              "label": "生效日期",
+              "key": "effectiveDate",
+              "aliases": [
+                "生效日期",
+                "发布日期",
+                "执行日期"
+              ],
+              "type": "date",
+              "requirement": "required"
+            },
+            {
+              "order": 4,
+              "label": "浮动点差",
+              "key": "spreadBp",
+              "aliases": [
+                "浮动点差",
+                "加点",
+                "减点",
+                "BP"
+              ],
+              "type": "number",
+              "requirement": "optional"
+            },
+            {
+              "order": 5,
+              "label": "下次重定价日",
+              "key": "nextRepriceDate",
+              "aliases": [
+                "下次重定价日",
+                "重定价日期",
+                "利率调整日"
+              ],
+              "type": "date",
+              "requirement": "optional"
+            }
+          ],
+          "templateSheet": null,
+          "auxiliary": true
+        },
+        {
+          "id": "guaranteeLedger",
+          "label": "担保台账",
+          "acceptedSources": [
+            "Excel",
+            "CSV",
+            "PDF",
+            "Word"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "融资业务编号",
+              "key": "financingBusinessNo",
+              "aliases": [
+                "融资业务编号",
+                "业务编号",
+                "借款编号"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 2,
+              "label": "担保方式",
+              "key": "guaranteeType",
+              "aliases": [
+                "担保方式",
+                "保证方式",
+                "抵押质押方式"
+              ],
+              "type": "enum",
+              "requirement": "required"
+            },
+            {
+              "order": 3,
+              "label": "担保合同编号",
+              "key": "guaranteeContractNo",
+              "aliases": [
+                "担保合同编号",
+                "保证合同号",
+                "抵押合同号",
+                "质押合同号"
+              ],
+              "type": "string",
+              "requirement": "conditional"
+            },
+            {
+              "order": 4,
+              "label": "担保总额度",
+              "key": "guaranteeLimit",
+              "aliases": [
+                "担保总额度",
+                "担保金额",
+                "担保合同金额"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 5,
+              "label": "已占用担保额度",
+              "key": "guaranteeUsed",
+              "aliases": [
+                "已占用担保额度",
+                "担保占用",
+                "已使用额度"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 6,
+              "label": "剩余担保额度",
+              "key": "guaranteeRemain",
+              "aliases": [
+                "剩余担保额度",
+                "可用担保额度",
+                "未占用额度"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            }
+          ],
+          "templateSheet": null,
+          "auxiliary": true
+        }
+      ],
+      "derivedMetrics": [
+        {
+          "label": "存量融资总额",
+          "key": "totalOutstanding",
+          "dependsOn": [
+            "outstandingBalance"
+          ]
+        },
+        {
+          "label": "加权平均成本率",
+          "key": "weightedCostRate",
+          "dependsOn": [
+            "outstandingBalance",
+            "interestRate"
+          ]
+        },
+        {
+          "label": "剩余可用授信",
+          "key": "totalCreditRemain",
+          "dependsOn": [
+            "creditLimit",
+            "creditUsed"
+          ]
+        },
+        {
+          "label": "到期本金",
+          "key": "duePrincipal",
+          "dependsOn": [
+            "repaymentDate",
+            "principalAmount"
+          ]
+        },
+        {
+          "label": "到期利息",
+          "key": "dueInterest",
+          "dependsOn": [
+            "repaymentDate",
+            "interestAmount"
+          ]
+        },
+        {
+          "label": "机构集中度",
+          "key": "institutionConcentration",
+          "dependsOn": [
+            "loanBank",
+            "outstandingBalance"
+          ]
+        }
+      ],
+      "templateSource": "docs/2026.8.3客户最新意见/融资管理台账模版.xlsx",
+      "templateVersion": "2026.8.3",
+      "templateSheets": [
+        "贷款明细",
+        "债券明细",
+        "其他明细",
+        "综合授信额度",
+        "还款计划明细"
+      ],
+      "headerPolicy": {
+        "parseTags": "all-fields",
+        "displayColumns": "visible-fields-only",
+        "excludeWhen": [
+          "备注列=隐藏",
+          "备注列包含后台逻辑取数归类用"
+        ],
+        "duplicateLabels": "use-key-and-sheet-scope"
+      }
+    },
+    "forecast": {
+      "label": "资金预测",
+      "page": "资金预测.html",
+      "commonFieldPolicy": "none",
+      "uploadSlots": [
+        {
+          "id": "bank-balance",
+          "label": "银行余额表",
+          "primaryTableId": "bankBalance",
+          "relatedTableIds": []
+        },
+        {
+          "id": "receivable",
+          "label": "应收台账",
+          "primaryTableId": "receivablePlan",
+          "relatedTableIds": []
+        },
+        {
+          "id": "payable",
+          "label": "应付计划",
+          "primaryTableId": "payablePlan",
+          "relatedTableIds": []
+        },
+        {
+          "id": "bill-asset",
+          "label": "票据资产表",
+          "primaryTableId": "billAsset",
+          "relatedTableIds": []
+        },
+        {
+          "id": "credit",
+          "label": "授信额度表",
+          "primaryTableId": "forecastCredit",
+          "relatedTableIds": []
+        },
+        {
+          "id": "supplement",
+          "label": "补充说明",
+          "primaryTableId": "cashflowEvent",
+          "relatedTableIds": [
+            "fxImpact"
+          ]
+        }
+      ],
+      "tables": [
+        {
+          "id": "bankBalance",
+          "label": "银行余额表",
+          "acceptedSources": [
+            "Excel",
+            "CSV"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "余额日期",
+              "key": "balanceDate",
+              "aliases": [
+                "余额日期",
+                "数据日期",
+                "截止日期",
+                "日期"
+              ],
+              "type": "date",
+              "requirement": "required"
+            },
+            {
+              "order": 2,
+              "label": "主体",
+              "key": "entityName",
+              "aliases": [
+                "主体",
+                "公司名称",
+                "账户主体",
+                "法人主体"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 3,
+              "label": "账户名称",
+              "key": "accountName",
+              "aliases": [
+                "账户名称",
+                "户名",
+                "银行账户名称",
+                "账户户名"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 4,
+              "label": "账号",
+              "key": "accountNo",
+              "aliases": [
+                "账号",
+                "银行账号",
+                "账户号码"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 5,
+              "label": "开户行",
+              "key": "accountBank",
+              "aliases": [
+                "开户行",
+                "开户银行",
+                "银行名称"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 6,
+              "label": "币种",
+              "key": "currency",
+              "aliases": [
+                "币种",
+                "货币",
+                "币别"
+              ],
+              "type": "currency",
+              "requirement": "recommended"
+            },
+            {
+              "order": 7,
+              "label": "账面余额",
+              "key": "bookBalance",
+              "aliases": [
+                "账面余额",
+                "银行余额",
+                "账户余额",
+                "期末余额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 8,
+              "label": "受限资金",
+              "key": "restrictedFund",
+              "aliases": [
+                "受限资金",
+                "冻结金额",
+                "保证金",
+                "受限存款",
+                "不可用余额"
+              ],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 9,
+              "label": "可用余额",
+              "key": "availableBalance",
+              "aliases": [
+                "可用余额",
+                "可用资金",
+                "可支配余额",
+                "实际可用余额"
+              ],
+              "type": "amount",
+              "requirement": "recommended",
+              "note": "缺失时可按账面余额减受限资金计算。"
+            }
+          ]
+        },
+        {
+          "id": "receivablePlan",
+          "label": "应收计划表",
+          "acceptedSources": [
+            "Excel",
+            "CSV"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "主体",
+              "key": "entityName",
+              "aliases": [
+                "主体",
+                "公司名称",
+                "法人主体"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 2,
+              "label": "客户名称",
+              "key": "customerName",
+              "aliases": [
+                "客户名称",
+                "客户",
+                "付款方",
+                "往来单位"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 3,
+              "label": "业务单号",
+              "key": "businessNo",
+              "aliases": [
+                "业务单号",
+                "合同编号",
+                "订单号",
+                "单据编号"
+              ],
+              "type": "string",
+              "requirement": "optional"
+            },
+            {
+              "order": 4,
+              "label": "应收事项",
+              "key": "receivableItem",
+              "aliases": [
+                "应收事项",
+                "回款事项",
+                "业务摘要",
+                "款项说明"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 5,
+              "label": "应收金额",
+              "key": "receivableAmount",
+              "aliases": [
+                "应收金额",
+                "应收余额",
+                "未收金额",
+                "回款金额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 6,
+              "label": "预计回款日",
+              "key": "expectedReceiveDate",
+              "aliases": [
+                "预计回款日",
+                "计划回款日",
+                "预计到账日",
+                "收款日期"
+              ],
+              "type": "date",
+              "requirement": "required",
+              "note": "不得与开票日或合同签订日混用。"
+            },
+            {
+              "order": 7,
+              "label": "回款概率",
+              "key": "receiveProbability",
+              "aliases": [
+                "回款概率",
+                "预计回款率",
+                "收款概率"
+              ],
+              "type": "percentage",
+              "requirement": "recommended"
+            },
+            {
+              "order": 8,
+              "label": "回款状态",
+              "key": "receivableStatus",
+              "aliases": [
+                "回款状态",
+                "应收状态",
+                "催收状态"
+              ],
+              "type": "enum",
+              "requirement": "optional"
+            }
+          ]
+        },
+        {
+          "id": "payablePlan",
+          "label": "应付计划表",
+          "acceptedSources": [
+            "Excel",
+            "CSV"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "主体",
+              "key": "entityName",
+              "aliases": [
+                "主体",
+                "公司名称",
+                "法人主体"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 2,
+              "label": "供应商名称",
+              "key": "vendorName",
+              "aliases": [
+                "供应商名称",
+                "供应商",
+                "收款方",
+                "往来单位"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 3,
+              "label": "业务单号",
+              "key": "businessNo",
+              "aliases": [
+                "业务单号",
+                "合同编号",
+                "采购订单号",
+                "单据编号"
+              ],
+              "type": "string",
+              "requirement": "optional"
+            },
+            {
+              "order": 4,
+              "label": "应付事项",
+              "key": "payableItem",
+              "aliases": [
+                "应付事项",
+                "付款事项",
+                "业务摘要",
+                "款项说明"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 5,
+              "label": "应付金额",
+              "key": "payableAmount",
+              "aliases": [
+                "应付金额",
+                "应付余额",
+                "未付金额",
+                "付款金额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 6,
+              "label": "计划付款日",
+              "key": "plannedPayDate",
+              "aliases": [
+                "计划付款日",
+                "预计付款日",
+                "应付日期",
+                "计划支付日"
+              ],
+              "type": "date",
+              "requirement": "required"
+            },
+            {
+              "order": 7,
+              "label": "付款优先级",
+              "key": "payPriority",
+              "aliases": [
+                "付款优先级",
+                "优先级",
+                "付款级别",
+                "紧急程度"
+              ],
+              "type": "enum",
+              "requirement": "recommended",
+              "enumValues": [
+                "高",
+                "中",
+                "低"
+              ]
+            },
+            {
+              "order": 8,
+              "label": "最多可延期天数",
+              "key": "maxDelayDays",
+              "aliases": [
+                "最多可延期天数",
+                "延期弹性",
+                "可延期天数"
+              ],
+              "type": "number",
+              "requirement": "optional"
+            },
+            {
+              "order": 9,
+              "label": "付款状态",
+              "key": "payableStatus",
+              "aliases": [
+                "付款状态",
+                "应付状态",
+                "支付状态"
+              ],
+              "type": "enum",
+              "requirement": "optional"
+            }
+          ]
+        },
+        {
+          "id": "billAsset",
+          "label": "票据资产表",
+          "acceptedSources": [
+            "Excel",
+            "CSV"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "主体",
+              "key": "entityName",
+              "aliases": [
+                "主体",
+                "公司名称",
+                "持票主体"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 2,
+              "label": "票据编号",
+              "key": "billNo",
+              "aliases": [
+                "票据编号",
+                "票号",
+                "票据号码"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 3,
+              "label": "票据类型",
+              "key": "billType",
+              "aliases": [
+                "票据类型",
+                "票据品种",
+                "银承/商承"
+              ],
+              "type": "enum",
+              "requirement": "required",
+              "enumValues": [
+                "银行承兑汇票",
+                "商业承兑汇票"
+              ]
+            },
+            {
+              "order": 4,
+              "label": "票面金额",
+              "key": "billAmount",
+              "aliases": [
+                "票面金额",
+                "票据金额",
+                "面额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 5,
+              "label": "出票日",
+              "key": "issueDate",
+              "aliases": [
+                "出票日",
+                "出票日期",
+                "签发日"
+              ],
+              "type": "date",
+              "requirement": "conditional"
+            },
+            {
+              "order": 6,
+              "label": "票据到期日",
+              "key": "billMaturity",
+              "aliases": [
+                "票据到期日",
+                "到期日",
+                "承兑到期日"
+              ],
+              "type": "date",
+              "requirement": "required"
+            },
+            {
+              "order": 7,
+              "label": "背书状态",
+              "key": "endorseStatus",
+              "aliases": [
+                "背书状态",
+                "票据状态",
+                "流转状态"
+              ],
+              "type": "enum",
+              "requirement": "recommended"
+            },
+            {
+              "order": 8,
+              "label": "可贴现余额",
+              "key": "discountableBalance",
+              "aliases": [
+                "可贴现余额",
+                "可贴现金额",
+                "可融资余额",
+                "可变现余额"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 9,
+              "label": "币种",
+              "key": "currency",
+              "aliases": [
+                "币种",
+                "货币",
+                "票据币种"
+              ],
+              "type": "currency",
+              "requirement": "recommended"
+            }
+          ]
+        },
+        {
+          "id": "forecastCredit",
+          "label": "授信额度表",
+          "acceptedSources": [
+            "Excel",
+            "CSV",
+            "PDF",
+            "Word"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "主体",
+              "key": "entityName",
+              "aliases": [
+                "主体",
+                "公司名称",
+                "授信主体"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 2,
+              "label": "授信银行",
+              "key": "creditBank",
+              "aliases": [
+                "授信银行",
+                "批复银行",
+                "银行名称"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 3,
+              "label": "授信额度",
+              "key": "creditLimit",
+              "aliases": [
+                "授信额度",
+                "总授信额度",
+                "批复额度"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 4,
+              "label": "已用额度",
+              "key": "creditUsed",
+              "aliases": [
+                "已用额度",
+                "已使用额度",
+                "已提款金额"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 5,
+              "label": "已批未提",
+              "key": "approvedUndrawn",
+              "aliases": [
+                "已批未提",
+                "已批未用",
+                "未提款额度",
+                "可提用额度"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 6,
+              "label": "授信起始日",
+              "key": "creditStart",
+              "aliases": [
+                "授信起始日",
+                "额度生效日"
+              ],
+              "type": "date",
+              "requirement": "conditional"
+            },
+            {
+              "order": 7,
+              "label": "授信到期日",
+              "key": "creditEnd",
+              "aliases": [
+                "授信到期日",
+                "额度到期日"
+              ],
+              "type": "date",
+              "requirement": "conditional"
+            },
+            {
+              "order": 8,
+              "label": "提款条件",
+              "key": "drawCondition",
+              "aliases": [
+                "提款条件",
+                "放款条件",
+                "提用条件"
+              ],
+              "type": "string",
+              "requirement": "optional"
+            }
+          ]
+        },
+        {
+          "id": "cashflowEvent",
+          "label": "预测底表",
+          "acceptedSources": [
+            "Excel",
+            "CSV",
+            "PDF",
+            "Word"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "日期",
+              "key": "date",
+              "aliases": [
+                "日期",
+                "发生日期",
+                "业务日期"
+              ],
+              "type": "date",
+              "requirement": "conditional"
+            },
+            {
+              "order": 2,
+              "label": "预计日期",
+              "key": "expectedDate",
+              "aliases": [
+                "预计日期",
+                "预计发生日",
+                "计划日期",
+                "预测日期"
+              ],
+              "type": "date",
+              "requirement": "required"
+            },
+            {
+              "order": 3,
+              "label": "发生月份",
+              "key": "occurrenceMonth",
+              "aliases": [
+                "发生月份",
+                "所属月份",
+                "预测月份",
+                "月份"
+              ],
+              "type": "month",
+              "requirement": "optional",
+              "note": "可由预计日期生成。"
+            },
+            {
+              "order": 4,
+              "label": "主体",
+              "key": "entityName",
+              "aliases": [
+                "主体",
+                "公司名称",
+                "法人主体"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 5,
+              "label": "类型",
+              "key": "flowType",
+              "aliases": [
+                "类型",
+                "现金流类型",
+                "收支类型",
+                "活动类型"
+              ],
+              "type": "enum",
+              "requirement": "required",
+              "enumValues": [
+                "经营流入",
+                "经营流出",
+                "投资流入",
+                "投资流出",
+                "筹资流入",
+                "筹资流出",
+                "其他流入",
+                "其他流出"
+              ]
+            },
+            {
+              "order": 6,
+              "label": "底表事项",
+              "key": "detailItem",
+              "aliases": [
+                "底表事项",
+                "业务事项",
+                "摘要",
+                "收支项目",
+                "款项说明"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 7,
+              "label": "金额",
+              "key": "amount",
+              "aliases": [
+                "金额",
+                "发生额",
+                "预计金额",
+                "收支金额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 8,
+              "label": "交易对手",
+              "key": "counterparty",
+              "aliases": [
+                "交易对手",
+                "客户/供应商",
+                "往来单位",
+                "对方名称"
+              ],
+              "type": "string",
+              "requirement": "optional"
+            },
+            {
+              "order": 9,
+              "label": "依据",
+              "key": "evidence",
+              "aliases": [
+                "依据",
+                "数据来源",
+                "合同依据",
+                "来源单据",
+                "备注"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 10,
+              "label": "来源单号",
+              "key": "sourceNo",
+              "aliases": [
+                "来源单号",
+                "合同编号",
+                "单据编号",
+                "业务单号"
+              ],
+              "type": "string",
+              "requirement": "optional"
+            }
+          ]
+        },
+        {
+          "id": "fxImpact",
+          "label": "汇率影响明细",
+          "visibility": "hidden-calculation-source",
+          "acceptedSources": [
+            "Excel",
+            "CSV"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "日期",
+              "key": "date",
+              "aliases": [
+                "日期",
+                "折算日期",
+                "汇率日期"
+              ],
+              "type": "date",
+              "requirement": "required"
+            },
+            {
+              "order": 2,
+              "label": "币种",
+              "key": "currency",
+              "aliases": [
+                "币种",
+                "外币币种",
+                "货币"
+              ],
+              "type": "currency",
+              "requirement": "required"
+            },
+            {
+              "order": 3,
+              "label": "原币金额",
+              "key": "foreignAmount",
+              "aliases": [
+                "原币金额",
+                "外币余额",
+                "原币余额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 4,
+              "label": "折算汇率",
+              "key": "exchangeRate",
+              "aliases": [
+                "折算汇率",
+                "汇率",
+                "记账汇率"
+              ],
+              "type": "number",
+              "requirement": "required"
+            },
+            {
+              "order": 5,
+              "label": "折本币金额",
+              "key": "localAmount",
+              "aliases": [
+                "折本币金额",
+                "人民币金额",
+                "本币余额"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 6,
+              "label": "汇兑影响金额",
+              "key": "exchangeImpact",
+              "aliases": [
+                "汇兑影响金额",
+                "汇兑损益",
+                "汇率变动影响"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 7,
+              "label": "影响方向",
+              "key": "impactDirection",
+              "aliases": [
+                "影响方向",
+                "收益/损失",
+                "流入流出方向"
+              ],
+              "type": "enum",
+              "requirement": "recommended",
+              "enumValues": [
+                "其他流入",
+                "其他流出"
+              ]
+            }
+          ]
+        }
+      ],
+      "derivedMetrics": [
+        {
+          "label": "当前银行余额",
+          "key": "currentBankBalance",
+          "dependsOn": [
+            "bookBalance",
+            "restrictedFund"
+          ]
+        },
+        {
+          "label": "资金安全线",
+          "key": "safeLine",
+          "dependsOn": [
+            "availableBalance",
+            "approvedUndrawn",
+            "discountableBalance"
+          ]
+        },
+        {
+          "label": "期末余额",
+          "key": "endingBalance",
+          "dependsOn": [
+            "openingBalance",
+            "flowType",
+            "amount"
+          ]
+        },
+        {
+          "label": "当月累计应收账款",
+          "key": "monthlyReceivables",
+          "dependsOn": [
+            "receivableAmount",
+            "expectedReceiveDate"
+          ]
+        },
+        {
+          "label": "票据资产存量",
+          "key": "billAssetStock",
+          "dependsOn": [
+            "billAmount",
+            "billMaturity",
+            "endorseStatus"
+          ]
+        },
+        {
+          "label": "最低水位",
+          "key": "lowestBalance",
+          "dependsOn": [
+            "endingBalance"
+          ]
+        },
+        {
+          "label": "低水位持续期",
+          "key": "lowBalanceDuration",
+          "dependsOn": [
+            "endingBalance",
+            "safeLine"
+          ]
+        }
+      ]
+    },
+    "analysis": {
+      "label": "经营分析",
+      "page": "经营分析看板.html",
+      "commonFieldPolicy": "prepend-to-each-table",
+      "uploadSlots": [
+        {
+          "id": "income-statement",
+          "label": "利润表",
+          "primaryTableId": "incomeStatement",
+          "relatedTableIds": []
+        },
+        {
+          "id": "subject-balance",
+          "label": "科目余额表",
+          "primaryTableId": "subjectBalance",
+          "relatedTableIds": []
+        },
+        {
+          "id": "balance-sheet",
+          "label": "资产负债表",
+          "primaryTableId": "balanceSheet",
+          "relatedTableIds": []
+        },
+        {
+          "id": "cash-flow",
+          "label": "现金流量表",
+          "primaryTableId": "cashFlowStatement",
+          "relatedTableIds": []
+        },
+        {
+          "id": "budget",
+          "label": "预算表",
+          "primaryTableId": "budgetTable",
+          "relatedTableIds": []
+        },
+        {
+          "id": "supplement",
+          "label": "补充说明",
+          "primaryTableId": null,
+          "relatedTableIds": []
+        }
+      ],
+      "commonDimensions": [
+        {
+          "order": 1,
+          "label": "公司编码",
+          "key": "companyCode",
+          "aliases": [
+            "公司编码",
+            "组织编码",
+            "单位编码"
+          ],
+          "type": "string",
+          "requirement": "recommended"
+        },
+        {
+          "order": 2,
+          "label": "公司名称",
+          "key": "companyName",
+          "aliases": [
+            "公司名称",
+            "单位名称",
+            "组织名称",
+            "法人主体",
+            "核算主体"
+          ],
+          "type": "string",
+          "requirement": "required",
+          "note": "跨表关联主维度；名称不一致时进入主体对照。"
+        },
+        {
+          "order": 3,
+          "label": "会计期间",
+          "key": "period",
+          "aliases": [
+            "会计期间",
+            "期间",
+            "月份",
+            "报表期间",
+            "年月",
+            "会计年月"
+          ],
+          "type": "month",
+          "requirement": "required"
+        }
+      ],
+      "tables": [
+        {
+          "id": "incomeStatement",
+          "label": "利润表",
+          "acceptedSources": [
+            "Excel",
+            "CSV"
+          ],
+          "fields": [
+            {
+              "order": 4,
+              "label": "营业收入",
+              "key": "revenue",
+              "aliases": [
+                "营业收入",
+                "主营业务收入",
+                "营业总收入",
+                "销售收入"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 5,
+              "label": "营业成本",
+              "key": "operatingCost",
+              "aliases": [
+                "营业成本",
+                "主营业务成本"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 6,
+              "label": "管理费用",
+              "key": "adminExpense",
+              "aliases": [
+                "管理费用",
+                "管理费",
+                "行政管理费用"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 7,
+              "label": "销售费用",
+              "key": "salesExpense",
+              "aliases": [
+                "销售费用",
+                "销售费",
+                "营销费用"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 8,
+              "label": "研发费用",
+              "key": "rdExpense",
+              "aliases": [
+                "研发费用",
+                "研究开发费用",
+                "研发费"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 9,
+              "label": "财务费用",
+              "key": "financeExpense",
+              "aliases": [
+                "财务费用",
+                "财务费"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 10,
+              "label": "营业外收入",
+              "key": "nonOperatingIncome",
+              "aliases": [
+                "营业外收入",
+                "非经营收入"
+              ],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 11,
+              "label": "营业外支出",
+              "key": "nonOperatingExpense",
+              "aliases": [
+                "营业外支出",
+                "非经营支出"
+              ],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 12,
+              "label": "所得税费用",
+              "key": "incomeTaxExpense",
+              "aliases": [
+                "所得税费用",
+                "所得税",
+                "企业所得税费用"
+              ],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 13,
+              "label": "净利润",
+              "key": "netProfit",
+              "aliases": [
+                "净利润",
+                "税后利润",
+                "本期净利润"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            }
+          ]
+        },
+        {
+          "id": "subjectBalance",
+          "label": "科目余额表",
+          "acceptedSources": [
+            "Excel",
+            "CSV"
+          ],
+          "fields": [
+            {
+              "order": 4,
+              "label": "科目编码",
+              "key": "subjectCode",
+              "aliases": [
+                "科目编码",
+                "科目代码",
+                "会计科目编码"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 5,
+              "label": "一级科目",
+              "key": "subjectL1",
+              "aliases": [
+                "一级科目",
+                "一级科目名称",
+                "总账科目"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 6,
+              "label": "二级科目",
+              "key": "subjectL2",
+              "aliases": [
+                "二级科目",
+                "二级科目名称",
+                "明细科目",
+                "末级科目"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 7,
+              "label": "期初余额",
+              "key": "openingBalance",
+              "aliases": [
+                "期初余额",
+                "月初余额",
+                "年初余额",
+                "上期结余"
+              ],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 8,
+              "label": "借方发生额",
+              "key": "debitAmount",
+              "aliases": [
+                "借方发生额",
+                "本期借方发生额",
+                "本期借方"
+              ],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 9,
+              "label": "贷方发生额",
+              "key": "creditAmount",
+              "aliases": [
+                "贷方发生额",
+                "本期贷方发生额",
+                "本期贷方"
+              ],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 10,
+              "label": "本期发生额",
+              "key": "periodAmount",
+              "aliases": [
+                "本期发生额",
+                "当期发生额",
+                "本月发生",
+                "本期金额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 11,
+              "label": "期末余额",
+              "key": "endingBalance",
+              "aliases": [
+                "期末余额",
+                "月末余额",
+                "当前余额",
+                "期末数"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 12,
+              "label": "成本属性",
+              "key": "costBehavior",
+              "aliases": [
+                "成本属性",
+                "成本性质",
+                "固定/变动"
+              ],
+              "type": "enum",
+              "requirement": "optional",
+              "enumValues": [
+                "固定成本",
+                "变动成本",
+                "未分类"
+              ]
+            },
+            {
+              "order": 13,
+              "label": "辅助核算维度",
+              "key": "auxiliaryDimension",
+              "aliases": [
+                "辅助核算维度",
+                "业务板块",
+                "部门",
+                "项目",
+                "辅助核算项目"
+              ],
+              "type": "string",
+              "requirement": "optional"
+            },
+            {
+              "order": 14,
+              "label": "客商名称",
+              "key": "counterpartyName",
+              "aliases": [
+                "客商名称",
+                "客户名称",
+                "供应商名称",
+                "往来单位"
+              ],
+              "type": "string",
+              "requirement": "optional"
+            }
+          ]
+        },
+        {
+          "id": "balanceSheet",
+          "label": "资产负债表",
+          "acceptedSources": [
+            "Excel",
+            "CSV"
+          ],
+          "fields": [
+            {
+              "order": 4,
+              "label": "货币资金",
+              "key": "monetaryFund",
+              "aliases": [
+                "货币资金",
+                "现金及银行存款",
+                "银行存款"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 5,
+              "label": "应收账款期初",
+              "key": "arOpening",
+              "aliases": [
+                "应收账款期初",
+                "应收账款年初数",
+                "应收账款期初余额"
+              ],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 6,
+              "label": "应收账款",
+              "key": "arBalance",
+              "aliases": [
+                "应收账款",
+                "应收账款期末",
+                "应收账款期末余额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 7,
+              "label": "存货期初",
+              "key": "inventoryOpening",
+              "aliases": [
+                "存货期初",
+                "存货年初数",
+                "存货期初余额"
+              ],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 8,
+              "label": "存货",
+              "key": "inventory",
+              "aliases": [
+                "存货",
+                "存货期末",
+                "存货期末余额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 9,
+              "label": "应付账款期初",
+              "key": "apOpening",
+              "aliases": [
+                "应付账款期初",
+                "应付账款年初数",
+                "应付账款期初余额"
+              ],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 10,
+              "label": "应付账款",
+              "key": "apBalance",
+              "aliases": [
+                "应付账款",
+                "应付账款期末",
+                "应付账款期末余额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 11,
+              "label": "短期借款",
+              "key": "shortTermLoan",
+              "aliases": [
+                "短期借款",
+                "短期贷款"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 12,
+              "label": "一年内到期非流动负债",
+              "key": "dueWithinYearDebt",
+              "aliases": [
+                "一年内到期非流动负债",
+                "一年内到期的非流动负债"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 13,
+              "label": "净资产",
+              "key": "netAssets",
+              "aliases": [
+                "净资产",
+                "所有者权益合计",
+                "股东权益合计"
+              ],
+              "type": "amount",
+              "requirement": "optional"
+            }
+          ]
+        },
+        {
+          "id": "cashFlowStatement",
+          "label": "现金流量表",
+          "acceptedSources": [
+            "Excel",
+            "CSV"
+          ],
+          "fields": [
+            {
+              "order": 4,
+              "label": "期初现金余额",
+              "key": "openingCash",
+              "aliases": [
+                "期初现金余额",
+                "期初现金及现金等价物余额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 5,
+              "label": "经营现金流入",
+              "key": "opCashIn",
+              "aliases": [
+                "经营现金流入",
+                "经营活动现金流入小计"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 6,
+              "label": "经营现金流出",
+              "key": "opCashOut",
+              "aliases": [
+                "经营现金流出",
+                "经营活动现金流出小计"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 7,
+              "label": "经营现金流量净额",
+              "key": "opCashNet",
+              "aliases": [
+                "经营现金流量净额",
+                "经营活动产生的现金流量净额"
+              ],
+              "type": "amount",
+              "requirement": "required",
+              "note": "优先直接取主表值，不以流入减流出覆盖原值。"
+            },
+            {
+              "order": 8,
+              "label": "资本性支出",
+              "key": "capexCashOut",
+              "aliases": [
+                "资本性支出",
+                "购建固定资产、无形资产和其他长期资产支付的现金",
+                "购建长期资产支付的现金"
+              ],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 9,
+              "label": "投资活动净额",
+              "key": "investingCashNet",
+              "aliases": [
+                "投资活动净额",
+                "投资活动产生的现金流量净额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 10,
+              "label": "筹资活动净额",
+              "key": "financingCashNet",
+              "aliases": [
+                "筹资活动净额",
+                "筹资活动产生的现金流量净额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 11,
+              "label": "汇率变动影响",
+              "key": "exchangeImpact",
+              "aliases": [
+                "汇率变动影响",
+                "汇率变动对现金及现金等价物的影响"
+              ],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 12,
+              "label": "期末现金余额",
+              "key": "endingCash",
+              "aliases": [
+                "期末现金余额",
+                "期末现金及现金等价物余额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            }
+          ]
+        },
+        {
+          "id": "budgetTable",
+          "label": "预算表",
+          "acceptedSources": [
+            "Excel",
+            "CSV"
+          ],
+          "fields": [
+            {
+              "order": 4,
+              "label": "预算类型",
+              "key": "budgetType",
+              "aliases": [
+                "预算类型",
+                "预算类别",
+                "费用/资本类型"
+              ],
+              "type": "enum",
+              "requirement": "optional"
+            },
+            {
+              "order": 5,
+              "label": "预算项目",
+              "key": "budgetItem",
+              "aliases": [
+                "预算项目",
+                "项目名称",
+                "预算事项"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 6,
+              "label": "预算科目",
+              "key": "budgetSubject",
+              "aliases": [
+                "预算科目",
+                "预算明细科目",
+                "费用项目"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 7,
+              "label": "预算金额",
+              "key": "budgetAmount",
+              "aliases": [
+                "预算金额",
+                "批复预算",
+                "年度预算",
+                "本期预算"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 8,
+              "label": "预算期间",
+              "key": "budgetPeriod",
+              "aliases": [
+                "预算期间",
+                "预算月份",
+                "预算年度",
+                "所属期间"
+              ],
+              "type": "month",
+              "requirement": "required"
+            },
+            {
+              "order": 9,
+              "label": "责任部门",
+              "key": "responsibleDepartment",
+              "aliases": [
+                "责任部门",
+                "部门",
+                "预算部门"
+              ],
+              "type": "string",
+              "requirement": "optional"
+            }
+          ]
+        }
+      ],
+      "derivedMetrics": [
+        {
+          "label": "集团总成本",
+          "key": "groupTotalCost",
+          "dependsOn": [
+            "operatingCost",
+            "adminExpense",
+            "salesExpense",
+            "rdExpense"
+          ]
+        },
+        {
+          "label": "固定成本总额",
+          "key": "fixedCost",
+          "dependsOn": [
+            "subjectL2",
+            "periodAmount",
+            "costBehavior"
+          ]
+        },
+        {
+          "label": "变动成本总额",
+          "key": "variableCost",
+          "dependsOn": [
+            "subjectL2",
+            "periodAmount",
+            "costBehavior"
+          ]
+        },
+        {
+          "label": "综合毛利率",
+          "key": "grossMargin",
+          "dependsOn": [
+            "revenue",
+            "operatingCost"
+          ]
+        },
+        {
+          "label": "毛利润",
+          "key": "grossProfit",
+          "dependsOn": [
+            "revenue",
+            "operatingCost"
+          ]
+        },
+        {
+          "label": "营业利润",
+          "key": "operatingProfit",
+          "dependsOn": [
+            "revenue",
+            "operatingCost",
+            "adminExpense",
+            "salesExpense",
+            "rdExpense",
+            "financeExpense"
+          ]
+        },
+        {
+          "label": "剪刀差",
+          "key": "scissorGap",
+          "dependsOn": [
+            "revenue",
+            "adminExpense",
+            "salesExpense",
+            "rdExpense",
+            "period"
+          ]
+        },
+        {
+          "label": "自由现金流",
+          "key": "freeCashFlow",
+          "dependsOn": [
+            "opCashNet",
+            "capexCashOut"
+          ]
+        },
+        {
+          "label": "到期债务保障倍数",
+          "key": "debtCoverage",
+          "dependsOn": [
+            "endingCash",
+            "shortTermLoan",
+            "dueWithinYearDebt"
+          ]
+        },
+        {
+          "label": "净现比",
+          "key": "cashProfitRatio",
+          "dependsOn": [
+            "opCashNet",
+            "netProfit"
+          ]
+        },
+        {
+          "label": "现金周转天数",
+          "key": "cashConversionCycle",
+          "dependsOn": [
+            "arOpening",
+            "arBalance",
+            "inventoryOpening",
+            "inventory",
+            "apOpening",
+            "apBalance",
+            "revenue",
+            "operatingCost"
+          ]
+        }
+      ]
+    },
+    "audit": {
+      "label": "申请辅助审核",
+      "page": "申请辅助审核.html",
+      "commonFieldPolicy": "prepend-to-scene-table-except-context",
+      "sceneRouting": {
+        "open": "accountOpenApplication",
+        "change": "accountChangeApplication",
+        "finance": "financingApplication",
+        "expense": "expenseBudgetApplication",
+        "capital": "capitalBudgetApplication",
+        "adjust": "budgetAdjustmentApplication"
+      },
+      "referenceTableIds": [
+        "bankWhitelist"
+      ],
+      "commonFields": [
+        {
+          "order": 1,
+          "label": "申请编号",
+          "key": "applicationNo",
+          "aliases": [
+            "申请编号",
+            "流程编号",
+            "事项编号"
+          ],
+          "type": "string",
+          "requirement": "recommended"
+        },
+        {
+          "order": 2,
+          "label": "场景类型",
+          "key": "scenarioType",
+          "aliases": [
+            "场景类型",
+            "业务类型",
+            "事项类型"
+          ],
+          "type": "enum",
+          "requirement": "required",
+          "source": "context",
+          "enumValues": [
+            "银行账户开户",
+            "账户变更/销户",
+            "融资申请",
+            "费用性预算",
+            "资本性预算",
+            "预算调整"
+          ],
+          "note": "由目标页面/场景选择器提供，不参与上传列标签竞争。"
+        },
+        {
+          "order": 3,
+          "label": "申请日期",
+          "key": "applicationDate",
+          "aliases": [
+            "申请日期",
+            "发起日期",
+            "申报日期"
+          ],
+          "type": "date",
+          "requirement": "recommended"
+        },
+        {
+          "order": 4,
+          "label": "申请单位",
+          "key": "applyUnit",
+          "aliases": [
+            "申请单位",
+            "申报单位",
+            "申请主体",
+            "单位名称"
+          ],
+          "type": "string",
+          "requirement": "required"
+        },
+        {
+          "order": 5,
+          "label": "申请部门",
+          "key": "applyDepartment",
+          "aliases": [
+            "申请部门",
+            "申报部门",
+            "发起部门"
+          ],
+          "type": "string",
+          "requirement": "optional"
+        },
+        {
+          "order": 6,
+          "label": "经办人",
+          "key": "handler",
+          "aliases": [
+            "经办人",
+            "经办人员",
+            "联系人",
+            "发起人"
+          ],
+          "type": "string",
+          "requirement": "required"
+        },
+        {
+          "order": 7,
+          "label": "联系方式",
+          "key": "handlerContact",
+          "aliases": [
+            "联系方式",
+            "联系电话",
+            "手机号"
+          ],
+          "type": "string",
+          "requirement": "optional"
+        },
+        {
+          "order": 8,
+          "label": "公章核验",
+          "key": "sealVerified",
+          "aliases": [
+            "公章核验",
+            "是否盖章",
+            "单位公章",
+            "印章状态"
+          ],
+          "type": "boolean",
+          "requirement": "conditional"
+        },
+        {
+          "order": 9,
+          "label": "签名核验",
+          "key": "signatureVerified",
+          "aliases": [
+            "签名核验",
+            "是否签字",
+            "负责人签名",
+            "签章状态"
+          ],
+          "type": "boolean",
+          "requirement": "conditional"
+        }
+      ],
+      "tables": [
+        {
+          "id": "accountOpenApplication",
+          "label": "银行账户开户要素",
+          "scenario": "open",
+          "requiredDocuments": [
+            "开立银行账户申请报告（正式文件）",
+            "经主管单位签章的开立银行账户申请表"
+          ],
+          "conditionalDocuments": [
+            "法人证书/批复文件/组织机构代码证",
+            "上级单位批复文件"
+          ],
+          "fields": [
+            {
+              "order": 10,
+              "label": "开户银行名称",
+              "key": "targetBank",
+              "aliases": [
+                "开户银行名称",
+                "拟开户银行",
+                "目标银行",
+                "开户行"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 11,
+              "label": "账户类型",
+              "key": "accountType",
+              "aliases": [
+                "账户类型",
+                "账户性质",
+                "拟开账户类别"
+              ],
+              "type": "enum",
+              "requirement": "required",
+              "enumValues": [
+                "基本存款账户",
+                "一般存款账户",
+                "专用存款账户",
+                "临时存款账户",
+                "其他"
+              ]
+            },
+            {
+              "order": 12,
+              "label": "是否开通银企直联",
+              "key": "directBankLink",
+              "aliases": [
+                "是否开通银企直联",
+                "银企直联",
+                "直联状态"
+              ],
+              "type": "boolean",
+              "requirement": "required"
+            },
+            {
+              "order": 13,
+              "label": "开户理由",
+              "key": "openReason",
+              "aliases": [
+                "开户理由",
+                "申请原因",
+                "开户用途",
+                "必要性说明"
+              ],
+              "type": "string",
+              "requirement": "required",
+              "note": "保留申请原文，不在映射阶段改写。"
+            },
+            {
+              "order": 14,
+              "label": "是否已有同类账户",
+              "key": "hasSimilarAccount",
+              "aliases": [
+                "是否已有同类账户",
+                "现有同类账户",
+                "同类账户情况"
+              ],
+              "type": "boolean",
+              "requirement": "optional"
+            },
+            {
+              "order": 15,
+              "label": "无法直联原因",
+              "key": "noDirectLinkReason",
+              "aliases": [
+                "无法直联原因",
+                "未开通直联说明",
+                "银企直联说明"
+              ],
+              "type": "string",
+              "requirement": "conditional"
+            }
+          ]
+        },
+        {
+          "id": "accountChangeApplication",
+          "label": "账户变更/销户要素",
+          "scenario": "change",
+          "requiredDocuments": [
+            "中央预算单位银行账户备案表",
+            "变更/撤户备案报告及相关证明材料"
+          ],
+          "conditionalDocuments": [
+            "单位负责人或单位地址变更的证明材料"
+          ],
+          "fields": [
+            {
+              "order": 10,
+              "label": "申请类型",
+              "key": "accountActionType",
+              "aliases": [
+                "申请类型",
+                "账户操作",
+                "变更类型",
+                "销户/变更"
+              ],
+              "type": "enum",
+              "requirement": "required",
+              "enumValues": [
+                "账户变更",
+                "账户销户"
+              ]
+            },
+            {
+              "order": 11,
+              "label": "目标账户",
+              "key": "targetAccount",
+              "aliases": [
+                "目标账户",
+                "目标账号",
+                "银行账号",
+                "拟变更账户"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 12,
+              "label": "账户余额",
+              "key": "accountBalance",
+              "aliases": [
+                "账户余额",
+                "销户余额",
+                "账面余额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 13,
+              "label": "未达账项",
+              "key": "outstandingItems",
+              "aliases": [
+                "未达账项",
+                "未达款项",
+                "未清事项",
+                "在途款项"
+              ],
+              "type": "string",
+              "requirement": "conditional"
+            },
+            {
+              "order": 14,
+              "label": "债务是否清偿",
+              "key": "debtSettled",
+              "aliases": [
+                "债务是否清偿",
+                "银行债务结清",
+                "债务状态"
+              ],
+              "type": "boolean",
+              "requirement": "conditional"
+            },
+            {
+              "order": 15,
+              "label": "资金转入账户",
+              "key": "transferTargetAccount",
+              "aliases": [
+                "资金转入账户",
+                "余额转入账户",
+                "转入基本户"
+              ],
+              "type": "string",
+              "requirement": "conditional"
+            },
+            {
+              "order": 16,
+              "label": "变更/销户理由",
+              "key": "accountActionReason",
+              "aliases": [
+                "变更/销户理由",
+                "销户原因",
+                "变更原因",
+                "申请理由"
+              ],
+              "type": "string",
+              "requirement": "required"
+            }
+          ]
+        },
+        {
+          "id": "financingApplication",
+          "label": "融资申请要素",
+          "scenario": "finance",
+          "requiredDocuments": [
+            "融资申请报告",
+            "年度融资预算审批文件",
+            "公司章程及内部决策文件",
+            "企业财务状况说明及偿债能力分析",
+            "近三个会计年度审计报告"
+          ],
+          "conditionalDocuments": [
+            "外部审批/备案文件"
+          ],
+          "fields": [
+            {
+              "order": 10,
+              "label": "融资额度",
+              "key": "finAmount",
+              "aliases": [
+                "融资额度",
+                "申请金额",
+                "融资规模",
+                "借款额度"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 11,
+              "label": "融资用途",
+              "key": "finPurpose",
+              "aliases": [
+                "融资用途",
+                "资金用途",
+                "借款用途"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 12,
+              "label": "融资期限",
+              "key": "finTerm",
+              "aliases": [
+                "融资期限",
+                "借款期限",
+                "贷款期限"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 13,
+              "label": "还款来源",
+              "key": "repaySource",
+              "aliases": [
+                "还款来源",
+                "偿债来源",
+                "还款资金来源"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 14,
+              "label": "内部决策文号",
+              "key": "decisionNo",
+              "aliases": [
+                "内部决策文号",
+                "董事会决议号",
+                "股东会决议号",
+                "决策文件编号"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 15,
+              "label": "是否纳入融资预算",
+              "key": "includedInBudget",
+              "aliases": [
+                "是否纳入融资预算",
+                "年度融资预算",
+                "预算内融资"
+              ],
+              "type": "boolean",
+              "requirement": "required"
+            },
+            {
+              "order": 16,
+              "label": "外部审批文号",
+              "key": "externalApprovalNo",
+              "aliases": [
+                "外部审批文号",
+                "备案文号",
+                "国资委批复号",
+                "发改委备案号"
+              ],
+              "type": "string",
+              "requirement": "conditional"
+            },
+            {
+              "order": 17,
+              "label": "融资成本",
+              "key": "financingCost",
+              "aliases": [
+                "融资成本",
+                "综合成本率",
+                "贷款利率"
+              ],
+              "type": "percentage",
+              "requirement": "recommended"
+            },
+            {
+              "order": 18,
+              "label": "资金缺口",
+              "key": "fundingGap",
+              "aliases": [
+                "资金缺口",
+                "项目资金缺口",
+                "融资需求缺口"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 19,
+              "label": "资产负债率",
+              "key": "debtAssetRatio",
+              "aliases": [
+                "资产负债率",
+                "负债率",
+                "资产负债比例"
+              ],
+              "type": "percentage",
+              "requirement": "recommended"
+            },
+            {
+              "order": 20,
+              "label": "连续亏损年数",
+              "key": "consecutiveLossYears",
+              "aliases": [
+                "连续亏损年数",
+                "连续亏损年度",
+                "亏损年数"
+              ],
+              "type": "number",
+              "requirement": "recommended"
+            },
+            {
+              "order": 21,
+              "label": "经营现金流量净额",
+              "key": "opCashNet",
+              "aliases": [
+                "经营现金流量净额",
+                "经营活动现金净流量"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 22,
+              "label": "净资产",
+              "key": "netAssets",
+              "aliases": [
+                "净资产",
+                "所有者权益合计"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 23,
+              "label": "EBITDA利息保障倍数",
+              "key": "ebitdaCoverage",
+              "aliases": [
+                "EBITDA利息保障倍数",
+                "利息保障倍数",
+                "EBITDA覆盖倍数"
+              ],
+              "type": "number",
+              "requirement": "recommended"
+            },
+            {
+              "order": 24,
+              "label": "流动比率",
+              "key": "currentRatio",
+              "aliases": [
+                "流动比率",
+                "流动性比率"
+              ],
+              "type": "number",
+              "requirement": "recommended"
+            },
+            {
+              "order": 25,
+              "label": "速动比率",
+              "key": "quickRatio",
+              "aliases": [
+                "速动比率",
+                "酸性测试比率"
+              ],
+              "type": "number",
+              "requirement": "recommended"
+            }
+          ]
+        },
+        {
+          "id": "expenseBudgetApplication",
+          "label": "费用性预算要素",
+          "scenario": "expense",
+          "requiredDocuments": [
+            "费用预算明细表",
+            "各项费用开支标准依据",
+            "三公经费单独列示说明"
+          ],
+          "fields": [
+            {
+              "order": 10,
+              "label": "预算项目",
+              "key": "budgetItem",
+              "aliases": [
+                "预算项目",
+                "费用项目",
+                "申请事项"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 11,
+              "label": "预算金额",
+              "key": "budgetAmount",
+              "aliases": [
+                "预算金额",
+                "申请预算",
+                "费用金额",
+                "预算总额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 12,
+              "label": "费用开支标准",
+              "key": "expenseStandard",
+              "aliases": [
+                "费用开支标准",
+                "费用标准",
+                "定额标准"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 13,
+              "label": "三公经费占比",
+              "key": "threePublicRatio",
+              "aliases": [
+                "三公经费占比",
+                "三公费用比例",
+                "三公经费占预算比"
+              ],
+              "type": "percentage",
+              "requirement": "required"
+            },
+            {
+              "order": 14,
+              "label": "绩效目标",
+              "key": "performanceTarget",
+              "aliases": [
+                "绩效目标",
+                "预算绩效目标",
+                "目标产出"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 15,
+              "label": "历史预算执行率",
+              "key": "historicalExecutionRate",
+              "aliases": [
+                "历史预算执行率",
+                "同期执行率",
+                "预算执行率"
+              ],
+              "type": "percentage",
+              "requirement": "optional"
+            }
+          ]
+        },
+        {
+          "id": "capitalBudgetApplication",
+          "label": "资本性预算要素",
+          "scenario": "capital",
+          "requiredDocuments": [
+            "资本预算支出计划建议",
+            "项目可行性研究报告",
+            "项目审批/核准/备案文件",
+            "经决策机构批准的资本预算执行计划"
+          ],
+          "fields": [
+            {
+              "order": 10,
+              "label": "投资项目",
+              "key": "investmentProject",
+              "aliases": [
+                "投资项目",
+                "项目名称",
+                "资本项目"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 11,
+              "label": "投资规模",
+              "key": "investmentAmount",
+              "aliases": [
+                "投资规模",
+                "项目总投资",
+                "资本预算金额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 12,
+              "label": "投资周期",
+              "key": "investmentTerm",
+              "aliases": [
+                "投资周期",
+                "建设周期",
+                "项目周期"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 13,
+              "label": "预期投资回报率",
+              "key": "expectedRoi",
+              "aliases": [
+                "预期投资回报率",
+                "ROI",
+                "收益率",
+                "预期回报"
+              ],
+              "type": "percentage",
+              "requirement": "required"
+            },
+            {
+              "order": 14,
+              "label": "备案文号",
+              "key": "filingNo",
+              "aliases": [
+                "备案文号",
+                "项目备案号",
+                "审批/核准文号"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 15,
+              "label": "预算批复方向",
+              "key": "approvedDirection",
+              "aliases": [
+                "预算批复方向",
+                "批准用途",
+                "投资方向"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 16,
+              "label": "同类项目对标金额",
+              "key": "benchmarkAmount",
+              "aliases": [
+                "同类项目对标金额",
+                "同类项目金额",
+                "对标投资额"
+              ],
+              "type": "amount",
+              "requirement": "optional"
+            }
+          ]
+        },
+        {
+          "id": "budgetAdjustmentApplication",
+          "label": "预算调整要素",
+          "scenario": "adjust",
+          "requiredDocuments": [
+            "预算调整申请书",
+            "调整理由说明",
+            "调整前后预算指标对比",
+            "预算委员会审议记录"
+          ],
+          "fields": [
+            {
+              "order": 10,
+              "label": "调整项目",
+              "key": "adjustmentItem",
+              "aliases": [
+                "调整项目",
+                "预算项目",
+                "调整事项"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 11,
+              "label": "调整前金额",
+              "key": "amountBefore",
+              "aliases": [
+                "调整前金额",
+                "原预算金额",
+                "调整前预算"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 12,
+              "label": "调整后金额",
+              "key": "amountAfter",
+              "aliases": [
+                "调整后金额",
+                "新预算金额",
+                "调整后预算"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 13,
+              "label": "调整金额",
+              "key": "adjustmentAmount",
+              "aliases": [
+                "调整金额",
+                "调增金额",
+                "调减金额",
+                "变动金额"
+              ],
+              "type": "amount",
+              "requirement": "recommended"
+            },
+            {
+              "order": 14,
+              "label": "调整幅度",
+              "key": "adjustmentRate",
+              "aliases": [
+                "调整幅度",
+                "调整比例",
+                "调增比例",
+                "变动幅度"
+              ],
+              "type": "percentage",
+              "requirement": "recommended"
+            },
+            {
+              "order": 15,
+              "label": "调整理由",
+              "key": "adjustmentReason",
+              "aliases": [
+                "调整理由",
+                "调整原因",
+                "环境变化说明"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 16,
+              "label": "预算委员会审议文号",
+              "key": "committeeDecisionNo",
+              "aliases": [
+                "预算委员会审议文号",
+                "预委会纪要",
+                "预算委员会决议号"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 17,
+              "label": "调整后是否收支平衡",
+              "key": "balancedAfterAdjustment",
+              "aliases": [
+                "调整后是否收支平衡",
+                "收支平衡情况",
+                "调整后平衡状态"
+              ],
+              "type": "boolean",
+              "requirement": "required"
+            }
+          ]
+        },
+        {
+          "id": "bankWhitelist",
+          "label": "合作银行白名单",
+          "acceptedSources": [
+            "Excel",
+            "CSV",
+            "API"
+          ],
+          "fields": [
+            {
+              "order": 1,
+              "label": "银行名称",
+              "key": "bankName",
+              "aliases": [
+                "银行名称",
+                "合作银行",
+                "金融机构名称"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 2,
+              "label": "总/分行层级",
+              "key": "bankLevel",
+              "aliases": [
+                "总/分行层级",
+                "银行层级",
+                "机构级别"
+              ],
+              "type": "enum",
+              "requirement": "required"
+            },
+            {
+              "order": 3,
+              "label": "有效起始日",
+              "key": "validFrom",
+              "aliases": [
+                "有效起始日",
+                "生效日期",
+                "有效期起"
+              ],
+              "type": "date",
+              "requirement": "conditional"
+            },
+            {
+              "order": 4,
+              "label": "有效到期日",
+              "key": "validTo",
+              "aliases": [
+                "有效到期日",
+                "到期日期",
+                "有效期止"
+              ],
+              "type": "date",
+              "requirement": "required"
+            },
+            {
+              "order": 5,
+              "label": "银企直联状态",
+              "key": "directLinkStatus",
+              "aliases": [
+                "银企直联状态",
+                "是否开通银企直联",
+                "直联状态"
+              ],
+              "type": "boolean",
+              "requirement": "recommended"
+            }
+          ]
+        }
+      ],
+      "derivedMetrics": [
+        {
+          "label": "材料完整性结论",
+          "key": "materialCompleteness",
+          "kind": "rule-output"
+        },
+        {
+          "label": "白名单命中结果",
+          "key": "whitelistResult",
+          "kind": "rule-output"
+        },
+        {
+          "label": "合规性结论",
+          "key": "complianceResult",
+          "kind": "rule-output"
+        },
+        {
+          "label": "合理性结论",
+          "key": "reasonablenessResult",
+          "kind": "rule-output"
+        },
+        {
+          "label": "制度依据",
+          "key": "policyReferences",
+          "kind": "knowledge-output"
+        },
+        {
+          "label": "审批辅助意见",
+          "key": "approvalOpinion",
+          "kind": "model-output"
+        },
+        {
+          "label": "建议操作",
+          "key": "recommendedAction",
+          "kind": "rule-output"
+        }
+      ]
+    }
+  }
+}

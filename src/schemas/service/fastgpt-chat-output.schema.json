@@ -1,0 +1,12 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/service/fastgpt-chat-output.schema.json",
+  "title": "FastGPTChatOutput",
+  "type": "object",
+  "properties": {
+    "answer": { "type": "string" },
+    "raw": {},
+    "events": { "type": "array" }
+  },
+  "additionalProperties": true
+}

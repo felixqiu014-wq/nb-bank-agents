@@ -1,0 +1,838 @@
+{
+  "version": 3,
+  "fixtureVersion": "1.0.0",
+  "metadataVersion": "0.1.0",
+  "target": "financing",
+  "confirmedAt": null,
+  "baselineDate": "2026-07-29",
+  "files": [
+    {
+      "fileIndex": 0,
+      "uploadId": "fixture-financing-financingLedger",
+      "slotId": "loan-contract",
+      "slotLabel": "贷款合同",
+      "tableId": "financingLedger",
+      "fileName": "01-贷款合同-融资业务台账.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 4
+        }
+      ]
+    },
+    {
+      "fileIndex": 1,
+      "uploadId": "fixture-financing-creditFacility",
+      "slotId": "credit-approval",
+      "slotLabel": "授信批复",
+      "tableId": "creditFacility",
+      "fileName": "02-授信批复-综合授信.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 3
+        }
+      ]
+    },
+    {
+      "fileIndex": 2,
+      "uploadId": "fixture-financing-repaymentSchedule",
+      "slotId": "repayment-plan",
+      "slotLabel": "还款计划",
+      "tableId": "repaymentSchedule",
+      "fileName": "03-还款计划-还本付息计划.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 5
+        }
+      ]
+    },
+    {
+      "fileIndex": 3,
+      "uploadId": "fixture-financing-lprHistory",
+      "slotId": "lpr-rate",
+      "slotLabel": "LPR / 利率",
+      "tableId": "lprHistory",
+      "fileName": "04-LPR利率历史.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 2
+        }
+      ]
+    },
+    {
+      "fileIndex": 4,
+      "uploadId": "fixture-financing-guaranteeLedger",
+      "slotId": "guarantee",
+      "slotLabel": "担保抵押资料",
+      "tableId": "guaranteeLedger",
+      "fileName": "05-担保抵押资料-担保台账.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 4
+        }
+      ]
+    },
+    {
+      "fileIndex": 5,
+      "uploadId": "fixture-financing-instrumentLedger",
+      "slotId": "supplement",
+      "slotLabel": "银行回单 / 明细及补充资料",
+      "tableId": "instrumentLedger",
+      "fileName": "06-补充资料-票据与信用证台账.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 2
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "tableIndex": 0,
+      "fileIndex": 0,
+      "sheetIndex": 0,
+      "uploadId": "fixture-financing-financingLedger",
+      "slotId": "loan-contract",
+      "slotLabel": "贷款合同",
+      "tableId": "financingLedger",
+      "fileName": "01-贷款合同-融资业务台账.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "业务单位",
+          "label": "业务单位",
+          "key": "finEntity",
+          "metadataRef": "financing:financingLedger:finEntity",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "金融机构名称",
+          "label": "金融机构名称",
+          "key": "loanBank",
+          "metadataRef": "financing:financingLedger:loanBank",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "借款合同编号",
+          "label": "借款合同编号",
+          "key": "contractNo",
+          "metadataRef": "financing:financingLedger:contractNo",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "融资类别",
+          "label": "融资类别",
+          "key": "financingType",
+          "metadataRef": "financing:financingLedger:financingType",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "业务金额",
+          "label": "业务金额",
+          "key": "loanAmount",
+          "metadataRef": "financing:financingLedger:loanAmount",
+          "type": "number",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "业务币种",
+          "label": "业务币种",
+          "key": "currency",
+          "metadataRef": "financing:financingLedger:currency",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "业务起息日",
+          "label": "业务起息日",
+          "key": "startDate",
+          "metadataRef": "financing:financingLedger:startDate",
+          "type": "date",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "业务到期日",
+          "label": "业务到期日",
+          "key": "maturityDate",
+          "metadataRef": "financing:financingLedger:maturityDate",
+          "type": "date",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "担保方式",
+          "label": "担保方式",
+          "key": "guaranteeType",
+          "metadataRef": "financing:financingLedger:guaranteeType",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 9,
+          "sourceHeader": "利率(%)",
+          "label": "利率(%)",
+          "key": "interestRate",
+          "metadataRef": "financing:financingLedger:interestRate",
+          "type": "number",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 10,
+          "sourceHeader": "剩余本金余额",
+          "label": "剩余本金余额",
+          "key": "outstandingBalance",
+          "metadataRef": "financing:financingLedger:outstandingBalance",
+          "type": "number",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 11,
+          "sourceHeader": "下次还本日期",
+          "label": "下次还本日期",
+          "key": "nextRepayDate",
+          "metadataRef": "financing:financingLedger:nextRepayDate",
+          "type": "date",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 12,
+          "sourceHeader": "融资状态",
+          "label": "融资状态",
+          "key": "financingStatus",
+          "metadataRef": "financing:financingLedger:financingStatus",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "financingBusinessNo": "F-2026-001",
+          "contractNo": "JK-2026-001",
+          "finEntity": "华东水务集团",
+          "loanBank": "中国银行宁波分行",
+          "financingType": "流动资金贷款",
+          "loanAmount": "12,000",
+          "outstandingBalance": "9,000",
+          "interestRate": "3.10%",
+          "interestRateType": "LPR浮动",
+          "startDate": "2026-01-15",
+          "maturityDate": "2027-01-14",
+          "nextRepayDate": "2026-08-05",
+          "guaranteeType": "信用",
+          "currency": "CNY",
+          "repayFrequency": "按季付息、到期还本",
+          "financingStatus": "存续"
+        },
+        {
+          "financingBusinessNo": "F-2026-002",
+          "contractNo": "JK-2026-002",
+          "finEntity": "水务一公司",
+          "loanBank": "建设银行城西支行",
+          "financingType": "固定资产贷款",
+          "loanAmount": "8,000",
+          "outstandingBalance": "6,000",
+          "interestRate": "3.45%",
+          "interestRateType": "固定利率",
+          "startDate": "2025-08-20",
+          "maturityDate": "2028-08-19",
+          "nextRepayDate": "2026-08-20",
+          "guaranteeType": "抵押",
+          "currency": "CNY",
+          "repayFrequency": "按半年还本、按季付息",
+          "financingStatus": "存续"
+        },
+        {
+          "financingBusinessNo": "F-2026-003",
+          "contractNo": "JK-2026-003",
+          "finEntity": "智慧水务公司",
+          "loanBank": "招商银行科技支行",
+          "financingType": "项目贷款",
+          "loanAmount": "5,000",
+          "outstandingBalance": "4,500",
+          "interestRate": "3.75%",
+          "interestRateType": "LPR浮动",
+          "startDate": "2026-03-01",
+          "maturityDate": "2029-02-28",
+          "nextRepayDate": "2026-09-15",
+          "guaranteeType": "保证",
+          "currency": "CNY",
+          "repayFrequency": "按季付息、分年还本",
+          "financingStatus": "存续"
+        },
+        {
+          "financingBusinessNo": "F-2026-004",
+          "contractNo": "RZ-2026-004",
+          "finEntity": "工程服务公司",
+          "loanBank": "某融资租赁公司",
+          "financingType": "融资租赁",
+          "loanAmount": "3,000",
+          "outstandingBalance": "2,500",
+          "interestRate": "4.10%",
+          "interestRateType": "固定利率",
+          "startDate": "2026-04-10",
+          "maturityDate": "2028-04-09",
+          "nextRepayDate": "2026-10-10",
+          "guaranteeType": "保证",
+          "currency": "CNY",
+          "repayFrequency": "按月等额",
+          "financingStatus": "存续"
+        }
+      ],
+      "context": {}
+    },
+    {
+      "tableIndex": 1,
+      "fileIndex": 1,
+      "sheetIndex": 0,
+      "uploadId": "fixture-financing-creditFacility",
+      "slotId": "credit-approval",
+      "slotLabel": "授信批复",
+      "tableId": "creditFacility",
+      "fileName": "02-授信批复-综合授信.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "授信机构",
+          "label": "授信机构",
+          "key": "creditBank",
+          "metadataRef": "financing:creditFacility:creditBank",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "授信起始日",
+          "label": "授信起始日",
+          "key": "creditStart",
+          "metadataRef": "financing:creditFacility:creditStart",
+          "type": "date",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "授信到期日",
+          "label": "授信到期日",
+          "key": "creditEnd",
+          "metadataRef": "financing:creditFacility:creditEnd",
+          "type": "date",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "授信额度",
+          "label": "授信额度",
+          "key": "creditLimit",
+          "metadataRef": "financing:creditFacility:creditLimit",
+          "type": "number",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "授信币种",
+          "label": "授信币种",
+          "key": "currency",
+          "metadataRef": "financing:creditFacility:currency",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "creditBank": "中国银行宁波分行",
+          "creditStart": "2026-01-01",
+          "creditEnd": "2027-12-31",
+          "creditLimit": "20,000",
+          "creditUsed": "9,000",
+          "creditRemain": "11,000",
+          "currency": "CNY"
+        },
+        {
+          "creditBank": "建设银行城西支行",
+          "creditStart": "2026-01-01",
+          "creditEnd": "2027-12-31",
+          "creditLimit": "15,000",
+          "creditUsed": "6,000",
+          "creditRemain": "9,000",
+          "currency": "CNY"
+        },
+        {
+          "creditBank": "招商银行科技支行",
+          "creditStart": "2026-03-01",
+          "creditEnd": "2027-02-28",
+          "creditLimit": "8,000",
+          "creditUsed": "4,500",
+          "creditRemain": "3,500",
+          "currency": "CNY"
+        }
+      ],
+      "context": {}
+    },
+    {
+      "tableIndex": 2,
+      "fileIndex": 2,
+      "sheetIndex": 0,
+      "uploadId": "fixture-financing-repaymentSchedule",
+      "slotId": "repayment-plan",
+      "slotLabel": "还款计划",
+      "tableId": "repaymentSchedule",
+      "fileName": "03-还款计划-还本付息计划.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "还本日期",
+          "label": "还本日期",
+          "key": "repaymentDate",
+          "metadataRef": "financing:repaymentSchedule:repaymentDate",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "应还本金",
+          "label": "应还本金",
+          "key": "principalAmount",
+          "metadataRef": "financing:repaymentSchedule:principalAmount",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "应付利息",
+          "label": "应付利息",
+          "key": "interestAmount",
+          "metadataRef": "financing:repaymentSchedule:interestAmount",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "financingBusinessNo": "F-2026-001",
+          "repaymentDate": "2026-07-30",
+          "repaymentType": "本金",
+          "principalAmount": "1,000",
+          "interestAmount": "28",
+          "otherDueAmount": "0",
+          "repaySource": "经营回款",
+          "fundingStatus": "已备",
+          "remark": "月末归还部分本金"
+        },
+        {
+          "financingBusinessNo": "F-2026-001",
+          "repaymentDate": "2026-08-05",
+          "repaymentType": "利息",
+          "principalAmount": "0",
+          "interestAmount": "70",
+          "otherDueAmount": "0",
+          "repaySource": "集团资金池",
+          "fundingStatus": "已备",
+          "remark": "季度付息"
+        },
+        {
+          "financingBusinessNo": "F-2026-002",
+          "repaymentDate": "2026-08-20",
+          "repaymentType": "本金",
+          "principalAmount": "2,000",
+          "interestAmount": "52",
+          "otherDueAmount": "0",
+          "repaySource": "水费收入",
+          "fundingStatus": "审批中",
+          "remark": "半年还本节点"
+        },
+        {
+          "financingBusinessNo": "F-2026-003",
+          "repaymentDate": "2026-09-15",
+          "repaymentType": "利息",
+          "principalAmount": "0",
+          "interestAmount": "42",
+          "otherDueAmount": "0",
+          "repaySource": "项目经营回款",
+          "fundingStatus": "未确认",
+          "remark": "季度付息"
+        },
+        {
+          "financingBusinessNo": "F-2026-004",
+          "repaymentDate": "2026-10-15",
+          "repaymentType": "其他",
+          "principalAmount": "0",
+          "interestAmount": "0",
+          "otherDueAmount": "500",
+          "repaySource": "工程结算款",
+          "fundingStatus": "未确认",
+          "remark": "租赁款兑付"
+        }
+      ],
+      "context": {}
+    },
+    {
+      "tableIndex": 3,
+      "fileIndex": 3,
+      "sheetIndex": 0,
+      "uploadId": "fixture-financing-lprHistory",
+      "slotId": "lpr-rate",
+      "slotLabel": "LPR / 利率",
+      "tableId": "lprHistory",
+      "fileName": "04-LPR利率历史.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "期限品种",
+          "label": "LPR期限",
+          "key": "lprTerm",
+          "metadataRef": "financing:lprHistory:lprTerm",
+          "type": "enum",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "LPR",
+          "label": "LPR利率值",
+          "key": "lprValue",
+          "metadataRef": "financing:lprHistory:lprValue",
+          "type": "percentage",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "发布日期",
+          "label": "生效日期",
+          "key": "effectiveDate",
+          "metadataRef": "financing:lprHistory:effectiveDate",
+          "type": "date",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "加点",
+          "label": "浮动点差",
+          "key": "spreadBp",
+          "metadataRef": "financing:lprHistory:spreadBp",
+          "type": "number",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "重定价日期",
+          "label": "下次重定价日",
+          "key": "nextRepriceDate",
+          "metadataRef": "financing:lprHistory:nextRepriceDate",
+          "type": "date",
+          "requirement": "optional",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "lprTerm": "1年期",
+          "lprValue": "3.00%",
+          "effectiveDate": "2026-07-20",
+          "spreadBp": "10",
+          "nextRepriceDate": "2027-01-15"
+        },
+        {
+          "lprTerm": "5年期以上",
+          "lprValue": "3.50%",
+          "effectiveDate": "2026-07-20",
+          "spreadBp": "-5",
+          "nextRepriceDate": "2027-03-01"
+        }
+      ],
+      "context": {}
+    },
+    {
+      "tableIndex": 4,
+      "fileIndex": 4,
+      "sheetIndex": 0,
+      "uploadId": "fixture-financing-guaranteeLedger",
+      "slotId": "guarantee",
+      "slotLabel": "担保抵押资料",
+      "tableId": "guaranteeLedger",
+      "fileName": "05-担保抵押资料-担保台账.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "业务编号",
+          "label": "融资业务编号",
+          "key": "financingBusinessNo",
+          "metadataRef": "financing:guaranteeLedger:financingBusinessNo",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "保证方式",
+          "label": "担保方式",
+          "key": "guaranteeType",
+          "metadataRef": "financing:guaranteeLedger:guaranteeType",
+          "type": "enum",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "保证合同号",
+          "label": "担保合同编号",
+          "key": "guaranteeContractNo",
+          "metadataRef": "financing:guaranteeLedger:guaranteeContractNo",
+          "type": "string",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "担保金额",
+          "label": "担保总额度",
+          "key": "guaranteeLimit",
+          "metadataRef": "financing:guaranteeLedger:guaranteeLimit",
+          "type": "amount",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "担保占用",
+          "label": "已占用担保额度",
+          "key": "guaranteeUsed",
+          "metadataRef": "financing:guaranteeLedger:guaranteeUsed",
+          "type": "amount",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "可用担保额度",
+          "label": "剩余担保额度",
+          "key": "guaranteeRemain",
+          "metadataRef": "financing:guaranteeLedger:guaranteeRemain",
+          "type": "amount",
+          "requirement": "recommended",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "financingBusinessNo": "F-2026-001",
+          "guaranteeType": "信用",
+          "guaranteeContractNo": "无",
+          "guaranteeLimit": "12,000",
+          "guaranteeUsed": "9,000",
+          "guaranteeRemain": "3,000"
+        },
+        {
+          "financingBusinessNo": "F-2026-002",
+          "guaranteeType": "抵押",
+          "guaranteeContractNo": "DY-2025-018",
+          "guaranteeLimit": "10,000",
+          "guaranteeUsed": "6,000",
+          "guaranteeRemain": "4,000"
+        },
+        {
+          "financingBusinessNo": "F-2026-003",
+          "guaranteeType": "保证",
+          "guaranteeContractNo": "BZ-2026-006",
+          "guaranteeLimit": "5,000",
+          "guaranteeUsed": "4,500",
+          "guaranteeRemain": "500"
+        },
+        {
+          "financingBusinessNo": "F-2026-004",
+          "guaranteeType": "保证",
+          "guaranteeContractNo": "BZ-2026-011",
+          "guaranteeLimit": "3,000",
+          "guaranteeUsed": "2,500",
+          "guaranteeRemain": "500"
+        }
+      ],
+      "context": {}
+    },
+    {
+      "tableIndex": 5,
+      "fileIndex": 5,
+      "sheetIndex": 0,
+      "uploadId": "fixture-financing-instrumentLedger",
+      "slotId": "supplement",
+      "slotLabel": "银行回单 / 明细及补充资料",
+      "tableId": "instrumentLedger",
+      "fileName": "06-补充资料-票据与信用证台账.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "融资类别",
+          "label": "融资类别",
+          "key": "instrumentType",
+          "metadataRef": "financing:instrumentLedger:instrumentType",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "业务币种",
+          "label": "业务币种",
+          "key": "currency",
+          "metadataRef": "financing:instrumentLedger:currency",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "业务金额（单位：元）",
+          "label": "业务金额（单位：元）",
+          "key": "businessAmount",
+          "metadataRef": "financing:instrumentLedger:businessAmount",
+          "type": "number",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "敞口金额（单位：元）",
+          "label": "敞口金额（单位：元）",
+          "key": "exposureAmount",
+          "metadataRef": "financing:instrumentLedger:exposureAmount",
+          "type": "number",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "业务到期日",
+          "label": "业务到期日",
+          "key": "maturityDate",
+          "metadataRef": "financing:instrumentLedger:maturityDate",
+          "type": "date",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "票据（包）号",
+          "label": "票据（包）号",
+          "key": "instrumentNo",
+          "metadataRef": "financing:instrumentLedger:instrumentNo",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "业务金额",
+          "label": "金额",
+          "key": "amount",
+          "metadataRef": "financing:instrumentLedger:amount",
+          "type": "amount",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "发生日期",
+          "label": "日期",
+          "key": "date",
+          "metadataRef": "financing:instrumentLedger:date",
+          "type": "date",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "说明",
+          "label": "备注",
+          "key": "remark",
+          "metadataRef": "financing:instrumentLedger:remark",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "instrumentType": "银行承兑汇票",
+          "instrumentNo": "BILL-2026-001",
+          "businessAmount": "800",
+          "depositBalance": "240",
+          "exposureAmount": "560",
+          "maturityDate": "2026-08-25",
+          "currency": "CNY",
+          "instrumentStatus": "存续",
+          "date": "2026-07-29",
+          "amount": "800",
+          "remark": "补充票据到期事项"
+        },
+        {
+          "instrumentType": "国内信用证",
+          "instrumentNo": "LC-2026-002",
+          "businessAmount": "600",
+          "depositBalance": "180",
+          "exposureAmount": "420",
+          "maturityDate": "2026-09-30",
+          "currency": "CNY",
+          "instrumentStatus": "存续",
+          "date": "2026-07-29",
+          "amount": "600",
+          "remark": "补充信用证到期事项"
+        }
+      ],
+      "context": {}
+    }
+  ],
+  "documents": [],
+  "extractions": {
+    "fields": []
+  }
+}

@@ -1,0 +1,12 @@
+flowchart TD
+    START["开始: 接收合同 Section JSON"] --> PARSE["代码运行: 解析并校验 sections"]
+    PARSE -->|invalid_input| ERROR["指定回复: 返回输入错误"]
+    PARSE -->|valid_input| PARALLEL["并行执行: 按 Section 批处理"]
+    subgraph SECTION_REVIEW["当前 Section 审核子流程"]
+        LOOP["循环开始: 读取当前 Section"] --> AGENT["工具调用: 合同审核 Agent"]
+        AGENT --> KB["知识库搜索: 合同审核字段"]
+        AGENT --> TOOL["工具: 审批匹配"]
+        TOOL --> SECTION_OUT["返回当前 Section 结构化结果"]
+    end
+    PARALLEL --> SECTION_REVIEW
+    SECTION_OUT --> RESULT["结束: 返回审核要素草稿"]

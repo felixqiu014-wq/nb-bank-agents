@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/payload/field-annotation-input.schema.json",
+  "title": "FieldAnnotationInput",
+  "description": "表格字段归一极简入参：只给 AI 当前文件、Sheet、动作和列数组。前端不传 key/label/allowedFields 等元数据大对象。",
+  "type": "object",
+  "required": ["action", "columns"],
+  "properties": {
+    "action": { "enum": ["annotate_current_table", "ask"] },
+    "filename": { "type": "string" },
+    "sheetName": { "type": "string" },
+    "question": { "type": "string" },
+    "col": { "type": "integer", "minimum": 1 },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["columnIndex", "tag", "value"],
+        "properties": {
+          "columnIndex": { "type": "integer", "minimum": 0 },
+          "tag": { "type": "string", "description": "页面当前可见标签值，可为空；不区分 key/label。" },
+          "name": { "type": "string", "description": "源表头，可为空。" },
+          "value": {
+            "type": "array",
+            "description": "该列前几行样例值。",
+            "items": { "type": "string" }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

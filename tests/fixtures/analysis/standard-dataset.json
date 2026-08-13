@@ -1,0 +1,1270 @@
+{
+  "version": 3,
+  "fixtureVersion": "1.0.0",
+  "metadataVersion": "0.1.0",
+  "target": "analysis",
+  "confirmedAt": null,
+  "baselineDate": "2026-07-29",
+  "files": [
+    {
+      "fileIndex": 0,
+      "uploadId": "fixture-analysis-incomeStatement",
+      "slotId": "income-statement",
+      "slotLabel": "利润表",
+      "tableId": "incomeStatement",
+      "fileName": "01-利润表.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 6
+        }
+      ]
+    },
+    {
+      "fileIndex": 1,
+      "uploadId": "fixture-analysis-subjectBalance",
+      "slotId": "subject-balance",
+      "slotLabel": "科目余额表",
+      "tableId": "subjectBalance",
+      "fileName": "02-科目余额表.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 12
+        }
+      ]
+    },
+    {
+      "fileIndex": 2,
+      "uploadId": "fixture-analysis-balanceSheet",
+      "slotId": "balance-sheet",
+      "slotLabel": "资产负债表",
+      "tableId": "balanceSheet",
+      "fileName": "03-资产负债表.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 6
+        }
+      ]
+    },
+    {
+      "fileIndex": 3,
+      "uploadId": "fixture-analysis-cashFlowStatement",
+      "slotId": "cash-flow",
+      "slotLabel": "现金流量表",
+      "tableId": "cashFlowStatement",
+      "fileName": "04-现金流量表.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 6
+        }
+      ]
+    },
+    {
+      "fileIndex": 4,
+      "uploadId": "fixture-analysis-budgetTable",
+      "slotId": "budget",
+      "slotLabel": "预算表",
+      "tableId": "budgetTable",
+      "fileName": "05-预算表.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 3
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "tableIndex": 0,
+      "fileIndex": 0,
+      "sheetIndex": 0,
+      "uploadId": "fixture-analysis-incomeStatement",
+      "slotId": "income-statement",
+      "slotLabel": "利润表",
+      "tableId": "incomeStatement",
+      "fileName": "01-利润表.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "组织编码",
+          "label": "公司编码",
+          "key": "companyCode",
+          "metadataRef": "analysis:incomeStatement:companyCode",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "单位名称",
+          "label": "公司名称",
+          "key": "companyName",
+          "metadataRef": "analysis:incomeStatement:companyName",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "期间",
+          "label": "会计期间",
+          "key": "period",
+          "metadataRef": "analysis:incomeStatement:period",
+          "type": "month",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "主营业务收入",
+          "label": "营业收入",
+          "key": "revenue",
+          "metadataRef": "analysis:incomeStatement:revenue",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "主营业务成本",
+          "label": "营业成本",
+          "key": "operatingCost",
+          "metadataRef": "analysis:incomeStatement:operatingCost",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "管理费",
+          "label": "管理费用",
+          "key": "adminExpense",
+          "metadataRef": "analysis:incomeStatement:adminExpense",
+          "type": "amount",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "销售费",
+          "label": "销售费用",
+          "key": "salesExpense",
+          "metadataRef": "analysis:incomeStatement:salesExpense",
+          "type": "amount",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "研究开发费用",
+          "label": "研发费用",
+          "key": "rdExpense",
+          "metadataRef": "analysis:incomeStatement:rdExpense",
+          "type": "amount",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "财务费",
+          "label": "财务费用",
+          "key": "financeExpense",
+          "metadataRef": "analysis:incomeStatement:financeExpense",
+          "type": "amount",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 9,
+          "sourceHeader": "非经营收入",
+          "label": "营业外收入",
+          "key": "nonOperatingIncome",
+          "metadataRef": "analysis:incomeStatement:nonOperatingIncome",
+          "type": "amount",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 10,
+          "sourceHeader": "非经营支出",
+          "label": "营业外支出",
+          "key": "nonOperatingExpense",
+          "metadataRef": "analysis:incomeStatement:nonOperatingExpense",
+          "type": "amount",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 11,
+          "sourceHeader": "所得税",
+          "label": "所得税费用",
+          "key": "incomeTaxExpense",
+          "metadataRef": "analysis:incomeStatement:incomeTaxExpense",
+          "type": "amount",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 12,
+          "sourceHeader": "税后利润",
+          "label": "净利润",
+          "key": "netProfit",
+          "metadataRef": "analysis:incomeStatement:netProfit",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "companyCode": "A001",
+          "companyName": "水务一公司",
+          "period": "2026-06",
+          "revenue": "10,000",
+          "operatingCost": "6,000",
+          "adminExpense": "800",
+          "salesExpense": "300",
+          "rdExpense": "200",
+          "financeExpense": "100",
+          "nonOperatingIncome": "50",
+          "nonOperatingExpense": "20",
+          "incomeTaxExpense": "400",
+          "netProfit": "2,230"
+        },
+        {
+          "companyCode": "A002",
+          "companyName": "水务二公司",
+          "period": "2026-06",
+          "revenue": "8,000",
+          "operatingCost": "5,000",
+          "adminExpense": "700",
+          "salesExpense": "250",
+          "rdExpense": "100",
+          "financeExpense": "80",
+          "nonOperatingIncome": "30",
+          "nonOperatingExpense": "10",
+          "incomeTaxExpense": "300",
+          "netProfit": "1,590"
+        },
+        {
+          "companyCode": "A003",
+          "companyName": "智慧水务公司",
+          "period": "2026-06",
+          "revenue": "6,000",
+          "operatingCost": "4,200",
+          "adminExpense": "500",
+          "salesExpense": "180",
+          "rdExpense": "120",
+          "financeExpense": "100",
+          "nonOperatingIncome": "20",
+          "nonOperatingExpense": "15",
+          "incomeTaxExpense": "180",
+          "netProfit": "725"
+        },
+        {
+          "companyCode": "A001",
+          "companyName": "水务一公司",
+          "period": "2026-07",
+          "revenue": "11,000",
+          "operatingCost": "6,500",
+          "adminExpense": "950",
+          "salesExpense": "330",
+          "rdExpense": "220",
+          "financeExpense": "110",
+          "nonOperatingIncome": "40",
+          "nonOperatingExpense": "25",
+          "incomeTaxExpense": "450",
+          "netProfit": "2,455"
+        },
+        {
+          "companyCode": "A002",
+          "companyName": "水务二公司",
+          "period": "2026-07",
+          "revenue": "8,200",
+          "operatingCost": "5,100",
+          "adminExpense": "760",
+          "salesExpense": "260",
+          "rdExpense": "110",
+          "financeExpense": "85",
+          "nonOperatingIncome": "20",
+          "nonOperatingExpense": "10",
+          "incomeTaxExpense": "300",
+          "netProfit": "1,595"
+        },
+        {
+          "companyCode": "A003",
+          "companyName": "智慧水务公司",
+          "period": "2026-07",
+          "revenue": "6,200",
+          "operatingCost": "4,300",
+          "adminExpense": "700",
+          "salesExpense": "230",
+          "rdExpense": "130",
+          "financeExpense": "105",
+          "nonOperatingIncome": "15",
+          "nonOperatingExpense": "20",
+          "incomeTaxExpense": "150",
+          "netProfit": "580"
+        }
+      ],
+      "context": {}
+    },
+    {
+      "tableIndex": 1,
+      "fileIndex": 1,
+      "sheetIndex": 0,
+      "uploadId": "fixture-analysis-subjectBalance",
+      "slotId": "subject-balance",
+      "slotLabel": "科目余额表",
+      "tableId": "subjectBalance",
+      "fileName": "02-科目余额表.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "组织编码",
+          "label": "公司编码",
+          "key": "companyCode",
+          "metadataRef": "analysis:subjectBalance:companyCode",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "单位名称",
+          "label": "公司名称",
+          "key": "companyName",
+          "metadataRef": "analysis:subjectBalance:companyName",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "期间",
+          "label": "会计期间",
+          "key": "period",
+          "metadataRef": "analysis:subjectBalance:period",
+          "type": "month",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "科目代码",
+          "label": "科目编码",
+          "key": "subjectCode",
+          "metadataRef": "analysis:subjectBalance:subjectCode",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "一级科目名称",
+          "label": "一级科目",
+          "key": "subjectL1",
+          "metadataRef": "analysis:subjectBalance:subjectL1",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "二级科目名称",
+          "label": "二级科目",
+          "key": "subjectL2",
+          "metadataRef": "analysis:subjectBalance:subjectL2",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "月初余额",
+          "label": "期初余额",
+          "key": "openingBalance",
+          "metadataRef": "analysis:subjectBalance:openingBalance",
+          "type": "amount",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "本期借方发生额",
+          "label": "借方发生额",
+          "key": "debitAmount",
+          "metadataRef": "analysis:subjectBalance:debitAmount",
+          "type": "amount",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "本期贷方发生额",
+          "label": "贷方发生额",
+          "key": "creditAmount",
+          "metadataRef": "analysis:subjectBalance:creditAmount",
+          "type": "amount",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 9,
+          "sourceHeader": "当期发生额",
+          "label": "本期发生额",
+          "key": "periodAmount",
+          "metadataRef": "analysis:subjectBalance:periodAmount",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 10,
+          "sourceHeader": "月末余额",
+          "label": "期末余额",
+          "key": "endingBalance",
+          "metadataRef": "analysis:subjectBalance:endingBalance",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 11,
+          "sourceHeader": "成本性质",
+          "label": "成本属性",
+          "key": "costBehavior",
+          "metadataRef": "analysis:subjectBalance:costBehavior",
+          "type": "enum",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 12,
+          "sourceHeader": "业务板块",
+          "label": "辅助核算维度",
+          "key": "auxiliaryDimension",
+          "metadataRef": "analysis:subjectBalance:auxiliaryDimension",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 13,
+          "sourceHeader": "客户名称",
+          "label": "客商名称",
+          "key": "counterpartyName",
+          "metadataRef": "analysis:subjectBalance:counterpartyName",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "companyCode": "A001",
+          "companyName": "水务一公司",
+          "period": "2026-06",
+          "subjectCode": "6401",
+          "subjectL1": "主营业务成本",
+          "subjectL2": "供水生产成本",
+          "openingBalance": "5,800",
+          "debitAmount": "6,000",
+          "creditAmount": "5,800",
+          "periodAmount": "6,000",
+          "endingBalance": "6,000",
+          "costBehavior": "变动成本",
+          "auxiliaryDimension": "供水板块",
+          "counterpartyName": "多家供应商"
+        },
+        {
+          "companyCode": "A001",
+          "companyName": "水务一公司",
+          "period": "2026-06",
+          "subjectCode": "6602",
+          "subjectL1": "期间费用",
+          "subjectL2": "管理及其他费用",
+          "openingBalance": "1,320",
+          "debitAmount": "1,400",
+          "creditAmount": "1,320",
+          "periodAmount": "1,400",
+          "endingBalance": "1,400",
+          "costBehavior": "固定成本",
+          "auxiliaryDimension": "管理部门",
+          "counterpartyName": "多家单位"
+        },
+        {
+          "companyCode": "A002",
+          "companyName": "水务二公司",
+          "period": "2026-06",
+          "subjectCode": "6401",
+          "subjectL1": "主营业务成本",
+          "subjectL2": "供水生产成本",
+          "openingBalance": "4,900",
+          "debitAmount": "5,000",
+          "creditAmount": "4,900",
+          "periodAmount": "5,000",
+          "endingBalance": "5,000",
+          "costBehavior": "变动成本",
+          "auxiliaryDimension": "供水板块",
+          "counterpartyName": "多家供应商"
+        },
+        {
+          "companyCode": "A002",
+          "companyName": "水务二公司",
+          "period": "2026-06",
+          "subjectCode": "6602",
+          "subjectL1": "期间费用",
+          "subjectL2": "管理及其他费用",
+          "openingBalance": "1,100",
+          "debitAmount": "1,130",
+          "creditAmount": "1,100",
+          "periodAmount": "1,130",
+          "endingBalance": "1,130",
+          "costBehavior": "固定成本",
+          "auxiliaryDimension": "管理部门",
+          "counterpartyName": "多家单位"
+        },
+        {
+          "companyCode": "A003",
+          "companyName": "智慧水务公司",
+          "period": "2026-06",
+          "subjectCode": "6401",
+          "subjectL1": "主营业务成本",
+          "subjectL2": "平台交付成本",
+          "openingBalance": "4,000",
+          "debitAmount": "4,200",
+          "creditAmount": "4,000",
+          "periodAmount": "4,200",
+          "endingBalance": "4,200",
+          "costBehavior": "变动成本",
+          "auxiliaryDimension": "数字化板块",
+          "counterpartyName": "多家供应商"
+        },
+        {
+          "companyCode": "A003",
+          "companyName": "智慧水务公司",
+          "period": "2026-06",
+          "subjectCode": "6602",
+          "subjectL1": "期间费用",
+          "subjectL2": "研发及销售费用",
+          "openingBalance": "850",
+          "debitAmount": "900",
+          "creditAmount": "850",
+          "periodAmount": "900",
+          "endingBalance": "900",
+          "costBehavior": "固定成本",
+          "auxiliaryDimension": "研发中心",
+          "counterpartyName": "多家单位"
+        },
+        {
+          "companyCode": "A001",
+          "companyName": "水务一公司",
+          "period": "2026-07",
+          "subjectCode": "6401",
+          "subjectL1": "主营业务成本",
+          "subjectL2": "供水生产成本",
+          "openingBalance": "6,000",
+          "debitAmount": "6,500",
+          "creditAmount": "6,000",
+          "periodAmount": "6,500",
+          "endingBalance": "6,500",
+          "costBehavior": "变动成本",
+          "auxiliaryDimension": "供水板块",
+          "counterpartyName": "多家供应商"
+        },
+        {
+          "companyCode": "A001",
+          "companyName": "水务一公司",
+          "period": "2026-07",
+          "subjectCode": "6602",
+          "subjectL1": "期间费用",
+          "subjectL2": "管理及其他费用",
+          "openingBalance": "1,400",
+          "debitAmount": "1,610",
+          "creditAmount": "1,400",
+          "periodAmount": "1,610",
+          "endingBalance": "1,610",
+          "costBehavior": "固定成本",
+          "auxiliaryDimension": "管理部门",
+          "counterpartyName": "多家单位"
+        },
+        {
+          "companyCode": "A002",
+          "companyName": "水务二公司",
+          "period": "2026-07",
+          "subjectCode": "6401",
+          "subjectL1": "主营业务成本",
+          "subjectL2": "供水生产成本",
+          "openingBalance": "5,000",
+          "debitAmount": "5,100",
+          "creditAmount": "5,000",
+          "periodAmount": "5,100",
+          "endingBalance": "5,100",
+          "costBehavior": "变动成本",
+          "auxiliaryDimension": "供水板块",
+          "counterpartyName": "多家供应商"
+        },
+        {
+          "companyCode": "A002",
+          "companyName": "水务二公司",
+          "period": "2026-07",
+          "subjectCode": "6602",
+          "subjectL1": "期间费用",
+          "subjectL2": "管理及其他费用",
+          "openingBalance": "1,130",
+          "debitAmount": "1,215",
+          "creditAmount": "1,130",
+          "periodAmount": "1,215",
+          "endingBalance": "1,215",
+          "costBehavior": "固定成本",
+          "auxiliaryDimension": "管理部门",
+          "counterpartyName": "多家单位"
+        },
+        {
+          "companyCode": "A003",
+          "companyName": "智慧水务公司",
+          "period": "2026-07",
+          "subjectCode": "6401",
+          "subjectL1": "主营业务成本",
+          "subjectL2": "平台交付成本",
+          "openingBalance": "4,200",
+          "debitAmount": "4,300",
+          "creditAmount": "4,200",
+          "periodAmount": "4,300",
+          "endingBalance": "4,300",
+          "costBehavior": "变动成本",
+          "auxiliaryDimension": "数字化板块",
+          "counterpartyName": "多家供应商"
+        },
+        {
+          "companyCode": "A003",
+          "companyName": "智慧水务公司",
+          "period": "2026-07",
+          "subjectCode": "6602",
+          "subjectL1": "期间费用",
+          "subjectL2": "研发及销售费用",
+          "openingBalance": "900",
+          "debitAmount": "1,165",
+          "creditAmount": "900",
+          "periodAmount": "1,165",
+          "endingBalance": "1,165",
+          "costBehavior": "固定成本",
+          "auxiliaryDimension": "研发中心",
+          "counterpartyName": "多家单位"
+        }
+      ],
+      "context": {}
+    },
+    {
+      "tableIndex": 2,
+      "fileIndex": 2,
+      "sheetIndex": 0,
+      "uploadId": "fixture-analysis-balanceSheet",
+      "slotId": "balance-sheet",
+      "slotLabel": "资产负债表",
+      "tableId": "balanceSheet",
+      "fileName": "03-资产负债表.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "组织编码",
+          "label": "公司编码",
+          "key": "companyCode",
+          "metadataRef": "analysis:balanceSheet:companyCode",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "单位名称",
+          "label": "公司名称",
+          "key": "companyName",
+          "metadataRef": "analysis:balanceSheet:companyName",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "期间",
+          "label": "会计期间",
+          "key": "period",
+          "metadataRef": "analysis:balanceSheet:period",
+          "type": "month",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "现金及银行存款",
+          "label": "货币资金",
+          "key": "monetaryFund",
+          "metadataRef": "analysis:balanceSheet:monetaryFund",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "应收账款年初数",
+          "label": "应收账款期初",
+          "key": "arOpening",
+          "metadataRef": "analysis:balanceSheet:arOpening",
+          "type": "amount",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "应收账款期末",
+          "label": "应收账款",
+          "key": "arBalance",
+          "metadataRef": "analysis:balanceSheet:arBalance",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "存货年初数",
+          "label": "存货期初",
+          "key": "inventoryOpening",
+          "metadataRef": "analysis:balanceSheet:inventoryOpening",
+          "type": "amount",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "存货期末",
+          "label": "存货",
+          "key": "inventory",
+          "metadataRef": "analysis:balanceSheet:inventory",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "应付账款年初数",
+          "label": "应付账款期初",
+          "key": "apOpening",
+          "metadataRef": "analysis:balanceSheet:apOpening",
+          "type": "amount",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 9,
+          "sourceHeader": "应付账款期末",
+          "label": "应付账款",
+          "key": "apBalance",
+          "metadataRef": "analysis:balanceSheet:apBalance",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 10,
+          "sourceHeader": "短期贷款",
+          "label": "短期借款",
+          "key": "shortTermLoan",
+          "metadataRef": "analysis:balanceSheet:shortTermLoan",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 11,
+          "sourceHeader": "一年内到期的非流动负债",
+          "label": "一年内到期非流动负债",
+          "key": "dueWithinYearDebt",
+          "metadataRef": "analysis:balanceSheet:dueWithinYearDebt",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 12,
+          "sourceHeader": "所有者权益合计",
+          "label": "净资产",
+          "key": "netAssets",
+          "metadataRef": "analysis:balanceSheet:netAssets",
+          "type": "amount",
+          "requirement": "optional",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "companyCode": "A001",
+          "companyName": "水务一公司",
+          "period": "2026-06",
+          "monetaryFund": "5,000",
+          "arOpening": "3,600",
+          "arBalance": "3,800",
+          "inventoryOpening": "1,800",
+          "inventory": "1,900",
+          "apOpening": "2,700",
+          "apBalance": "2,800",
+          "shortTermLoan": "2,000",
+          "dueWithinYearDebt": "500",
+          "netAssets": "18,000"
+        },
+        {
+          "companyCode": "A002",
+          "companyName": "水务二公司",
+          "period": "2026-06",
+          "monetaryFund": "3,000",
+          "arOpening": "2,800",
+          "arBalance": "2,900",
+          "inventoryOpening": "1,300",
+          "inventory": "1,350",
+          "apOpening": "2,000",
+          "apBalance": "2,100",
+          "shortTermLoan": "1,500",
+          "dueWithinYearDebt": "300",
+          "netAssets": "13,000"
+        },
+        {
+          "companyCode": "A003",
+          "companyName": "智慧水务公司",
+          "period": "2026-06",
+          "monetaryFund": "2,000",
+          "arOpening": "2,200",
+          "arBalance": "2,500",
+          "inventoryOpening": "900",
+          "inventory": "1,100",
+          "apOpening": "1,500",
+          "apBalance": "1,600",
+          "shortTermLoan": "1,000",
+          "dueWithinYearDebt": "200",
+          "netAssets": "9,000"
+        },
+        {
+          "companyCode": "A001",
+          "companyName": "水务一公司",
+          "period": "2026-07",
+          "monetaryFund": "6,010",
+          "arOpening": "3,800",
+          "arBalance": "4,000",
+          "inventoryOpening": "1,900",
+          "inventory": "2,000",
+          "apOpening": "2,800",
+          "apBalance": "2,900",
+          "shortTermLoan": "2,000",
+          "dueWithinYearDebt": "500",
+          "netAssets": "18,500"
+        },
+        {
+          "companyCode": "A002",
+          "companyName": "水务二公司",
+          "period": "2026-07",
+          "monetaryFund": "3,200",
+          "arOpening": "2,900",
+          "arBalance": "3,000",
+          "inventoryOpening": "1,350",
+          "inventory": "1,400",
+          "apOpening": "2,100",
+          "apBalance": "2,150",
+          "shortTermLoan": "1,500",
+          "dueWithinYearDebt": "300",
+          "netAssets": "13,300"
+        },
+        {
+          "companyCode": "A003",
+          "companyName": "智慧水务公司",
+          "period": "2026-07",
+          "monetaryFund": "1,795",
+          "arOpening": "2,500",
+          "arBalance": "3,200",
+          "inventoryOpening": "1,100",
+          "inventory": "1,350",
+          "apOpening": "1,600",
+          "apBalance": "1,650",
+          "shortTermLoan": "1,300",
+          "dueWithinYearDebt": "250",
+          "netAssets": "9,100"
+        }
+      ],
+      "context": {}
+    },
+    {
+      "tableIndex": 3,
+      "fileIndex": 3,
+      "sheetIndex": 0,
+      "uploadId": "fixture-analysis-cashFlowStatement",
+      "slotId": "cash-flow",
+      "slotLabel": "现金流量表",
+      "tableId": "cashFlowStatement",
+      "fileName": "04-现金流量表.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "组织编码",
+          "label": "公司编码",
+          "key": "companyCode",
+          "metadataRef": "analysis:cashFlowStatement:companyCode",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "单位名称",
+          "label": "公司名称",
+          "key": "companyName",
+          "metadataRef": "analysis:cashFlowStatement:companyName",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "期间",
+          "label": "会计期间",
+          "key": "period",
+          "metadataRef": "analysis:cashFlowStatement:period",
+          "type": "month",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "期初现金及现金等价物余额",
+          "label": "期初现金余额",
+          "key": "openingCash",
+          "metadataRef": "analysis:cashFlowStatement:openingCash",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "经营活动现金流入小计",
+          "label": "经营现金流入",
+          "key": "opCashIn",
+          "metadataRef": "analysis:cashFlowStatement:opCashIn",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "经营活动现金流出小计",
+          "label": "经营现金流出",
+          "key": "opCashOut",
+          "metadataRef": "analysis:cashFlowStatement:opCashOut",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "经营活动产生的现金流量净额",
+          "label": "经营现金流量净额",
+          "key": "opCashNet",
+          "metadataRef": "analysis:cashFlowStatement:opCashNet",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "购建固定资产、无形资产和其他长期资产支付的现金",
+          "label": "资本性支出",
+          "key": "capexCashOut",
+          "metadataRef": "analysis:cashFlowStatement:capexCashOut",
+          "type": "amount",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "投资活动产生的现金流量净额",
+          "label": "投资活动净额",
+          "key": "investingCashNet",
+          "metadataRef": "analysis:cashFlowStatement:investingCashNet",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 9,
+          "sourceHeader": "筹资活动产生的现金流量净额",
+          "label": "筹资活动净额",
+          "key": "financingCashNet",
+          "metadataRef": "analysis:cashFlowStatement:financingCashNet",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 10,
+          "sourceHeader": "汇率变动对现金及现金等价物的影响",
+          "label": "汇率变动影响",
+          "key": "exchangeImpact",
+          "metadataRef": "analysis:cashFlowStatement:exchangeImpact",
+          "type": "amount",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 11,
+          "sourceHeader": "期末现金及现金等价物余额",
+          "label": "期末现金余额",
+          "key": "endingCash",
+          "metadataRef": "analysis:cashFlowStatement:endingCash",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "companyCode": "A001",
+          "companyName": "水务一公司",
+          "period": "2026-06",
+          "openingCash": "4,800",
+          "opCashIn": "11,000",
+          "opCashOut": "10,200",
+          "opCashNet": "800",
+          "capexCashOut": "400",
+          "investingCashNet": "-400",
+          "financingCashNet": "-200",
+          "exchangeImpact": "0",
+          "endingCash": "5,000"
+        },
+        {
+          "companyCode": "A002",
+          "companyName": "水务二公司",
+          "period": "2026-06",
+          "openingCash": "2,800",
+          "opCashIn": "8,500",
+          "opCashOut": "8,100",
+          "opCashNet": "400",
+          "capexCashOut": "200",
+          "investingCashNet": "-200",
+          "financingCashNet": "0",
+          "exchangeImpact": "0",
+          "endingCash": "3,000"
+        },
+        {
+          "companyCode": "A003",
+          "companyName": "智慧水务公司",
+          "period": "2026-06",
+          "openingCash": "2,300",
+          "opCashIn": "6,800",
+          "opCashOut": "6,500",
+          "opCashNet": "300",
+          "capexCashOut": "300",
+          "investingCashNet": "-300",
+          "financingCashNet": "-300",
+          "exchangeImpact": "0",
+          "endingCash": "2,000"
+        },
+        {
+          "companyCode": "A001",
+          "companyName": "水务一公司",
+          "period": "2026-07",
+          "openingCash": "5,000",
+          "opCashIn": "12,000",
+          "opCashOut": "10,500",
+          "opCashNet": "1,500",
+          "capexCashOut": "800",
+          "investingCashNet": "-800",
+          "financingCashNet": "300",
+          "exchangeImpact": "10",
+          "endingCash": "6,010"
+        },
+        {
+          "companyCode": "A002",
+          "companyName": "水务二公司",
+          "period": "2026-07",
+          "openingCash": "3,000",
+          "opCashIn": "9,000",
+          "opCashOut": "8,500",
+          "opCashNet": "500",
+          "capexCashOut": "300",
+          "investingCashNet": "-300",
+          "financingCashNet": "0",
+          "exchangeImpact": "0",
+          "endingCash": "3,200"
+        },
+        {
+          "companyCode": "A003",
+          "companyName": "智慧水务公司",
+          "period": "2026-07",
+          "openingCash": "2,000",
+          "opCashIn": "6,500",
+          "opCashOut": "7,000",
+          "opCashNet": "-500",
+          "capexCashOut": "200",
+          "investingCashNet": "-200",
+          "financingCashNet": "500",
+          "exchangeImpact": "-5",
+          "endingCash": "1,795"
+        }
+      ],
+      "context": {}
+    },
+    {
+      "tableIndex": 4,
+      "fileIndex": 4,
+      "sheetIndex": 0,
+      "uploadId": "fixture-analysis-budgetTable",
+      "slotId": "budget",
+      "slotLabel": "预算表",
+      "tableId": "budgetTable",
+      "fileName": "05-预算表.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "组织编码",
+          "label": "公司编码",
+          "key": "companyCode",
+          "metadataRef": "analysis:budgetTable:companyCode",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "单位名称",
+          "label": "公司名称",
+          "key": "companyName",
+          "metadataRef": "analysis:budgetTable:companyName",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "期间",
+          "label": "会计期间",
+          "key": "period",
+          "metadataRef": "analysis:budgetTable:period",
+          "type": "month",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "预算类别",
+          "label": "预算类型",
+          "key": "budgetType",
+          "metadataRef": "analysis:budgetTable:budgetType",
+          "type": "enum",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "项目名称",
+          "label": "预算项目",
+          "key": "budgetItem",
+          "metadataRef": "analysis:budgetTable:budgetItem",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "预算明细科目",
+          "label": "预算科目",
+          "key": "budgetSubject",
+          "metadataRef": "analysis:budgetTable:budgetSubject",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "批复预算",
+          "label": "预算金额",
+          "key": "budgetAmount",
+          "metadataRef": "analysis:budgetTable:budgetAmount",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "预算月份",
+          "label": "预算期间",
+          "key": "budgetPeriod",
+          "metadataRef": "analysis:budgetTable:budgetPeriod",
+          "type": "month",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "部门",
+          "label": "责任部门",
+          "key": "responsibleDepartment",
+          "metadataRef": "analysis:budgetTable:responsibleDepartment",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "companyCode": "A001",
+          "companyName": "水务一公司",
+          "period": "2026-07",
+          "budgetType": "费用预算",
+          "budgetItem": "运营管理",
+          "budgetSubject": "管理费用",
+          "budgetAmount": "900",
+          "budgetPeriod": "2026-07",
+          "responsibleDepartment": "综合管理部"
+        },
+        {
+          "companyCode": "A002",
+          "companyName": "水务二公司",
+          "period": "2026-07",
+          "budgetType": "费用预算",
+          "budgetItem": "市场维护",
+          "budgetSubject": "销售费用",
+          "budgetAmount": "250",
+          "budgetPeriod": "2026-07",
+          "responsibleDepartment": "市场部"
+        },
+        {
+          "companyCode": "A003",
+          "companyName": "智慧水务公司",
+          "period": "2026-07",
+          "budgetType": "资本预算",
+          "budgetItem": "平台研发",
+          "budgetSubject": "研发投入",
+          "budgetAmount": "1,000",
+          "budgetPeriod": "2026-07",
+          "responsibleDepartment": "研发中心"
+        }
+      ],
+      "context": {}
+    }
+  ],
+  "documents": [],
+  "extractions": {
+    "fields": []
+  }
+}

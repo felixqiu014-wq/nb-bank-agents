@@ -1,0 +1,452 @@
+{
+  "$_": {
+    "tools": {
+      "o": [
+        "answerText",
+        "system_error_text"
+      ]
+    },
+    "datasetSearchNode": {
+      "o": [
+        "quoteQA",
+        "system_error_text"
+      ]
+    },
+    "pluginModule": {
+      "o": [
+        "schema",
+        "system_error_text"
+      ]
+    },
+    "code": {
+      "o": [
+        "system_rawResponse",
+        "error"
+      ]
+    },
+    "ifElseNode": {
+      "o": [
+        "ifElseResult"
+      ]
+    }
+  },
+  "nodes": [
+    {
+      "id": "448745",
+      "type": "workflowStart",
+      "name": "流程开始",
+      "outputs": [
+        "userChatInput"
+      ]
+    },
+    {
+      "id": "btKatGoJwa7UMvoa",
+      "type": "tools",
+      "name": "工具调用",
+      "inputs": {
+        "model": "deepseek-v4-flash",
+        "isResponseAnswerText": true,
+        "aiChatVision": true,
+        "aiChatAudio": false,
+        "aiChatVideo": false,
+        "aiChatExtractFiles": true,
+        "aiChatReasoning": false,
+        "aiChatReasoningEffort": "low",
+        "useAgentSandbox": false,
+        "systemPrompt": "type 由 Code 节点锁定为 field_annotation，调用字段归一化 Tool 时不要自行修改 type。\n\n你是字段映射 Agent。Code 节点已将 userChatInput 解析为 payload；若 parseError 非空，提示输入 JSON 不合法，不调用 Tool。\n\n# action\n- ask：只回答问题，不调用 Tool。\n- annotate_current_table / annotate_current_field：调用“字段归一化”Tool。\n\n# 输入\n前端只传列模式：\n{\n  \"action\": \"ask | annotate_current_table | annotate_current_field\",\n  \"filename\": \"文件名，可选\",\n  \"sheetName\": \"Sheet 名，可选\",\n  \"question\": \"用户问题，可选\",\n  \"col\": 6,\n  \"columns\": [\n    { \"columnIndex\": 0, \"tag\": \"页面标签行当前值，可空\", \"name\": \"源表头，可不存在\", \"value\": [\"该列纵向样例值\"] }\n  ]\n}\n\n# 元关系\n- columns 顺序就是页面列顺序。\n- columnIndex 是当前视图列号；Tool/schema 必须按它回填。\n- tag 是页面标签行当前值；调用 Tool 前你要生成最终 tag。\n- name 是源文件表头；用户删表头后不存在；不要假设一定有表头。\n- value 是该列样例值。\n- filename/sheetName 用于 schema 回填。\n- 具体标准字段、别名、忽略规则、置信度规则由知识库或 Tool 负责。\n\n# ask\n若 payload.col 存在，解释 columns[col-1]：当前 tag、name、value 表示什么，以及 tag 与 name/value 是否一致。不要输出 JSON/schema。\n\n# Tool 调用\n调用“字段归一化”Tool 时，不再传 tables/mappings。\n只传：\n{\n  \"filename\": payload.filename || \"\",\n  \"sheetName\": payload.sheetName || \"\",\n  \"columns\": columns.map((c)=>({\n    \"columnIndex\": c.columnIndex,\n    \"tag\": \"最终重判后的字段标签；不是直接复制 c.tag；不确定为空；忽略列为 __ignore__\",\n    \"name\": c.name,\n    \"value\": c.value,\n    \"confidence\": 0.8,\n    \"reason\": \"简短依据\",\n    \"requiresReview\": true/false\n  }))\n}\n\nTool 后只简短说明完成情况和待确认列，不展开完整 schema。\n\n硬性要求：禁止直接把输入 columns 原样传给 Tool；前端原始 tag 不能直接透传；Tool 入参 columns[].tag 必须是你重判后的最终字段标签。",
+        "history": 6,
+        "userChatInput": [
+          "448745",
+          "userChatInput"
+        ]
+      }
+    },
+    {
+      "id": "nULbBgNuc0zuCLeS",
+      "type": "datasetSearchNode",
+      "name": "知识库搜索",
+      "inputs": {
+        "similarity": 0.4,
+        "limit": 8,
+        "searchMode": "embedding",
+        "embeddingWeight": 0.5,
+        "usingReRank": false,
+        "rerankModel": "gte-rerank-v2",
+        "rerankWeight": 0.5,
+        "datasetSearchUsingExtensionQuery": false,
+        "authTmbId": false,
+        "datasetSearchInput": [
+          [
+            "btKatGoJwa7UMvoa",
+            "answerText"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "iwWeW9CnecvFOQuu",
+      "type": "pluginModule",
+      "name": "字段归一化（双协议）",
+      "inputs": {
+        "system_forbid_stream": false
+      },
+      "pluginId": "6a55d5216186e2b7cb424f69"
+    },
+    {
+      "id": "u93leGbje1dKndQK",
+      "type": "variableUpdate",
+      "name": "保存最新 schema",
+      "inputs": {
+        "updateList": [
+          {
+            "variable": [
+              "VARIABLE_NODE_ID",
+              "cybchsQC"
+            ],
+            "value": [
+              "iwWeW9CnecvFOQuu",
+              "schema"
+            ],
+            "valueType": "reference"
+          }
+        ]
+      }
+    },
+    {
+      "id": "tXrYJO0hK6pEDNnK",
+      "type": "answerNode",
+      "name": "指定回复",
+      "inputs": {
+        "text": "{{$iwWeW9CnecvFOQuu.schema$}}"
+      }
+    },
+    {
+      "id": "gabllJfS5xTWPCfW",
+      "type": "code",
+      "name": "代码运行",
+      "inputs": {
+        "codeType": "js",
+        "code": "function main({ userChatInput = '', latestFilename = '' }) {\n  function text(v) {\n    return v === undefined || v === null ? '' : String(v).trim();\n  }\n\n  function extractFirstJsonObject(input) {\n    input = text(input);\n    if (!input) return null;\n\n    // 1. 优先：输入本身就是纯 JSON\n    try {\n      return JSON.parse(input);\n    } catch (e) {}\n\n    // 2. 兼容：自然语言 prompt + JSON 混排。\n    // 从每一个 { 开始尝试，按引号/转义/括号层级找到完整对象，避免被字符串里的大括号干扰。\n    for (let start = input.indexOf('{'); start >= 0; start = input.indexOf('{', start + 1)) {\n      let depth = 0;\n      let inString = false;\n      let escape = false;\n\n      for (let i = start; i < input.length; i++) {\n        const ch = input[i];\n\n        if (escape) {\n          escape = false;\n          continue;\n        }\n        if (ch === '\\\\') {\n          escape = true;\n          continue;\n        }\n        if (ch === '\"') {\n          inString = !inString;\n          continue;\n        }\n        if (inString) continue;\n\n        if (ch === '{') depth += 1;\n        if (ch === '}') depth -= 1;\n\n        if (depth === 0) {\n          const candidate = input.slice(start, i + 1);\n          try {\n            return JSON.parse(candidate);\n          } catch (e) {\n            break;\n          }\n        }\n      }\n    }\n\n    return null;\n  }\n\n  const payload = extractFirstJsonObject(userChatInput) || {};\n  const parseError = Object.keys(payload).length ? '' : '未能从 userChatInput 中解析出 JSON payload';\n  const parseMode = text(userChatInput).startsWith('{') ? 'strict-json' : (parseError ? 'failed' : 'legacy-mixed-json');\n\n  const table0 = Array.isArray(payload.tables) ? payload.tables[0] || {} : payload.table || {};\n  const previousFilename = text(latestFilename);\n  const filename = text(\n    payload.filename ||\n    payload.fileName ||\n    payload.currentFileName ||\n    table0.fileName ||\n    table0.filename ||\n    previousFilename\n  );\n\n\n  const type = text(payload.type) || (Array.isArray(payload.sections) ? 'document_metadata'\n    : Array.isArray(payload.columns) ? 'field_annotation' : (table0.type ? text(table0.type) : ''));\n  const qbjLPS = filename.includes('.') ? filename.split('.').pop().toLowerCase() : '';\n  const sheetName = text(payload.sheetName || payload.sheet || table0.sheetName || '');\n\n  return {\n    ok: !parseError,\n    parseError,\n    parseMode,\n    action: text(payload.action),\n    question: text(payload.question),\n    instruction: text(payload.instruction),\n    filename,\n    previousFilename,\n    isSameFilename: Boolean(filename && previousFilename && filename === previousFilename),\n    isFilenameMissing: false,\n    payload,\n    type,\n    qbjLPS,\n    sheetName\n  };\n}",
+        "userChatInput": [
+          "448745",
+          "userChatInput"
+        ]
+      },
+      "outputs": [
+        "filename",
+        "previousFilename",
+        "isSameFilename",
+        "isFilenameMissing",
+        "type",
+        "qbjLPS",
+        "sheetName"
+      ]
+    },
+    {
+      "id": "otrmY7uQXLjsIHKS",
+      "type": "ifElseNode",
+      "name": "判断器",
+      "inputs": {
+        "ifElseList": [
+          {
+            "condition": "AND",
+            "list": [
+              {
+                "variable": [
+                  "gabllJfS5xTWPCfW",
+                  "qLUQfhG0ILRX"
+                ],
+                "value": [
+                  "VARIABLE_NODE_ID",
+                  "ufVwi0OY"
+                ],
+                "valueType": "reference",
+                "condition": "notEqual"
+              }
+            ],
+            "branchId": "IF"
+          }
+        ]
+      }
+    },
+    {
+      "id": "gYUKpWv409qZgnX3",
+      "type": "variableUpdate",
+      "name": "变量更新#2",
+      "inputs": {
+        "updateList": [
+          {
+            "variable": [
+              "VARIABLE_NODE_ID",
+              "histories"
+            ],
+            "value": [
+              "",
+              " "
+            ],
+            "valueType": "chatHistory"
+          },
+          {
+            "variable": [
+              "VARIABLE_NODE_ID",
+              "ufVwi0OY"
+            ],
+            "value": [
+              "gabllJfS5xTWPCfW",
+              "qLUQfhG0ILRX"
+            ],
+            "valueType": "string"
+          }
+        ]
+      }
+    },
+    {
+      "id": "gMtTVVyeWkdyy0iK",
+      "type": "ifElseNode",
+      "name": "按文件类型分流",
+      "inputs": {
+        "ifElseList": [
+          {
+            "condition": "OR",
+            "list": [
+              {
+                "variable": [
+                  "gabllJfS5xTWPCfW",
+                  "qbjLPS"
+                ],
+                "condition": "include",
+                "value": "field",
+                "valueType": "input"
+              }
+            ],
+            "branchId": "t6EOPCLITRS8yCKN"
+          }
+        ]
+      }
+    },
+    {
+      "id": "zzDqLPmIsmDGl2O4",
+      "type": "parallelRun",
+      "name": "并行执行",
+      "inputs": {
+        "loopInputArray": [
+          [
+            "mdPQW5IWiQ5mm12Y",
+            "qLUQfhG0ILRX"
+          ]
+        ],
+        "parallelRunMaxConcurrency": 5,
+        "parallelRunMaxRetryTimes": 3,
+        "childrenNodeIdList": [
+          "qUYAcLSWMUEEF3lv",
+          "odZcKA05YwiRgSb5",
+          "fwCY2MVR31hCZWkK",
+          "yNW24sg8DPWVE2Km",
+          "dy4DREnls1ku40oY",
+          "j3RX8xGmq2zatlXN"
+        ]
+      },
+      "outputs": [
+        "parallelSuccessResults",
+        "parallelFullResults",
+        "parallelStatus"
+      ]
+    },
+    {
+      "id": "qUYAcLSWMUEEF3lv",
+      "type": "loopStart",
+      "name": "开始",
+      "outputs": [
+        "loopStartIndex",
+        "loopStartInput"
+      ]
+    },
+    {
+      "id": "odZcKA05YwiRgSb5",
+      "type": "loopEnd",
+      "name": "结束",
+      "inputs": {
+        "loopEndInput": [
+          "fwCY2MVR31hCZWkK",
+          "answerText"
+        ]
+      }
+    },
+    {
+      "id": "mdPQW5IWiQ5mm12Y",
+      "type": "code",
+      "name": "解析文本 payload 并拆分 sections",
+      "inputs": {
+        "codeType": "js",
+        "code": "function main({ data1 = '' }) {\n  function text(value) { return value === undefined || value === null ? '' : String(value).trim(); }\n  function extractFirstJsonObject(input) {\n    input = text(input);\n    if (!input) return null;\n    try { return JSON.parse(input); } catch (error) {}\n    for (let start = input.indexOf('{'); start >= 0; start = input.indexOf('{', start + 1)) {\n      let depth = 0, inString = false, escape = false;\n      for (let index = start; index < input.length; index += 1) {\n        const char = input[index];\n        if (escape) { escape = false; continue; }\n        if (char === '\\\\') { escape = true; continue; }\n        if (char === '\"') { inString = !inString; continue; }\n        if (inString) continue;\n        if (char === '{') depth += 1;\n        if (char === '}') depth -= 1;\n        if (depth === 0) {\n          try { return JSON.parse(input.slice(start, index + 1)); }\n          catch (error) { break; }\n        }\n      }\n    }\n    return null;\n  }\n\n  const payload = extractFirstJsonObject(data1) || {};\n  const type = text(payload.type) || (Array.isArray(payload.sections) ? 'document_metadata' : '');\n  const errors = [];\n  if (type !== 'document_metadata') errors.push('文本链路要求 type=document_metadata');\n\n  let sections = [];\n  if (Array.isArray(payload.sections)) {\n    sections = payload.sections\n      .map((s, index) => ({\n        type,\n        sectionId: text(s.sectionId) || `section-${index + 1}`,\n        text: text(s.text)\n      }))\n      .filter(item => item.text);\n    if (!sections.length) errors.push('sections 中没有可处理的文本');\n  } else {\n    errors.push('缺少 sections 数组');\n  }\n\n  return {\n    type,\n    documentId: text(payload.documentId),\n    filename: text(payload.filename),\n    target: text(payload.target),\n    sheetName: text(payload.sheetName),\n    sections,\n    error: errors.join('；')\n  };\n}\n",
+        "data1": [
+          "448745",
+          "userChatInput"
+        ]
+      },
+      "outputs": [
+        "sections",
+        "target",
+        "type",
+        "documentId",
+        "filename",
+        "sheetName"
+      ]
+    },
+    {
+      "id": "fwCY2MVR31hCZWkK",
+      "type": "tools",
+      "name": "Section 元数据标注 Agent",
+      "inputs": {
+        "model": "deepseek-v4-flash",
+        "isResponseAnswerText": true,
+        "aiChatVision": true,
+        "aiChatAudio": false,
+        "aiChatVideo": false,
+        "aiChatExtractFiles": true,
+        "aiChatReasoning": true,
+        "aiChatReasoningEffort": "low",
+        "useAgentSandbox": false,
+        "systemPrompt": "你是文稿 Section 元数据标注 Agent。当前工作流已经把同一文档拆成并发数据项，你只处理当前循环元素。\n\n当前循环元素是：\n{\n  \"type\": \"document_metadata\",\n  \"sectionId\": \"前端生成的 Section ID\",\n  \"text\": \"当前 Section 的正文\"\n}\n\n处理规则：\n1. 只依据当前元素的 text 识别业务元数据；没有明确值不要猜测。\n2. tag 必须使用知识库返回的中文字段名；先使用字段映射知识库搜索工具获取字段、别名和场景信息。\n3. 调用“字段归一化”Tool 时，type 由工作流锁定，不能修改；sectionId 必须原样传回；annotations 只传当前 Section 的 [{tag, values, evidence:{quote}}]。\n4. 不生成 key、label、allowedFields、tables 等前端结构。\n5. 没有匹配值也要调用 Tool，传空 annotations，让 Tool 返回当前 sectionId 和空 annotations。\n6. Tool 返回的 schema 片段直接作为本次循环输出，不要补充解释性文字。",
+        "history": 0,
+        "userChatInput": "{{$qUYAcLSWMUEEF3lv.loopStartInput$}}"
+      }
+    },
+    {
+      "id": "yNW24sg8DPWVE2Km",
+      "type": "datasetSearchNode",
+      "name": "知识库搜索#2",
+      "inputs": {
+        "similarity": 0.4,
+        "limit": 5000,
+        "searchMode": "embedding",
+        "embeddingWeight": 0.5,
+        "usingReRank": false,
+        "rerankModel": "gte-rerank-v2",
+        "rerankWeight": 0.5,
+        "datasetSearchUsingExtensionQuery": false,
+        "authTmbId": false,
+        "datasetSearchInput": [
+          [
+            "fwCY2MVR31hCZWkK",
+            "answerText"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "dy4DREnls1ku40oY",
+      "type": "pluginModule",
+      "name": "字段归一化#2（双协议）",
+      "inputs": {
+        "system_forbid_stream": false
+      },
+      "pluginId": "6a55d5216186e2b7cb424f69"
+    },
+    {
+      "id": "j3RX8xGmq2zatlXN",
+      "type": "answerNode",
+      "name": "标准化schema输出",
+      "inputs": {
+        "text": "{{$dy4DREnls1ku40oY.schema$}}"
+      }
+    }
+  ],
+  "edges": [
+    {
+      "from": "btKatGoJwa7UMvoa",
+      "to": "nULbBgNuc0zuCLeS"
+    },
+    {
+      "from": "btKatGoJwa7UMvoa",
+      "to": "iwWeW9CnecvFOQuu"
+    },
+    {
+      "from": "iwWeW9CnecvFOQuu",
+      "to": "u93leGbje1dKndQK"
+    },
+    {
+      "from": "448745",
+      "to": "gabllJfS5xTWPCfW"
+    },
+    {
+      "from": "otrmY7uQXLjsIHKS",
+      "to": "btKatGoJwa7UMvoa",
+      "branch": "IF"
+    },
+    {
+      "from": "otrmY7uQXLjsIHKS",
+      "to": "gYUKpWv409qZgnX3",
+      "branch": "ELSE"
+    },
+    {
+      "from": "gYUKpWv409qZgnX3",
+      "to": "btKatGoJwa7UMvoa"
+    },
+    {
+      "from": "iwWeW9CnecvFOQuu",
+      "to": "tXrYJO0hK6pEDNnK"
+    },
+    {
+      "from": "gabllJfS5xTWPCfW",
+      "to": "gMtTVVyeWkdyy0iK"
+    },
+    {
+      "from": "gMtTVVyeWkdyy0iK",
+      "to": "otrmY7uQXLjsIHKS"
+    },
+    {
+      "from": "gMtTVVyeWkdyy0iK",
+      "to": "mdPQW5IWiQ5mm12Y",
+      "branch": "ELSE"
+    },
+    {
+      "from": "mdPQW5IWiQ5mm12Y",
+      "to": "zzDqLPmIsmDGl2O4"
+    },
+    {
+      "from": "qUYAcLSWMUEEF3lv",
+      "to": "fwCY2MVR31hCZWkK"
+    },
+    {
+      "from": "fwCY2MVR31hCZWkK",
+      "to": "odZcKA05YwiRgSb5"
+    },
+    {
+      "from": "fwCY2MVR31hCZWkK",
+      "to": "yNW24sg8DPWVE2Km"
+    },
+    {
+      "from": "fwCY2MVR31hCZWkK",
+      "to": "dy4DREnls1ku40oY"
+    },
+    {
+      "from": "dy4DREnls1ku40oY",
+      "to": "j3RX8xGmq2zatlXN"
+    }
+  ],
+  "chatConfig": {
+    "fileSelectConfig": {
+      "maxFiles": 10,
+      "canSelectFile": false,
+      "canSelectImg": false,
+      "canSelectVideo": false,
+      "canSelectAudio": false,
+      "canSelectCustomFileExtension": false
+    },
+    "variables": [
+      {
+        "key": "cybchsQC",
+        "label": "latestSchema",
+        "type": "internal",
+        "valueType": "object"
+      },
+      {
+        "key": "ufVwi0OY",
+        "label": "latestFilename",
+        "type": "internal",
+        "valueType": "string"
+      }
+    ]
+  }
+}

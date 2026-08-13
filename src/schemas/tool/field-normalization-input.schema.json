@@ -1,0 +1,27 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/tool/field-normalization-input.schema.json",
+  "title": "FieldNormalizationInput",
+  "description": "字段归一 Tool 极简入参。AI 只看到列号、当前标签、源表头和样例值，不接收前端 key/label/allowedFields 等大对象。",
+  "type": "object",
+  "required": ["columns"],
+  "properties": {
+    "filename": { "type": "string" },
+    "sheetName": { "type": "string" },
+    "columns": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["columnIndex", "tag", "value"],
+        "properties": {
+          "columnIndex": { "type": "integer", "minimum": 0 },
+          "tag": { "type": "string", "description": "当前页面可见标签值，可为空。" },
+          "name": { "type": "string", "description": "源表头，可为空。" },
+          "value": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

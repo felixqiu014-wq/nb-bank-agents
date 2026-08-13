@@ -1,0 +1,4 @@
+flowchart TD
+    INPUT["工具输入: Sheet 名 + columns"] --> NORMALIZE["代码运行: 清洗列值与列序号"]
+    NORMALIZE --> BUILD["代码运行: 拼接 field_mapping_collection"]
+    BUILD --> OUTPUT["工具输出: schema"]

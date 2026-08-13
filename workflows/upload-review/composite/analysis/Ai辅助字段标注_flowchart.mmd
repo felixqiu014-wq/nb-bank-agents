@@ -1,0 +1,16 @@
+flowchart TD
+    START["开始: 接收前端 JSON"] --> PARSE["代码运行: 解析协议与上下文"]
+    PARSE --> ROUTE["判断器: 识别表格或文档协议"]
+    ROUTE -->|field_annotation| FIELD_AGENT["工具调用: 字段映射 Agent"]
+    FIELD_AGENT --> FIELD_KB["知识库搜索: 字段映射"]
+    FIELD_AGENT --> FIELD_TOOL["工具: 字段归一化"]
+    FIELD_TOOL --> FIELD_RESULT["返回: field_mapping_collection"]
+    ROUTE -->|document_metadata| SECTION_PARSE["代码运行: 拆分 Sections"]
+    SECTION_PARSE --> PARALLEL["并行执行: 按 Section 标注"]
+    subgraph SECTION_FLOW["Section 标注子流程"]
+        SECTION_START["循环开始: 当前 Section"] --> DOC_AGENT["工具调用: Section 元数据 Agent"]
+        DOC_AGENT --> DOC_KB["知识库搜索: 字段映射"]
+        DOC_AGENT --> DOC_TOOL["工具: 字段归一化"]
+        DOC_TOOL --> DOC_RESULT["返回: document_metadata_collection"]
+    end
+    PARALLEL --> SECTION_FLOW

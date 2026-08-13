@@ -1,0 +1,4 @@
+flowchart TD
+    INPUT["工具输入: 层级 Section ID + annotations"] --> VALIDATE["代码运行: 校验 Section ID"]
+    VALIDATE --> MERGE["代码运行: 合并候选值"]
+    MERGE --> OUTPUT["工具输出: result"]

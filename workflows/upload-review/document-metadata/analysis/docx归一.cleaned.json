@@ -1,0 +1,64 @@
+{
+  "nodes": [
+    {
+      "id": "pluginInput",
+      "type": "pluginInput",
+      "name": "插件开始",
+      "outputs": [
+        "sectionId",
+        "annotations"
+      ]
+    },
+    {
+      "id": "pluginOutput",
+      "type": "pluginOutput",
+      "name": "插件输出",
+      "inputs": {
+        "schema": [
+          "rSVjEO9EmXP5berh",
+          "schema"
+        ]
+      }
+    },
+    {
+      "id": "pluginConfig",
+      "type": "pluginConfig",
+      "name": "系统配置"
+    },
+    {
+      "id": "rSVjEO9EmXP5berh",
+      "type": "code",
+      "name": "合并 Section 标注结果",
+      "inputs": {
+        "codeType": "js",
+        "code": "function main({ sectionId = '', annotations = [] }) {\n  function text(value) { return value === undefined || value === null ? '' : String(value).trim(); }\n  function parse(value, fallback, name) {\n    if (value === undefined || value === null || value === '') return fallback;\n    if (typeof value !== 'string') return value;\n    try { return JSON.parse(value); }\n    catch (err) { throw new Error(JSON.stringify({ code: 'INVALID_JSON_INPUT', message: `${name} 不是合法 JSON`, detail: err.message })); }\n  }\n  function fail(code, message, detail) { throw new Error(JSON.stringify({ code, message, detail: detail || null })); }\n\n  sectionId = text(sectionId);\n  annotations = parse(annotations, [], 'annotations');\n  if (!sectionId) fail('INVALID_SECTION_ID', 'sectionId 必须是非空字符串，并且必须原样回传。');\n  if (!Array.isArray(annotations)) fail('INVALID_ANNOTATIONS', 'annotations 必须是数组。');\n\n  const merged = new Map();\n  annotations.forEach((item) => {\n    const tag = text(item && item.tag);\n    if (!tag) return;\n    const sourceValues = Array.isArray(item.values)\n      ? item.values\n      : (item && item.value !== undefined ? [item.value] : []);\n    const values = sourceValues.map(text).filter(Boolean);\n    if (!values.length) return;\n    if (!merged.has(tag)) merged.set(tag, []);\n    const targetValues = merged.get(tag);\n    values.forEach((value) => { if (!targetValues.includes(value)) targetValues.push(value); });\n  });\n\n  const schema = {\n    templateType: 'document_metadata_collection',\n    documentId: '',\n    results: [{\n      sectionId,\n      annotations: Array.from(merged, ([tag, values]) => ({ tag, values }))\n    }]\n  };\n  return { schema };\n}\n",
+        "sectionId": [
+          "pluginInput",
+          "sectionId"
+        ],
+        "annotations": [
+          "pluginInput",
+          "annotations"
+        ]
+      },
+      "outputs": [
+        "system_rawResponse",
+        "error",
+        "schema"
+      ]
+    }
+  ],
+  "edges": [
+    {
+      "from": "pluginInput",
+      "to": "rSVjEO9EmXP5berh"
+    },
+    {
+      "from": "rSVjEO9EmXP5berh",
+      "to": "pluginOutput"
+    }
+  ],
+  "chatConfig": {
+    "welcomeText": "字段归一化 Tool 已就绪。"
+  }
+}

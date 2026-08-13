@@ -1,0 +1,481 @@
+    /* ================= 页面骨架（.stage/.stage-top/.title-band/.stage-pill 已上收 page-shell.css） ================= */
+
+    /* ================= 台账（新版模版 · 三标签页） ================= */
+    /* 标签页 */
+    .ledger-tabs {
+      display: inline-flex; flex-wrap: nowrap; max-width: 100%;
+      border: 1px solid var(--line); border-radius: 2px; overflow-x: auto; overflow-y: hidden;
+      scrollbar-width: thin;
+    }
+    .ledger-tabs button {
+      height: 30px; padding: 0 12px; border: 0; border-right: 1px solid var(--line);
+      background: transparent; color: var(--ink-soft); font-size: 11px; cursor: pointer;
+      transition: all .25s var(--expo);
+    }
+    .ledger-tabs button:last-child { border-right: 0; }
+    .ledger-tabs button:hover { color: var(--brand); background: rgba(42, 36, 28, .035); }
+    .ledger-tabs button.active { background: rgba(255, 133, 3, .1); color: var(--brand); font-weight: 600; }
+    .ledger-tabs button:active { transform: scale(.97); }
+    .ledger-tabs button { flex: 0 0 auto; }
+    .ledger-view-toggle {
+      display: inline-flex; border: 1px solid var(--line); border-radius: 2px; overflow: hidden;
+    }
+    .ledger-view-toggle button {
+      height: 30px; padding: 0 10px; border: 0; border-right: 1px solid var(--line);
+      background: transparent; color: var(--ink-mute); font-size: 11px; cursor: pointer;
+      white-space: nowrap; transition: color .2s ease, background .2s ease;
+    }
+    .ledger-view-toggle button:last-child { border-right: 0; }
+    .ledger-view-toggle button:hover { color: var(--brand); background: rgba(255, 133, 3, .06); }
+    .ledger-view-toggle button.active { background: rgba(255, 133, 3, .1); color: var(--brand); font-weight: 600; }
+
+    /* 表头：点击排序 + 列宽拖拽 + 对齐（金额右 / 文本日期居中） */
+    .ledger-table th.th-sort { cursor: pointer; user-select: none; position: relative; text-align: center; }
+    .ledger-table th.th-sort:hover { color: var(--brand); background: rgba(255, 133, 3, .06); }
+    .ledger-table th .sort-arrow { display: inline-block; margin-left: 4px; color: var(--gold); font-size: 9px; min-width: 10px; }
+    .ledger-table th .col-resizer {
+      position: absolute; top: 0; right: -4px; width: 8px; height: 100%;
+      cursor: col-resize; z-index: 3;
+    }
+    .ledger-table th .col-resizer:hover, .ledger-table th .col-resizer.dragging { background: rgba(255, 133, 3, .4); }
+    .ledger-table td.cell-center { text-align: center; }
+    .ledger-table th.th-num { text-align: right; }
+    .ledger-table th.th-num .col-resizer { right: -4px; }
+    body.col-resizing { cursor: col-resize !important; user-select: none !important; }
+    body.col-resizing * { pointer-events: none !important; }
+
+    /* 表格工具行（下载明细）；.mini-btn 已上收 page-shell.css */
+    .ledger-toolbar {
+      display: flex; align-items: center; justify-content: flex-end; gap: 8px;
+      flex-wrap: wrap; min-width: 0; max-width: 100%;
+    }
+
+    /* 行删除按钮（综合授信明细） */
+    .row-del {
+      border: 0; background: transparent; color: var(--ink-mute); font-size: 13px;
+      cursor: pointer; padding: 0 2px; line-height: 1; transition: color .2s ease, transform .2s ease;
+    }
+    .row-del:hover { color: var(--risk); transform: scale(1.15); }
+
+    /* LPR 更新表单 */
+    .form-grid { display: grid; gap: 12px; }
+    .form-grid label { display: grid; gap: 5px; font-size: 11px; color: var(--ink-soft); }
+    .form-grid input {
+      height: 34px; padding: 0 10px; border: 1px solid var(--line); border-radius: 2px;
+      font-size: 12px; color: var(--ink); font-family: var(--mono); background: var(--paper-1);
+      transition: border-color .2s ease;
+    }
+    .form-grid input:focus { outline: none; border-color: var(--gold); }
+    .form-divider {
+      display: flex; align-items: center; gap: 10px; margin: 4px 0;
+      color: var(--ink-mute); font-size: 10px; letter-spacing: .12em;
+    }
+    .form-divider::before, .form-divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+
+    .layout {
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px;
+      min-width: 0; padding: 14px clamp(22px, 3.5vw, 52px) 0; align-items: start;
+    }
+    .main-flow, .side-column { min-width: 0; }
+    .main-flow { display: grid; gap: 16px; }
+    /* 侧栏不再 sticky：宽台账滚动时，资料卡跟随页面，不覆盖主表内容。 */
+    .side-column { display: grid; gap: 16px; width: 100%; position: static; }
+
+    .panel, .side-card { min-width: 0; max-width: 100%; }
+
+    /* KPI 墨卡带 */
+    .kpi-band { display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 3px; }
+    .kpi-cell { padding: 18px; display: grid; gap: 6px; border-right: 1px solid var(--line); }
+    .kpi-cell:last-child { border-right: 0; }
+    .kpi-title { color: var(--ink-soft); font-size: 10px; font-weight: 600; letter-spacing: .16em; }
+    .kpi-value { color: var(--ink); font-family: var(--mono); font-size: clamp(20px, 1.8vw, 26px); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .kpi-value i { font-style: normal; font-size: 11px; color: var(--ink-soft); margin-left: 4px; }
+    .kpi-desc { color: var(--ink-soft); font-size: 10px; line-height: 1.6; }
+
+    /* 图表卡 */
+    .chart-card { overflow: hidden; }
+    /* ECharts tooltip 会绝对定位，利息图靠右时容易被卡片边界裁切；用紧凑 tooltip 降低溢出风险。 */
+    .financing-chart-tooltip {
+      max-width: 240px !important;
+      white-space: normal !important;
+      line-height: 1.55 !important;
+      word-break: break-word;
+    }
+    .chart-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+      padding: 16px 18px 10px;
+    }
+    .chart-head h2 { margin: 0; font-family: var(--serif); font-size: 18px; }
+    .chart-head p { margin: 5px 0 0; color: var(--ink-mute); font-size: 11px; }
+    .chart-body { padding: 4px 10px 12px; }
+    .chart-box { height: 300px; }
+    /* 利息图的横轴和图例分层，避免图例与日期刻度挤在同一行。 */
+    .interest-chart-card .chart-box { height: 350px; }
+    /* 横向敞口图：横轴数字与图例必须占用两行，不能共用底边。 */
+    .exposure-chart-card .chart-box { height: 350px; }
+    @media (max-width: 720px) {
+      .interest-chart-card .chart-box,
+      .exposure-chart-card .chart-box { height: 330px; }
+    }
+
+    /* 侧栏卡 */
+    .side-card { border: 1px solid var(--line); border-radius: 3px; background: var(--paper-1); padding: 14px 16px 16px; }
+    .side-card h3 { margin: 0 0 10px; font-family: var(--serif); font-size: 15px; letter-spacing: .05em; }
+    .side-list { display: grid; gap: 0; }
+    .side-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--ink-2);
+    }
+    .side-item:last-child { border-bottom: 0; }
+    .side-item b { font-family: var(--mono); font-size: 10px; color: var(--gold); font-weight: 500; white-space: nowrap; }
+    .side-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+    /* 页面按钮组（.primary-btn/.soft-btn/.ghost-btn）已上收 page-shell.css */
+
+    /* 授信编辑表：侧栏只展示摘要，完整宽表放入受控弹窗。 */
+    .credit-table-wrap {
+      min-width: 0; max-width: 100%; overflow-x: auto; margin: 0 -4px;
+    }
+    .credit-table {
+      width: 100%; min-width: 0; table-layout: fixed;
+      border-collapse: collapse; font-size: 11px;
+    }
+    .credit-table th {
+      padding: 7px 6px; border-bottom: 1px solid var(--line-strong);
+      color: var(--ink-mute); font-family: var(--mono); font-size: 9px; letter-spacing: .1em; text-align: left;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .credit-table td {
+      padding: 7px 6px; border-bottom: 1px solid var(--line); color: var(--ink-2);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .credit-table td[contenteditable="true"]:focus { outline: none; background: rgba(255, 133, 3, .08); box-shadow: inset 0 0 0 1px var(--brand); }
+    /* 综合授信编辑弹层：不要把 9 个模板字段压成一行表格，改为可读的字段卡片网格。 */
+    .credit-modal { width: min(980px, calc(100vw - 48px)); }
+    .credit-modal .modal-body { padding: 14px 18px; }
+    .credit-modal .credit-table { width: 100%; min-width: 0; table-layout: fixed; border-collapse: separate; border-spacing: 0 10px; }
+    .credit-modal .credit-table thead { display: none; }
+    .credit-modal .credit-table tbody,
+    .credit-modal .credit-table tr { display: block; width: 100%; }
+    .credit-modal .credit-table tr {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr));
+      border: 1px solid var(--line); border-radius: 4px; background: var(--paper-1);
+      box-shadow: 0 10px 24px -24px rgba(42, 36, 28, .55);
+      overflow: hidden;
+    }
+    .credit-modal .credit-table td {
+      display: flex; flex-direction: column; justify-content: center; min-width: 0; min-height: 56px;
+      padding: 8px 10px; border-bottom: 1px solid var(--line); border-right: 1px solid var(--line);
+      white-space: normal; overflow: visible; text-overflow: clip; color: var(--ink-2);
+      line-height: 1.45; overflow-wrap: anywhere;
+    }
+    .credit-modal .credit-table td[data-f]::before {
+      content: attr(data-label); display: block; margin-bottom: 4px;
+      color: var(--ink-mute); font-family: var(--mono); font-size: 9px; letter-spacing: .06em;
+      line-height: 1.3;
+    }
+    .credit-modal .credit-table td[contenteditable="true"]:focus { outline: none; background: rgba(255, 133, 3, .08); box-shadow: inset 0 0 0 1px var(--brand); }
+    .credit-modal .credit-table tr > td:nth-last-child(2) { border-right: 0; }
+    .credit-modal .credit-table tr > td:last-child {
+      grid-column: 1 / -1; min-height: 34px; padding: 5px 10px; border-right: 0; border-bottom: 0;
+      align-items: flex-end; background: var(--paper-2);
+    }
+    .credit-modal .credit-table .row-del { font-size: 12px; }
+    @media (max-width: 720px) {
+      .credit-modal .credit-table tr { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .credit-modal .credit-table tr > td:nth-last-child(2) { border-right: 1px solid var(--line); }
+    }
+    @media (max-width: 480px) {
+      .credit-modal .credit-table tr { grid-template-columns: 1fr; }
+      .credit-modal .credit-table td, .credit-modal .credit-table tr > td:nth-last-child(2) { border-right: 0; }
+    }
+    .credit-summary {
+      display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px;
+    }
+    .credit-summary-item {
+      min-width: 0; padding: 9px 10px; border: 1px solid var(--line); border-radius: 2px;
+      background: var(--paper-2);
+    }
+    .credit-summary-item span { display: block; color: var(--ink-mute); font-size: 10px; }
+    .credit-summary-item b {
+      display: block; margin-top: 4px; color: var(--ink); font-family: var(--mono);
+      font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .credit-bank-list { display: grid; gap: 0; margin-top: 10px; }
+    .credit-bank-item {
+      display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px;
+      padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 11px;
+    }
+    .credit-bank-item:last-child { border-bottom: 0; }
+    .credit-bank-item span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-2); }
+    .credit-bank-item b { color: var(--gold); font-family: var(--mono); font-size: 11px; font-weight: 500; white-space: nowrap; }
+    .credit-bank-item small { grid-column: 1 / -1; color: var(--ink-mute); font-size: 10px; }
+    .credit-summary-note { margin: 10px 0 0; color: var(--ink-mute); font-size: 10px; line-height: 1.6; }
+
+    /* 无蒙版模态：只显示内容面板，不覆盖或锁定背景页面。 */
+    .modal {
+      width: min(720px, calc(100vw - 48px)); max-height: 80vh; display: flex; flex-direction: column;
+      border: 1px solid var(--line-strong); border-radius: 4px; background: var(--paper-1);
+    }
+    .modal-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+      padding: 16px 18px; border-bottom: 1px solid var(--line);
+    }
+    .modal-head h2 { margin: 0; font-family: var(--serif); font-size: 18px; }
+    .modal-head p { margin: 4px 0 0; color: var(--ink-mute); font-size: 11px; }
+    .modal-body { padding: 16px 18px; overflow-y: auto; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+
+    /* 报告文稿 */
+    .report-doc { font-size: 13px; line-height: 2; color: var(--ink-2); white-space: pre-wrap; min-height: 200px; }
+    .report-doc .typing-caret::after { content: "▌"; color: var(--gold); animation: blink 1s steps(2) infinite; }
+    .report-ai-editor { margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+    .report-ai-editor > label { display: block; margin-bottom: 7px; color: var(--ink); font-size: 11px; font-weight: 700; }
+    .report-ai-editor-row { display: flex; gap: 8px; align-items: center; }
+    .report-ai-editor-row input { min-width: 0; flex: 1; height: 34px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 4px; background: var(--paper-1); color: var(--ink); font: inherit; }
+    .report-ai-editor-row input:focus { outline: none; border-color: var(--gold); }
+    .report-ai-editor-hint { margin: 7px 0 0; color: var(--ink-mute); font-size: 10px; }
+    @keyframes blink { 50% { opacity: 0; } }
+
+    /* toast / reveal 已上收 page-shell.css */
+
+    /* ============ 到期预警小卡（从 v2.css 迁入） ============ */
+    .alert-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+    .alert-mini {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: var(--paper-1);
+      cursor: pointer;
+      transition: border-color .25s var(--expo), transform .25s var(--expo);
+    }
+    .alert-mini:hover { border-color: var(--line-gold); transform: translateY(-1px); }
+    .alert-mini .am-label {
+      color: var(--ink-mute);
+      font-size: 10px;
+      letter-spacing: .14em;
+      white-space: nowrap;
+    }
+    .alert-mini .am-value {
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .alert-mini.is-urgent { border-color: rgba(242, 75, 68, .55); }
+    .alert-mini.is-urgent .am-value { color: var(--risk); }
+    .alert-mini .am-hint { color: var(--gold); font-size: 10px; letter-spacing: .1em; }
+
+    /* ============ 台账表格（可手动编辑，从 v2.css 迁入） ============ */
+    .ledger-wrap { overflow-x: auto; }
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      min-width: 860px;
+    }
+    .ledger-table th {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--line-strong);
+      background: var(--paper-2);
+      color: var(--ink-soft);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .12em;
+      text-align: left;
+      white-space: nowrap;
+    }
+    .ledger-table td {
+      padding: 8px 10px;
+      border-bottom: 1px solid var(--line);
+      color: var(--ink-2);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .ledger-table tbody tr:hover { background: rgba(255, 133, 3, .06); }
+    .ledger-table td[contenteditable="true"] { cursor: text; outline: none; }
+    .ledger-table td[contenteditable="true"]:focus {
+      background: rgba(255, 133, 3, .08);
+      box-shadow: inset 0 0 0 1px var(--brand);
+    }
+    .ledger-table .row-mark { color: var(--gold); font-family: var(--mono); font-size: 10px; }
+    .ledger-table .cell-num { text-align: right; font-family: var(--mono); }
+    .ledger-table .cell-overdue { color: var(--risk); font-weight: 600; }
+
+    /* ============ 预警分析卡（多维，从 v2.css 迁入） ============ */
+    .insight-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+    .insight-card {
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: var(--paper-1);
+      padding: 14px;
+    }
+    .insight-card .ic-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+    .insight-card .ic-title { font-family: var(--serif); font-size: 14px; }
+    .insight-card .ic-grade { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; }
+    .insight-card .ic-grade.is-good { color: var(--up); }
+    .insight-card .ic-grade.is-mid { color: var(--down); }
+    .insight-card .ic-grade.is-bad { color: var(--risk); }
+    .insight-card p { margin: 0; color: var(--ink-soft); font-size: 11px; line-height: 1.8; }
+
+    @media (max-width: 1100px) {
+      .layout { grid-template-columns: 1fr; }
+      .side-column { position: static; }
+      .kpi-band { grid-template-columns: repeat(2, 1fr); }
+      .alert-strip { grid-template-columns: repeat(2, 1fr); }
+      .insight-grid { grid-template-columns: 1fr; }
+    }
+
+/* ================= 机器人命令面板（/ 事件清单，毛玻璃小面板） ================= */
+.financing-cmd {
+  position: fixed;
+  /* 锚定机器人输入框正上方（Notion/Slack 式）：与机器人面板右缘对齐，
+     底部 = shell 28 + 面板底距 92 + composer 高 66 + 间距 8。
+     不跟随鼠标——键盘输入时鼠标位置随机，锚定输入框才在视线焦点上。 */
+  right: 28px;
+  bottom: calc(28px + 92px + 66px + 8px);
+  z-index: var(--z-popover);
+  width: min(392px, calc(100vw - 34px));
+  border: 1px solid rgba(42, 36, 28, .08);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, .72);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+  box-shadow: 0 18px 44px -18px rgba(42, 36, 28, .28), 0 0 0 1px rgba(255, 133, 3, .06) inset;
+  overflow: hidden;
+  animation: financingCmdIn .22s var(--expo);
+}
+@keyframes financingCmdIn {
+  from { opacity: 0; transform: translateY(6px) scale(.98); }
+  to { opacity: 1; transform: none; }
+}
+.financing-cmd__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  padding: 10px 12px 8px;
+}
+.financing-cmd__title { font-family: var(--serif); font-size: 13px; color: var(--ink); letter-spacing: .02em; }
+.financing-cmd__hint { font-size: 10px; color: var(--ink-mute); letter-spacing: .04em; }
+.financing-cmd__list {
+  max-height: 220px;
+  overflow-y: auto;
+  padding: 2px 8px 8px;
+  display: grid;
+  gap: 2px;
+}
+.financing-cmd__item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s ease, transform .18s ease;
+}
+.financing-cmd__item:hover { background: rgba(255, 133, 3, .08); }
+/* 键盘导航高亮（↑↓）与 hover 同构，外加左侧指示条 */
+.financing-cmd__item.is-keyboard-active {
+  background: rgba(255, 133, 3, .08);
+  box-shadow: inset 2px 0 0 var(--brand);
+}
+/* 已选事件：浅橙底 + 橙名，与右侧 ✓ 呼应 */
+.financing-cmd__item.is-selected { background: rgba(255, 133, 3, .12); }
+.financing-cmd__item.is-selected .financing-cmd__name { color: var(--brand); }
+.financing-cmd__item.is-selected .financing-cmd__no { opacity: 1; }
+.financing-cmd__item:active { transform: scale(.98); }
+.financing-cmd__no {
+  flex: 0 0 auto;
+  font-family: var(--mono);
+  font-size: 9px;
+  color: var(--gold);
+  opacity: .85;
+}
+.financing-cmd__meta { display: grid; gap: 1px; min-width: 0; }
+.financing-cmd__name { font-size: 12.5px; color: var(--ink); font-weight: 600; }
+.financing-cmd__desc {
+  font-size: 10.5px;
+  color: var(--ink-mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.financing-cmd__empty { padding: 14px 10px; text-align: center; font-size: 11px; color: var(--ink-mute); }
+.financing-cmd__arrow {
+  flex: 0 0 auto;
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--ink-soft);
+  opacity: 0;
+  transform: translateX(-3px);
+  transition: opacity .18s ease, transform .18s ease, color .18s ease;
+}
+.financing-cmd__item:hover .financing-cmd__arrow { opacity: 1; transform: none; color: var(--gold); }
+
+/* ================= 固化事件标签（chip，插在机器人输入框前，不可部分编辑） ================= */
+.financing-cmd-chip-wrap {
+  flex: 0 1 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%; /* composer 已支持换行：chip 区不再限制 55% 横向滚动 */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.financing-cmd-chip-wrap::-webkit-scrollbar { display: none; }
+.financing-cmd-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 6px 0 10px;
+  border: 1px solid rgba(255, 133, 3, .45);
+  border-radius: 999px;
+  background: rgba(255, 133, 3, .1);
+  font-size: 11.5px;
+  color: var(--gold-deep);
+  white-space: nowrap;
+  animation: financingCmdIn .18s var(--expo);
+}
+.financing-cmd-chip .fcc-label { font-weight: 600; }
+.financing-cmd-chip .fcc-remove {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font-size: 13px;
+  line-height: 1;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  transition: background .15s ease;
+}
+.financing-cmd-chip .fcc-remove:hover { background: rgba(255, 133, 3, .22); }

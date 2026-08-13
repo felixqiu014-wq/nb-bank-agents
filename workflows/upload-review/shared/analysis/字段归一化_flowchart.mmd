@@ -1,0 +1,6 @@
+flowchart TD
+    INPUT["工具输入: type + 文档或表格数据"] --> ROUTE["代码运行: 按协议分支"]
+    ROUTE -->|document_metadata| DOC["代码运行: 合并 Section annotations"]
+    ROUTE -->|field_annotation| FIELD["代码运行: 拼接列 mapping schema"]
+    DOC --> OUTPUT["工具输出: schema"]
+    FIELD --> OUTPUT

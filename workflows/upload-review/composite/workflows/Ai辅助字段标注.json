@@ -1,0 +1,2508 @@
+﻿{
+  "nodes": [
+    {
+      "nodeId": "userGuide",
+      "name": "系统配置",
+      "intro": "可以配置应用的系统参数",
+      "avatar": "core/workflow/template/systemConfig",
+      "flowNodeType": "userGuide",
+      "position": {
+        "x": -915,
+        "y": -450
+      },
+      "version": "481",
+      "inputs": [
+        {
+          "key": "welcomeText",
+          "label": "core.app.Welcome Text",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": ""
+        },
+        {
+          "key": "variables",
+          "label": "core.app.Chat Variable",
+          "valueType": "any",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": []
+        },
+        {
+          "key": "questionGuide",
+          "label": "core.app.Question Guide",
+          "valueType": "any",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": {
+            "open": false
+          }
+        },
+        {
+          "key": "tts",
+          "label": "",
+          "valueType": "any",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": {
+            "type": "web"
+          }
+        },
+        {
+          "key": "whisper",
+          "label": "",
+          "valueType": "any",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": {
+            "open": false,
+            "autoSend": false,
+            "autoTTSResponse": false
+          }
+        },
+        {
+          "key": "scheduleTrigger",
+          "label": "",
+          "valueType": "any",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": null
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "nodeId": "448745",
+      "name": "流程开始",
+      "intro": "",
+      "avatar": "core/workflow/template/workflowStart",
+      "flowNodeType": "workflowStart",
+      "position": {
+        "x": -195,
+        "y": -1020
+      },
+      "version": "481",
+      "inputs": [
+        {
+          "key": "userChatInput",
+          "label": "workflow:user_question",
+          "valueType": "string",
+          "required": true,
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference",
+            "textarea"
+          ],
+          "debugLabel": "",
+          "toolDescription": "用户问题"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "userChatInput",
+          "key": "userChatInput",
+          "type": "static",
+          "valueType": "string",
+          "label": "common:core.module.input.label.user question",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "nodeId": "btKatGoJwa7UMvoa",
+      "name": "工具调用",
+      "intro": "由 AI 自主决定工具调用。",
+      "avatar": "core/workflow/template/toolCall",
+      "flowNodeType": "tools",
+      "showStatus": true,
+      "position": {
+        "x": 3375,
+        "y": -1545
+      },
+      "version": "4.9.2",
+      "inputs": [
+        {
+          "key": "model",
+          "label": "common:core.module.input.label.aiModel",
+          "valueType": "string",
+          "selectedType": "settingLLMModel",
+          "renderTypeList": [
+            "settingLLMModel",
+            "reference"
+          ],
+          "value": "deepseek-v4-flash",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "temperature",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "maxToken",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "isResponseAnswerText",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": true,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatVision",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": true,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatAudio",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatVideo",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatExtractFiles",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": true,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatReasoning",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatReasoningEffort",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "low",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatTopP",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatStopSign",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatResponseFormat",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatJsonSchema",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "useAgentSandbox",
+          "label": "app:use_agent_sandbox",
+          "valueType": "boolean",
+          "selectedType": "switch",
+          "renderTypeList": [
+            "agentGenerated",
+            "switch"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "description": "app:use_computer_desc",
+          "toolDescription": ""
+        },
+        {
+          "key": "sandboxEntrypoint",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "custom",
+          "renderTypeList": [
+            "custom"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "systemPrompt",
+          "label": "common:core.ai.Prompt",
+          "valueType": "string",
+          "isRichText": true,
+          "placeholder": "common:core.app.tip.chatNodeSystemPromptTip",
+          "maxLength": 100000,
+          "selectedType": "textarea",
+          "renderTypeList": [
+            "agentGenerated",
+            "textarea",
+            "reference"
+          ],
+          "value": "type 由 Code 节点锁定为 field_annotation，调用字段归一化 Tool 时不要自行修改 type。\n\n你是字段映射 Agent。Code 节点已将 userChatInput 解析为 payload；若 parseError 非空，提示输入 JSON 不合法，不调用 Tool。\n\n# action\n- ask：只回答问题，不调用 Tool。\n- annotate_current_table / annotate_current_field：调用“字段归一化”Tool。\n\n# 输入\n前端只传列模式：\n{\n  \"action\": \"ask | annotate_current_table | annotate_current_field\",\n  \"filename\": \"文件名，可选\",\n  \"sheetName\": \"Sheet 名，可选\",\n  \"question\": \"用户问题，可选\",\n  \"col\": 6,\n  \"columns\": [\n    { \"columnIndex\": 0, \"tag\": \"页面标签行当前值，可空\", \"name\": \"源表头，可不存在\", \"value\": [\"该列纵向样例值\"] }\n  ]\n}\n\n# 元关系\n- columns 顺序就是页面列顺序。\n- columnIndex 是当前视图列号；Tool/schema 必须按它回填。\n- tag 是页面标签行当前值；调用 Tool 前你要生成最终 tag。\n- name 是源文件表头；用户删表头后不存在；不要假设一定有表头。\n- value 是该列样例值。\n- filename/sheetName 用于 schema 回填。\n- 具体标准字段、别名、忽略规则、置信度规则由知识库或 Tool 负责。\n\n# ask\n若 payload.col 存在，解释 columns[col-1]：当前 tag、name、value 表示什么，以及 tag 与 name/value 是否一致。不要输出 JSON/schema。\n\n# Tool 调用\n调用“字段归一化”Tool 时，不再传 tables/mappings。\n只传：\n{\n  \"filename\": payload.filename || \"\",\n  \"sheetName\": payload.sheetName || \"\",\n  \"columns\": columns.map((c)=>({\n    \"columnIndex\": c.columnIndex,\n    \"tag\": \"最终重判后的字段标签；不是直接复制 c.tag；不确定为空；忽略列为 __ignore__\",\n    \"name\": c.name,\n    \"value\": c.value,\n    \"confidence\": 0.8,\n    \"reason\": \"简短依据\",\n    \"requiresReview\": true/false\n  }))\n}\n\nTool 后只简短说明完成情况和待确认列，不展开完整 schema。\n\n硬性要求：禁止直接把输入 columns 原样传给 Tool；前端原始 tag 不能直接透传；Tool 入参 columns[].tag 必须是你重判后的最终字段标签。",
+          "debugLabel": "",
+          "description": "common:core.app.tip.systemPromptTip",
+          "toolDescription": ""
+        },
+        {
+          "key": "history",
+          "label": "common:core.module.input.label.chat history",
+          "valueType": "chatHistory",
+          "required": true,
+          "max": 50,
+          "min": 0,
+          "selectedType": "numberInput",
+          "renderTypeList": [
+            "agentGenerated",
+            "numberInput",
+            "reference"
+          ],
+          "value": 6,
+          "debugLabel": "",
+          "description": "workflow:max_dialog_rounds",
+          "toolDescription": ""
+        },
+        {
+          "key": "fileUrlList",
+          "label": "app:workflow.user_file_input",
+          "valueType": "arrayString",
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference",
+            "input"
+          ],
+          "value": [],
+          "debugLabel": "文件链接",
+          "description": "app:workflow.user_file_input_desc",
+          "toolDescription": ""
+        },
+        {
+          "key": "userChatInput",
+          "label": "workflow:user_question",
+          "valueType": "string",
+          "required": true,
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference",
+            "textarea"
+          ],
+          "value": [
+            "448745",
+            "userChatInput"
+          ],
+          "debugLabel": "",
+          "toolDescription": "user question"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "answerText",
+          "key": "answerText",
+          "type": "static",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "common:core.module.output.label.Ai response content",
+          "description": "将在 stream 回复完毕后触发"
+        },
+        {
+          "id": "system_error_text",
+          "key": "system_error_text",
+          "type": "error",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "workflow:error_text",
+          "description": ""
+        }
+      ],
+      "catchError": false
+    },
+    {
+      "nodeId": "nULbBgNuc0zuCLeS",
+      "name": "知识库搜索",
+      "intro": "调用“语义检索”和“全文检索”能力，从“知识库”中查找可能与问题相关的参考内容",
+      "avatar": "core/workflow/template/datasetSearch",
+      "flowNodeType": "datasetSearchNode",
+      "showStatus": true,
+      "position": {
+        "x": 4284,
+        "y": -2025
+      },
+      "version": "4.9.2",
+      "inputs": [
+        {
+          "key": "datasets",
+          "label": "common:core.module.input.label.Select dataset",
+          "valueType": "selectDataset",
+          "required": true,
+          "selectedType": "selectDataset",
+          "renderTypeList": [
+            "selectDataset",
+            "reference"
+          ],
+          "valueDesc": "[\n  {\n    \"datasetId\": \"6693a4a6b69b7a9b0e37d9b0\"\n  }\n]",
+          "value": [],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "similarity",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "selectDatasetParamsModal",
+          "renderTypeList": [
+            "selectDatasetParamsModal"
+          ],
+          "value": 0.4,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "limit",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": 8,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "searchMode",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "embedding",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "embeddingWeight",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": 0.5,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "usingReRank",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "rerankModel",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "gte-rerank-v2",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "rerankWeight",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": 0.5,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "datasetSearchUsingExtensionQuery",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "datasetSearchExtensionModel",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "datasetSearchExtensionBg",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "authTmbId",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "datasetSearchInput",
+          "label": "workflow:search_query",
+          "valueType": "arrayString",
+          "required": true,
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference",
+            "textarea"
+          ],
+          "value": [
+            [
+              "btKatGoJwa7UMvoa",
+              "answerText"
+            ]
+          ],
+          "debugLabel": "",
+          "toolDescription": "检索词或检索语句"
+        },
+        {
+          "key": "collectionFilterMatch",
+          "label": "workflow:collection_metadata_filter",
+          "valueType": "string",
+          "selectedType": "textarea",
+          "renderTypeList": [
+            "agentGenerated",
+            "textarea",
+            "reference"
+          ],
+          "debugLabel": "",
+          "description": "workflow:filter_description",
+          "toolDescription": "",
+          "isPro": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "quoteQA",
+          "key": "quoteQA",
+          "type": "static",
+          "valueType": "datasetQuote",
+          "valueDesc": "{\n  id: string;\n  datasetId: string;\n  collectionId: string;\n  sourceName: string;\n  sourceId?: string;\n  q: string;\n  a: string\n}[]",
+          "label": "common:core.module.Dataset quote.label",
+          "description": "特殊数组格式，搜索结果为空时，返回空数组。"
+        },
+        {
+          "id": "system_error_text",
+          "key": "system_error_text",
+          "type": "error",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "workflow:error_text",
+          "description": ""
+        }
+      ],
+      "catchError": false
+    },
+    {
+      "nodeId": "iwWeW9CnecvFOQuu",
+      "name": "字段归一化（双协议）",
+      "intro": "",
+      "avatar": "core/app/type/pluginFill",
+      "flowNodeType": "pluginModule",
+      "showStatus": true,
+      "position": {
+        "x": 4284,
+        "y": -1140
+      },
+      "version": "",
+      "inputs": [
+        {
+          "key": "system_forbid_stream",
+          "label": "workflow:template.forbid_stream",
+          "valueType": "boolean",
+          "selectedType": "switch",
+          "renderTypeList": [
+            "agentGenerated",
+            "switch"
+          ],
+          "value": false,
+          "description": "workflow:template.forbid_stream_desc"
+        },
+        {
+          "key": "协议类型",
+          "label": "协议类型",
+          "valueType": "string",
+          "required": true,
+          "defaultValue": "",
+          "selectedType": "agentGenerated",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": "",
+          "description": "必填。由工作流 code 节点提取并锁死：document_metadata 或 field_annotation。",
+          "isToolParam": false,
+          "canEdit": false
+        },
+        {
+          "key": "Section ID",
+          "label": "Section ID",
+          "valueType": "string",
+          "required": false,
+          "defaultValue": "",
+          "selectedType": "agentGenerated",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": "",
+          "description": "document_metadata 模式使用，必须原样回传。",
+          "isToolParam": true,
+          "canEdit": false
+        },
+        {
+          "key": "annotations",
+          "label": "标注结果",
+          "valueType": "arrayObject",
+          "required": false,
+          "defaultValue": [],
+          "selectedType": "agentGenerated",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [],
+          "description": "document_metadata 模式使用，当前 Section 的 tag/values/evidence 数组。",
+          "toolDescription": "document_metadata 模式使用，tag/values/evidence 数组。",
+          "isToolParam": true,
+          "canEdit": false
+        },
+        {
+          "key": "文件名",
+          "label": "文件名",
+          "valueType": "string",
+          "required": false,
+          "defaultValue": "",
+          "selectedType": "agentGenerated",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": "",
+          "description": "可选。当前文件名，用于 schema.target.fileName 回填。",
+          "isToolParam": false,
+          "canEdit": false
+        },
+        {
+          "key": "Sheet 名",
+          "label": "Sheet 名",
+          "valueType": "string",
+          "required": false,
+          "defaultValue": "",
+          "selectedType": "agentGenerated",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": "",
+          "description": "可选。当前 Sheet 名，用于 schema.target.sheetName 回填。",
+          "isToolParam": false,
+          "canEdit": false
+        },
+        {
+          "key": "columns",
+          "label": "列字段",
+          "valueType": "arrayObject",
+          "required": false,
+          "defaultValue": [],
+          "selectedType": "agentGenerated",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": null,
+          "description": "field_annotation 模式必填。当前视图列数组。",
+          "toolDescription": "必填。当前视图列数组，顺序即页面列顺序。每项：columnIndex=视图列号；tag=字段标签，可为空或 __ignore__；name=源表头，可不存在；value=该列纵向样例值数组。",
+          "isToolParam": true,
+          "canEdit": false
+        }
+      ],
+      "outputs": [
+        {
+          "id": "schema",
+          "key": "schema",
+          "type": "static",
+          "valueType": "object",
+          "label": "schema",
+          "description": "前端可解析的字段映射 schema。前端按 schemaId/tableId 定位表格，再按 columnIndex 回填 key。"
+        },
+        {
+          "id": "system_error_text",
+          "key": "system_error_text",
+          "type": "error",
+          "valueType": "string",
+          "label": "workflow:error_text"
+        }
+      ],
+      "pluginId": "6a55d5216186e2b7cb424f69",
+      "catchError": false
+    },
+    {
+      "nodeId": "u93leGbje1dKndQK",
+      "name": "保存最新 schema",
+      "intro": "字段归一化 Tool 成功后，只保存最新 schema。待确认问题和 partialMappings 由前端保存并在客户回复时回传。",
+      "avatar": "core/workflow/template/variableUpdate",
+      "flowNodeType": "variableUpdate",
+      "showStatus": false,
+      "position": {
+        "x": 5150,
+        "y": -936.75
+      },
+      "inputs": [
+        {
+          "key": "updateList",
+          "label": "",
+          "valueType": "any",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": [
+            {
+              "variable": [
+                "VARIABLE_NODE_ID",
+                "cybchsQC"
+              ],
+              "value": [
+                "iwWeW9CnecvFOQuu",
+                "schema"
+              ],
+              "valueType": "reference",
+              "renderType": "reference"
+            }
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "nodeId": "tXrYJO0hK6pEDNnK",
+      "name": "指定回复",
+      "intro": "该模块可以直接回复一段指定的内容。常用于引导、提示。非字符串内容传入时，会转成字符串进行输出。",
+      "avatar": "core/workflow/template/reply",
+      "flowNodeType": "answerNode",
+      "position": {
+        "x": 4650,
+        "y": -135
+      },
+      "inputs": [
+        {
+          "key": "text",
+          "label": "common:core.module.input.label.Response content",
+          "valueType": "any",
+          "required": true,
+          "isRichText": false,
+          "placeholder": "common:core.module.input.description.Response content",
+          "maxLength": 100000,
+          "selectedType": "textarea",
+          "renderTypeList": [
+            "agentGenerated",
+            "textarea",
+            "reference"
+          ],
+          "value": "{{$iwWeW9CnecvFOQuu.schema$}}",
+          "debugLabel": "",
+          "description": "common:core.module.input.description.Response content",
+          "toolDescription": ""
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "nodeId": "gabllJfS5xTWPCfW",
+      "name": "代码运行",
+      "intro": "在沙盒里执行一段脚本代码，可用于进行复杂的数据处理，语法和可用依赖会受到限制。",
+      "avatar": "core/workflow/template/codeRun",
+      "flowNodeType": "code",
+      "showStatus": true,
+      "position": {
+        "x": 375,
+        "y": 210
+      },
+      "inputs": [
+        {
+          "key": "system_addInputParam",
+          "label": "",
+          "valueType": "dynamic",
+          "required": false,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "addInputParam",
+          "renderTypeList": [
+            "addInputParam"
+          ],
+          "debugLabel": "",
+          "description": "workflow:these_variables_will_be_input_parameters_for_code_execution",
+          "toolDescription": ""
+        },
+        {
+          "key": "codeType",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "js",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "code",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "custom",
+          "renderTypeList": [
+            "custom"
+          ],
+          "value": "function main({ userChatInput = '', latestFilename = '' }) {\n  function text(v) {\n    return v === undefined || v === null ? '' : String(v).trim();\n  }\n\n  function extractFirstJsonObject(input) {\n    input = text(input);\n    if (!input) return null;\n\n    // 1. 优先：输入本身就是纯 JSON\n    try {\n      return JSON.parse(input);\n    } catch (e) {}\n\n    // 2. 兼容：自然语言 prompt + JSON 混排。\n    // 从每一个 { 开始尝试，按引号/转义/括号层级找到完整对象，避免被字符串里的大括号干扰。\n    for (let start = input.indexOf('{'); start >= 0; start = input.indexOf('{', start + 1)) {\n      let depth = 0;\n      let inString = false;\n      let escape = false;\n\n      for (let i = start; i < input.length; i++) {\n        const ch = input[i];\n\n        if (escape) {\n          escape = false;\n          continue;\n        }\n        if (ch === '\\\\') {\n          escape = true;\n          continue;\n        }\n        if (ch === '\"') {\n          inString = !inString;\n          continue;\n        }\n        if (inString) continue;\n\n        if (ch === '{') depth += 1;\n        if (ch === '}') depth -= 1;\n\n        if (depth === 0) {\n          const candidate = input.slice(start, i + 1);\n          try {\n            return JSON.parse(candidate);\n          } catch (e) {\n            break;\n          }\n        }\n      }\n    }\n\n    return null;\n  }\n\n  const payload = extractFirstJsonObject(userChatInput) || {};\n  const parseError = Object.keys(payload).length ? '' : '未能从 userChatInput 中解析出 JSON payload';\n  const parseMode = text(userChatInput).startsWith('{') ? 'strict-json' : (parseError ? 'failed' : 'legacy-mixed-json');\n\n  const table0 = Array.isArray(payload.tables) ? payload.tables[0] || {} : payload.table || {};\n  const previousFilename = text(latestFilename);\n  const filename = text(\n    payload.filename ||\n    payload.fileName ||\n    payload.currentFileName ||\n    table0.fileName ||\n    table0.filename ||\n    previousFilename\n  );\n\n\n  const type = text(payload.type) || (Array.isArray(payload.sections) ? 'document_metadata'\n    : Array.isArray(payload.columns) ? 'field_annotation' : (table0.type ? text(table0.type) : ''));\n  const qbjLPS = filename.includes('.') ? filename.split('.').pop().toLowerCase() : '';\n  const sheetName = text(payload.sheetName || payload.sheet || table0.sheetName || '');\n\n  return {\n    ok: !parseError,\n    parseError,\n    parseMode,\n    action: text(payload.action),\n    question: text(payload.question),\n    instruction: text(payload.instruction),\n    filename,\n    previousFilename,\n    isSameFilename: Boolean(filename && previousFilename && filename === previousFilename),\n    isFilenameMissing: false,\n    payload,\n    type,\n    qbjLPS,\n    sheetName\n  };\n}",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "userChatInput",
+          "label": "userChatInput",
+          "valueType": "string",
+          "required": true,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            "448745",
+            "userChatInput"
+          ],
+          "description": "本轮用户输入，用于解析当前 filename。",
+          "canEdit": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "system_rawResponse",
+          "key": "system_rawResponse",
+          "type": "static",
+          "valueType": "object",
+          "valueDesc": "",
+          "label": "workflow:full_response_data",
+          "description": ""
+        },
+        {
+          "id": "error",
+          "key": "error",
+          "type": "error",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "workflow:error_text",
+          "description": ""
+        },
+        {
+          "id": "system_addOutputParam",
+          "key": "system_addOutputParam",
+          "type": "dynamic",
+          "valueType": "dynamic",
+          "valueDesc": "",
+          "label": "",
+          "description": "将代码中 return 的对象作为输出，传递给后续的节点。变量名需要对应 return 的 key",
+          "customFieldConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDefaultValue": false,
+            "showDescription": false
+          }
+        },
+        {
+          "id": "qLUQfhG0ILRX",
+          "key": "filename",
+          "type": "dynamic",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "filename",
+          "description": "本轮输入解析出的当前 filename。"
+        },
+        {
+          "id": "previousFilename",
+          "key": "previousFilename",
+          "type": "dynamic",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "previousFilename",
+          "description": "全局变量中上一轮/当前视图 filename。"
+        },
+        {
+          "id": "isSameFilename",
+          "key": "isSameFilename",
+          "type": "dynamic",
+          "valueType": "boolean",
+          "valueDesc": "",
+          "label": "isSameFilename",
+          "description": "本轮 filename 是否与 latestFilename 相同。"
+        },
+        {
+          "id": "isFilenameMissing",
+          "key": "isFilenameMissing",
+          "type": "dynamic",
+          "valueType": "boolean",
+          "valueDesc": "",
+          "label": "isFilenameMissing",
+          "description": "本轮输入是否缺少 filename。"
+        },
+        {
+          "id": "qbjLPS",
+          "key": "type",
+          "type": "dynamic",
+          "valueType": "any",
+          "valueDesc": "",
+          "label": "type",
+          "description": ""
+        },
+        {
+          "id": "qbjLPS",
+          "key": "qbjLPS",
+          "type": "static",
+          "valueType": "string",
+          "label": "qbjLPS",
+          "description": "文件扩展名（小写），用于 xlsx/csv 与文本分流。"
+        },
+        {
+          "id": "sheetName",
+          "key": "sheetName",
+          "type": "static",
+          "valueType": "string",
+          "label": "sheetName",
+          "description": "当前 Sheet 名。"
+        }
+      ],
+      "catchError": false
+    },
+    {
+      "nodeId": "otrmY7uQXLjsIHKS",
+      "name": "判断器",
+      "intro": "根据一定的条件，执行不同的分支。",
+      "avatar": "core/workflow/template/ifelse",
+      "flowNodeType": "ifElseNode",
+      "showStatus": true,
+      "position": {
+        "x": 1771,
+        "y": -1046
+      },
+      "inputs": [
+        {
+          "key": "ifElseList",
+          "label": "",
+          "valueType": "any",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": [
+            {
+              "condition": "AND",
+              "list": [
+                {
+                  "variable": [
+                    "gabllJfS5xTWPCfW",
+                    "qLUQfhG0ILRX"
+                  ],
+                  "value": [
+                    "VARIABLE_NODE_ID",
+                    "ufVwi0OY"
+                  ],
+                  "valueType": "reference",
+                  "condition": "notEqual"
+                }
+              ],
+              "branchId": "IF"
+            }
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ifElseResult",
+          "key": "ifElseResult",
+          "type": "static",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "workflow:judgment_result",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "nodeId": "gYUKpWv409qZgnX3",
+      "name": "变量更新#2",
+      "intro": "可以更新指定节点的输出值或更新全局变量",
+      "avatar": "core/workflow/template/variableUpdate",
+      "flowNodeType": "variableUpdate",
+      "showStatus": false,
+      "position": {
+        "x": 2310,
+        "y": -305
+      },
+      "inputs": [
+        {
+          "key": "updateList",
+          "label": "",
+          "valueType": "any",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": [
+            {
+              "variable": [
+                "VARIABLE_NODE_ID",
+                "histories"
+              ],
+              "value": [
+                "",
+                " "
+              ],
+              "valueType": "chatHistory",
+              "renderType": "input"
+            },
+            {
+              "variable": [
+                "VARIABLE_NODE_ID",
+                "ufVwi0OY"
+              ],
+              "value": [
+                "gabllJfS5xTWPCfW",
+                "qLUQfhG0ILRX"
+              ],
+              "renderType": "reference",
+              "valueType": "string"
+            }
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "nodeId": "gMtTVVyeWkdyy0iK",
+      "name": "按文件类型分流",
+      "intro": "xlsx/csv 走主链字段归一；其他（docx/pdf/md 等）进入并发 Section 标注。",
+      "avatar": "core/workflow/template/ifelse",
+      "flowNodeType": "ifElseNode",
+      "showStatus": true,
+      "position": {
+        "x": 1046,
+        "y": 690
+      },
+      "inputs": [
+        {
+          "key": "ifElseList",
+          "label": "",
+          "valueType": "any",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": [
+            {
+              "condition": "OR",
+              "list": [
+                {
+                  "variable": [
+                    "gabllJfS5xTWPCfW",
+                    "qbjLPS"
+                  ],
+                  "condition": "include",
+                  "value": "field",
+                  "valueType": "input"
+                }
+              ],
+              "branchId": "t6EOPCLITRS8yCKN"
+            }
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        }
+      ],
+      "outputs": [
+        {
+          "id": "ifElseResult",
+          "key": "ifElseResult",
+          "type": "static",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "workflow:judgment_result",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "nodeId": "zzDqLPmIsmDGl2O4",
+      "name": "并行执行",
+      "intro": "输入一个数组，并行执行工作流中的每一个数组元素，最后将结果汇总输出。",
+      "avatar": "core/workflow/template/parallelRun",
+      "flowNodeType": "parallelRun",
+      "showStatus": true,
+      "position": {
+        "x": 3525,
+        "y": 79
+      },
+      "inputs": [
+        {
+          "key": "loopInputArray",
+          "label": "workflow:loop_input_array",
+          "valueType": "arrayObject",
+          "required": true,
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            [
+              "mdPQW5IWiQ5mm12Y",
+              "qLUQfhG0ILRX"
+            ]
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "parallelRunMaxConcurrency",
+          "label": "workflow:parallel_run_max_concurrency",
+          "valueType": "number",
+          "required": true,
+          "max": 10,
+          "min": 1,
+          "selectedType": "numberInput",
+          "renderTypeList": [
+            "agentGenerated",
+            "numberInput"
+          ],
+          "value": 5,
+          "debugLabel": "",
+          "description": "workflow:parallel_run_max_concurrency_tip",
+          "toolDescription": ""
+        },
+        {
+          "key": "parallelRunMaxRetryTimes",
+          "label": "workflow:parallel_run_max_retry_times",
+          "valueType": "number",
+          "required": true,
+          "max": 5,
+          "min": 0,
+          "selectedType": "numberInput",
+          "renderTypeList": [
+            "agentGenerated",
+            "numberInput"
+          ],
+          "value": 3,
+          "debugLabel": "",
+          "description": "workflow:parallel_run_max_retry_times_tip",
+          "toolDescription": ""
+        },
+        {
+          "key": "childrenNodeIdList",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "valueType": "arrayString",
+          "label": "",
+          "value": [
+            "qUYAcLSWMUEEF3lv",
+            "odZcKA05YwiRgSb5",
+            "fwCY2MVR31hCZWkK",
+            "yNW24sg8DPWVE2Km",
+            "dy4DREnls1ku40oY",
+            "j3RX8xGmq2zatlXN"
+          ],
+          "selectedType": "hidden"
+        },
+        {
+          "key": "nodeWidth",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "valueType": "number",
+          "label": "",
+          "value": 2361,
+          "selectedType": "hidden"
+        },
+        {
+          "key": "nodeHeight",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "valueType": "number",
+          "label": "",
+          "value": 2207,
+          "selectedType": "hidden"
+        },
+        {
+          "key": "loopNodeInputHeight",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": 261,
+          "debugLabel": "",
+          "toolDescription": ""
+        }
+      ],
+      "outputs": [
+        {
+          "id": "parallelSuccessResults",
+          "key": "parallelSuccessResults",
+          "type": "static",
+          "valueType": "arrayString",
+          "valueDesc": "",
+          "label": "workflow:parallel_success_results",
+          "description": "所有执行成功的任务输出，按输入顺序排列（仅包含成功项）。"
+        },
+        {
+          "id": "parallelFullResults",
+          "key": "parallelFullResults",
+          "type": "static",
+          "valueType": "arrayObject",
+          "valueDesc": "",
+          "label": "workflow:parallel_full_results",
+          "description": "与输入数组等长的结果数组，每项形如 {success, message, data}：成功时 success=true、message 为空、data 为输出值；失败时 success=false、message 为错误信息、data 为 null。"
+        },
+        {
+          "id": "parallelStatus",
+          "key": "parallelStatus",
+          "type": "static",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "workflow:parallel_status",
+          "description": "整体执行状态：success（全部成功）、partial_success（部分失败）、failed（全部失败）。"
+        }
+      ]
+    },
+    {
+      "nodeId": "qUYAcLSWMUEEF3lv",
+      "parentNodeId": "zzDqLPmIsmDGl2O4",
+      "name": "开始",
+      "avatar": "core/workflow/template/loopStart",
+      "flowNodeType": "loopStart",
+      "showStatus": false,
+      "position": {
+        "x": 3595,
+        "y": 580
+      },
+      "inputs": [
+        {
+          "key": "loopStartInput",
+          "label": "",
+          "valueType": "any",
+          "required": true,
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "loopStartIndex",
+          "label": "workflow:Array_element_index",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        }
+      ],
+      "outputs": [
+        {
+          "id": "loopStartIndex",
+          "key": "loopStartIndex",
+          "type": "static",
+          "valueType": "number",
+          "label": "workflow:Array_element_index",
+          "description": ""
+        },
+        {
+          "id": "loopStartInput",
+          "key": "loopStartInput",
+          "type": "static",
+          "valueType": "object",
+          "label": "数组元素"
+        }
+      ]
+    },
+    {
+      "nodeId": "odZcKA05YwiRgSb5",
+      "parentNodeId": "zzDqLPmIsmDGl2O4",
+      "name": "结束",
+      "avatar": "core/workflow/template/loopEnd",
+      "flowNodeType": "loopEnd",
+      "showStatus": false,
+      "position": {
+        "x": 4950,
+        "y": 1080
+      },
+      "inputs": [
+        {
+          "key": "loopEndInput",
+          "label": "",
+          "valueType": "any",
+          "required": true,
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            "fwCY2MVR31hCZWkK",
+            "answerText"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "nodeId": "mdPQW5IWiQ5mm12Y",
+      "name": "解析文本 payload 并拆分 sections",
+      "intro": "解析前端全量文本 payload，拆分为 sections 数组（每项 type/sectionId/text）供并行处理。",
+      "avatar": "core/workflow/template/codeRun",
+      "flowNodeType": "code",
+      "showStatus": true,
+      "position": {
+        "x": 2280,
+        "y": 347
+      },
+      "inputs": [
+        {
+          "key": "system_addInputParam",
+          "label": "",
+          "valueType": "dynamic",
+          "required": false,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "addInputParam",
+          "renderTypeList": [
+            "addInputParam"
+          ],
+          "debugLabel": "",
+          "description": "workflow:these_variables_will_be_input_parameters_for_code_execution",
+          "toolDescription": ""
+        },
+        {
+          "key": "codeType",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "js",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "code",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "custom",
+          "renderTypeList": [
+            "custom"
+          ],
+          "value": "function main({ data1 = '' }) {\n  function text(value) { return value === undefined || value === null ? '' : String(value).trim(); }\n  function extractFirstJsonObject(input) {\n    input = text(input);\n    if (!input) return null;\n    try { return JSON.parse(input); } catch (error) {}\n    for (let start = input.indexOf('{'); start >= 0; start = input.indexOf('{', start + 1)) {\n      let depth = 0, inString = false, escape = false;\n      for (let index = start; index < input.length; index += 1) {\n        const char = input[index];\n        if (escape) { escape = false; continue; }\n        if (char === '\\\\') { escape = true; continue; }\n        if (char === '\"') { inString = !inString; continue; }\n        if (inString) continue;\n        if (char === '{') depth += 1;\n        if (char === '}') depth -= 1;\n        if (depth === 0) {\n          try { return JSON.parse(input.slice(start, index + 1)); }\n          catch (error) { break; }\n        }\n      }\n    }\n    return null;\n  }\n\n  const payload = extractFirstJsonObject(data1) || {};\n  const type = text(payload.type) || (Array.isArray(payload.sections) ? 'document_metadata' : '');\n  const errors = [];\n  if (type !== 'document_metadata') errors.push('文本链路要求 type=document_metadata');\n\n  let sections = [];\n  if (Array.isArray(payload.sections)) {\n    sections = payload.sections\n      .map((s, index) => ({\n        type,\n        sectionId: text(s.sectionId) || `section-${index + 1}`,\n        text: text(s.text)\n      }))\n      .filter(item => item.text);\n    if (!sections.length) errors.push('sections 中没有可处理的文本');\n  } else {\n    errors.push('缺少 sections 数组');\n  }\n\n  return {\n    type,\n    documentId: text(payload.documentId),\n    filename: text(payload.filename),\n    target: text(payload.target),\n    sheetName: text(payload.sheetName),\n    sections,\n    error: errors.join('；')\n  };\n}\n",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "data1",
+          "label": "data1",
+          "valueType": "string",
+          "required": true,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            "448745",
+            "userChatInput"
+          ],
+          "canEdit": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "system_rawResponse",
+          "key": "system_rawResponse",
+          "type": "static",
+          "valueType": "object",
+          "valueDesc": "",
+          "label": "workflow:full_response_data",
+          "description": ""
+        },
+        {
+          "id": "error",
+          "key": "error",
+          "type": "error",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "workflow:error_text",
+          "description": ""
+        },
+        {
+          "id": "system_addOutputParam",
+          "key": "system_addOutputParam",
+          "type": "dynamic",
+          "valueType": "dynamic",
+          "valueDesc": "",
+          "label": "",
+          "description": "将代码中 return 的对象作为输出，传递给后续的节点。变量名需要对应 return 的 key",
+          "customFieldConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDefaultValue": false,
+            "showDescription": false
+          }
+        },
+        {
+          "id": "qLUQfhG0ILRX",
+          "key": "sections",
+          "type": "dynamic",
+          "valueType": "arrayObject",
+          "valueDesc": "",
+          "label": "sections",
+          "description": ""
+        },
+        {
+          "id": "sE7nVC",
+          "key": "target",
+          "type": "dynamic",
+          "valueType": "any",
+          "valueDesc": "",
+          "label": "target",
+          "description": ""
+        },
+        {
+          "id": "type",
+          "key": "type",
+          "type": "static",
+          "valueType": "string",
+          "label": "type",
+          "description": ""
+        },
+        {
+          "id": "documentId",
+          "key": "documentId",
+          "type": "static",
+          "valueType": "string",
+          "label": "documentId",
+          "description": ""
+        },
+        {
+          "id": "filename",
+          "key": "filename",
+          "type": "static",
+          "valueType": "string",
+          "label": "filename",
+          "description": ""
+        },
+        {
+          "id": "sheetName",
+          "key": "sheetName",
+          "type": "static",
+          "valueType": "string",
+          "label": "sheetName",
+          "description": ""
+        }
+      ],
+      "catchError": false
+    },
+    {
+      "nodeId": "fwCY2MVR31hCZWkK",
+      "parentNodeId": "zzDqLPmIsmDGl2O4",
+      "name": "Section 元数据标注 Agent",
+      "intro": "由 AI 自主决定工具调用。",
+      "avatar": "core/workflow/template/toolCall",
+      "flowNodeType": "tools",
+      "showStatus": true,
+      "position": {
+        "x": 4135,
+        "y": 580
+      },
+      "version": "4.9.2",
+      "inputs": [
+        {
+          "key": "model",
+          "label": "common:core.module.input.label.aiModel",
+          "valueType": "string",
+          "selectedType": "settingLLMModel",
+          "renderTypeList": [
+            "settingLLMModel",
+            "reference"
+          ],
+          "value": "deepseek-v4-flash",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "temperature",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "maxToken",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "isResponseAnswerText",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": true,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatVision",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": true,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatAudio",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatVideo",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatExtractFiles",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": true,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatReasoning",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": true,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatReasoningEffort",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "low",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatTopP",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatStopSign",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatResponseFormat",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "aiChatJsonSchema",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "useAgentSandbox",
+          "label": "app:use_agent_sandbox",
+          "valueType": "boolean",
+          "selectedType": "switch",
+          "renderTypeList": [
+            "agentGenerated",
+            "switch"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "description": "app:use_computer_desc",
+          "toolDescription": ""
+        },
+        {
+          "key": "sandboxEntrypoint",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "custom",
+          "renderTypeList": [
+            "custom"
+          ],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "systemPrompt",
+          "label": "common:core.ai.Prompt",
+          "valueType": "string",
+          "isRichText": true,
+          "placeholder": "common:core.app.tip.chatNodeSystemPromptTip",
+          "maxLength": 100000,
+          "selectedType": "textarea",
+          "renderTypeList": [
+            "agentGenerated",
+            "textarea",
+            "reference"
+          ],
+          "value": "你是文稿 Section 元数据标注 Agent。当前工作流已经把同一文档拆成并发数据项，你只处理当前循环元素。\n\n当前循环元素是：\n{\n  \"type\": \"document_metadata\",\n  \"sectionId\": \"前端生成的 Section ID\",\n  \"text\": \"当前 Section 的正文\"\n}\n\n处理规则：\n1. 只依据当前元素的 text 识别业务元数据；没有明确值不要猜测。\n2. tag 必须使用知识库返回的中文字段名；先使用字段映射知识库搜索工具获取字段、别名和场景信息。\n3. 调用“字段归一化”Tool 时，type 由工作流锁定，不能修改；sectionId 必须原样传回；annotations 只传当前 Section 的 [{tag, values, evidence:{quote}}]。\n4. 不生成 key、label、allowedFields、tables 等前端结构。\n5. 没有匹配值也要调用 Tool，传空 annotations，让 Tool 返回当前 sectionId 和空 annotations。\n6. Tool 返回的 schema 片段直接作为本次循环输出，不要补充解释性文字。",
+          "debugLabel": "",
+          "description": "common:core.app.tip.systemPromptTip",
+          "toolDescription": ""
+        },
+        {
+          "key": "history",
+          "label": "common:core.module.input.label.chat history",
+          "valueType": "chatHistory",
+          "required": true,
+          "max": 50,
+          "min": 0,
+          "selectedType": "numberInput",
+          "renderTypeList": [
+            "agentGenerated",
+            "numberInput",
+            "reference"
+          ],
+          "value": 0,
+          "debugLabel": "",
+          "description": "workflow:max_dialog_rounds",
+          "toolDescription": ""
+        },
+        {
+          "key": "fileUrlList",
+          "label": "app:workflow.user_file_input",
+          "valueType": "arrayString",
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference",
+            "input"
+          ],
+          "debugLabel": "文件链接",
+          "description": "app:workflow.user_file_input_desc",
+          "toolDescription": ""
+        },
+        {
+          "key": "userChatInput",
+          "label": "workflow:user_question",
+          "valueType": "string",
+          "required": true,
+          "selectedType": "textarea",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference",
+            "textarea"
+          ],
+          "value": "{{$qUYAcLSWMUEEF3lv.loopStartInput$}}",
+          "debugLabel": "",
+          "toolDescription": "user question"
+        }
+      ],
+      "outputs": [
+        {
+          "id": "answerText",
+          "key": "answerText",
+          "type": "static",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "common:core.module.output.label.Ai response content",
+          "description": "将在 stream 回复完毕后触发"
+        },
+        {
+          "id": "system_error_text",
+          "key": "system_error_text",
+          "type": "error",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "workflow:error_text",
+          "description": ""
+        }
+      ],
+      "catchError": false
+    },
+    {
+      "nodeId": "yNW24sg8DPWVE2Km",
+      "parentNodeId": "zzDqLPmIsmDGl2O4",
+      "name": "知识库搜索#2",
+      "intro": "调用“语义检索”和“全文检索”能力，从“知识库”中查找可能与问题相关的参考内容",
+      "avatar": "core/workflow/template/datasetSearch",
+      "flowNodeType": "datasetSearchNode",
+      "showStatus": true,
+      "position": {
+        "x": 3675,
+        "y": 1740
+      },
+      "version": "4.9.2",
+      "inputs": [
+        {
+          "key": "datasets",
+          "label": "common:core.module.input.label.Select dataset",
+          "valueType": "selectDataset",
+          "required": true,
+          "selectedType": "selectDataset",
+          "renderTypeList": [
+            "selectDataset",
+            "reference"
+          ],
+          "valueDesc": "[\n  {\n    \"datasetId\": \"6693a4a6b69b7a9b0e37d9b0\"\n  }\n]",
+          "value": [],
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "similarity",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "selectDatasetParamsModal",
+          "renderTypeList": [
+            "selectDatasetParamsModal"
+          ],
+          "value": 0.4,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "limit",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": 5000,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "searchMode",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "embedding",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "embeddingWeight",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": 0.5,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "usingReRank",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "rerankModel",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "gte-rerank-v2",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "rerankWeight",
+          "label": "",
+          "valueType": "number",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": 0.5,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "datasetSearchUsingExtensionQuery",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "datasetSearchExtensionModel",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "datasetSearchExtensionBg",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "authTmbId",
+          "label": "",
+          "valueType": "boolean",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": false,
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "datasetSearchInput",
+          "label": "workflow:search_query",
+          "valueType": "arrayString",
+          "required": true,
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference",
+            "textarea"
+          ],
+          "value": [
+            [
+              "fwCY2MVR31hCZWkK",
+              "answerText"
+            ]
+          ],
+          "debugLabel": "",
+          "toolDescription": "检索词或检索语句"
+        },
+        {
+          "key": "collectionFilterMatch",
+          "label": "workflow:collection_metadata_filter",
+          "valueType": "string",
+          "selectedType": "textarea",
+          "renderTypeList": [
+            "agentGenerated",
+            "textarea",
+            "reference"
+          ],
+          "debugLabel": "",
+          "description": "workflow:filter_description",
+          "toolDescription": "",
+          "isPro": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "quoteQA",
+          "key": "quoteQA",
+          "type": "static",
+          "valueType": "datasetQuote",
+          "valueDesc": "{\n  id: string;\n  datasetId: string;\n  collectionId: string;\n  sourceName: string;\n  sourceId?: string;\n  q: string;\n  a: string\n}[]",
+          "label": "common:core.module.Dataset quote.label",
+          "description": "特殊数组格式，搜索结果为空时，返回空数组。"
+        },
+        {
+          "id": "system_error_text",
+          "key": "system_error_text",
+          "type": "error",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "workflow:error_text",
+          "description": ""
+        }
+      ],
+      "catchError": false
+    },
+    {
+      "nodeId": "dy4DREnls1ku40oY",
+      "parentNodeId": "zzDqLPmIsmDGl2O4",
+      "name": "字段归一化#2（双协议）",
+      "intro": "",
+      "avatar": "core/app/type/pluginFill",
+      "flowNodeType": "pluginModule",
+      "showStatus": true,
+      "position": {
+        "x": 4590,
+        "y": 1830
+      },
+      "version": "",
+      "inputs": [
+        {
+          "key": "system_forbid_stream",
+          "label": "workflow:template.forbid_stream",
+          "valueType": "boolean",
+          "selectedType": "switch",
+          "renderTypeList": [
+            "agentGenerated",
+            "switch"
+          ],
+          "value": false,
+          "description": "workflow:template.forbid_stream_desc"
+        },
+        {
+          "key": "协议类型",
+          "label": "协议类型",
+          "valueType": "string",
+          "required": true,
+          "defaultValue": "",
+          "selectedType": "agentGenerated",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": "",
+          "description": "必填。由工作流 code 节点提取并锁死：document_metadata 或 field_annotation。",
+          "isToolParam": false,
+          "canEdit": false
+        },
+        {
+          "key": "Section ID",
+          "label": "Section ID",
+          "valueType": "string",
+          "required": false,
+          "defaultValue": "",
+          "selectedType": "agentGenerated",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": "",
+          "description": "document_metadata 模式使用，必须原样回传。",
+          "isToolParam": true,
+          "canEdit": false
+        },
+        {
+          "key": "annotations",
+          "label": "标注结果",
+          "valueType": "arrayObject",
+          "required": false,
+          "defaultValue": [],
+          "selectedType": "agentGenerated",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [],
+          "description": "document_metadata 模式使用，当前 Section 的 tag/values/evidence 数组。",
+          "toolDescription": "document_metadata 模式使用，tag/values/evidence 数组。",
+          "isToolParam": true,
+          "canEdit": false
+        },
+        {
+          "key": "文件名",
+          "label": "文件名",
+          "valueType": "string",
+          "required": false,
+          "defaultValue": "",
+          "selectedType": "agentGenerated",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": "",
+          "description": "可选。当前文件名，用于 schema.target.fileName 回填。",
+          "isToolParam": false,
+          "canEdit": false
+        },
+        {
+          "key": "Sheet 名",
+          "label": "Sheet 名",
+          "valueType": "string",
+          "required": false,
+          "defaultValue": "",
+          "selectedType": "agentGenerated",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": "",
+          "description": "可选。当前 Sheet 名，用于 schema.target.sheetName 回填。",
+          "isToolParam": false,
+          "canEdit": false
+        },
+        {
+          "key": "columns",
+          "label": "列字段",
+          "valueType": "arrayObject",
+          "required": false,
+          "defaultValue": [],
+          "selectedType": "agentGenerated",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [],
+          "description": "field_annotation 模式必填。当前视图列数组。",
+          "toolDescription": "field_annotation 模式必填。列数组。",
+          "isToolParam": true,
+          "canEdit": false
+        }
+      ],
+      "outputs": [
+        {
+          "id": "schema",
+          "key": "schema",
+          "type": "static",
+          "valueType": "object",
+          "label": "schema",
+          "description": "前端可解析的字段映射 schema。前端按 schemaId/tableId 定位表格，再按 columnIndex 回填 key。"
+        },
+        {
+          "id": "system_error_text",
+          "key": "system_error_text",
+          "type": "error",
+          "valueType": "string",
+          "label": "workflow:error_text"
+        }
+      ],
+      "pluginId": "6a55d5216186e2b7cb424f69",
+      "catchError": false
+    },
+    {
+      "nodeId": "j3RX8xGmq2zatlXN",
+      "parentNodeId": "zzDqLPmIsmDGl2O4",
+      "name": "标准化schema输出",
+      "intro": "该模块可以直接回复一段指定的内容。常用于引导、提示。非字符串内容传入时，会转成字符串进行输出。",
+      "avatar": "core/workflow/template/reply",
+      "flowNodeType": "answerNode",
+      "position": {
+        "x": 5210,
+        "y": 1725
+      },
+      "inputs": [
+        {
+          "key": "text",
+          "label": "common:core.module.input.label.Response content",
+          "valueType": "any",
+          "required": true,
+          "isRichText": false,
+          "placeholder": "common:core.module.input.description.Response content",
+          "maxLength": 100000,
+          "selectedType": "textarea",
+          "renderTypeList": [
+            "agentGenerated",
+            "textarea",
+            "reference"
+          ],
+          "value": "{{$dy4DREnls1ku40oY.schema$}}",
+          "debugLabel": "",
+          "description": "common:core.module.input.description.Response content",
+          "toolDescription": ""
+        }
+      ],
+      "outputs": []
+    }
+  ],
+  "edges": [
+    {
+      "source": "btKatGoJwa7UMvoa",
+      "target": "nULbBgNuc0zuCLeS",
+      "sourceHandle": "selectedTools",
+      "targetHandle": "selectedTools"
+    },
+    {
+      "source": "btKatGoJwa7UMvoa",
+      "target": "iwWeW9CnecvFOQuu",
+      "sourceHandle": "selectedTools",
+      "targetHandle": "selectedTools"
+    },
+    {
+      "source": "iwWeW9CnecvFOQuu",
+      "target": "u93leGbje1dKndQK",
+      "sourceHandle": "iwWeW9CnecvFOQuu-source-right",
+      "targetHandle": "u93leGbje1dKndQK-target-left"
+    },
+    {
+      "source": "448745",
+      "target": "gabllJfS5xTWPCfW",
+      "sourceHandle": "448745-source-right",
+      "targetHandle": "gabllJfS5xTWPCfW-target-left"
+    },
+    {
+      "source": "otrmY7uQXLjsIHKS",
+      "target": "btKatGoJwa7UMvoa",
+      "sourceHandle": "otrmY7uQXLjsIHKS-source-IF",
+      "targetHandle": "btKatGoJwa7UMvoa-target-left"
+    },
+    {
+      "source": "otrmY7uQXLjsIHKS",
+      "target": "gYUKpWv409qZgnX3",
+      "sourceHandle": "otrmY7uQXLjsIHKS-source-ELSE",
+      "targetHandle": "gYUKpWv409qZgnX3-target-left"
+    },
+    {
+      "source": "gYUKpWv409qZgnX3",
+      "target": "btKatGoJwa7UMvoa",
+      "sourceHandle": "gYUKpWv409qZgnX3-source-right",
+      "targetHandle": "btKatGoJwa7UMvoa-target-left"
+    },
+    {
+      "source": "iwWeW9CnecvFOQuu",
+      "target": "tXrYJO0hK6pEDNnK",
+      "sourceHandle": "iwWeW9CnecvFOQuu-source-right",
+      "targetHandle": "tXrYJO0hK6pEDNnK-target-left"
+    },
+    {
+      "source": "gabllJfS5xTWPCfW",
+      "target": "gMtTVVyeWkdyy0iK",
+      "sourceHandle": "gabllJfS5xTWPCfW-source-right",
+      "targetHandle": "gMtTVVyeWkdyy0iK-target-left"
+    },
+    {
+      "source": "gMtTVVyeWkdyy0iK",
+      "target": "otrmY7uQXLjsIHKS",
+      "sourceHandle": "gMtTVVyeWkdyy0iK-source-t6EOPCLITRS8yCKN",
+      "targetHandle": "otrmY7uQXLjsIHKS-target-left"
+    },
+    {
+      "source": "gMtTVVyeWkdyy0iK",
+      "target": "mdPQW5IWiQ5mm12Y",
+      "sourceHandle": "gMtTVVyeWkdyy0iK-source-ELSE",
+      "targetHandle": "mdPQW5IWiQ5mm12Y-target-left"
+    },
+    {
+      "source": "mdPQW5IWiQ5mm12Y",
+      "target": "zzDqLPmIsmDGl2O4",
+      "sourceHandle": "mdPQW5IWiQ5mm12Y-source-right",
+      "targetHandle": "zzDqLPmIsmDGl2O4-target-left"
+    },
+    {
+      "source": "qUYAcLSWMUEEF3lv",
+      "target": "fwCY2MVR31hCZWkK",
+      "sourceHandle": "qUYAcLSWMUEEF3lv-source-right",
+      "targetHandle": "fwCY2MVR31hCZWkK-target-left"
+    },
+    {
+      "source": "fwCY2MVR31hCZWkK",
+      "target": "odZcKA05YwiRgSb5",
+      "sourceHandle": "fwCY2MVR31hCZWkK-source-right",
+      "targetHandle": "odZcKA05YwiRgSb5-target-left"
+    },
+    {
+      "source": "fwCY2MVR31hCZWkK",
+      "target": "yNW24sg8DPWVE2Km",
+      "sourceHandle": "selectedTools",
+      "targetHandle": "selectedTools"
+    },
+    {
+      "source": "fwCY2MVR31hCZWkK",
+      "target": "dy4DREnls1ku40oY",
+      "sourceHandle": "selectedTools",
+      "targetHandle": "selectedTools"
+    },
+    {
+      "source": "dy4DREnls1ku40oY",
+      "target": "j3RX8xGmq2zatlXN",
+      "sourceHandle": "dy4DREnls1ku40oY-source-right",
+      "targetHandle": "j3RX8xGmq2zatlXN-target-left"
+    }
+  ],
+  "chatConfig": {
+    "variables": [
+      {
+        "key": "cybchsQC",
+        "label": "latestSchema",
+        "valueType": "object",
+        "required": false,
+        "type": "internal",
+        "description": "字段归一化 Tool 输出的最新 schema，供前端或后续节点读取；不由 LLM 文本回复。"
+      },
+      {
+        "key": "ufVwi0OY",
+        "label": "latestFilename",
+        "valueType": "string",
+        "required": false,
+        "defaultValue": "",
+        "type": "internal",
+        "description": "上一轮/当前视图的文件名。若本轮 filename 不同，说明切换文件或视图，需要清空历史开启新任务。"
+      }
+    ],
+    "scheduledTriggerConfig": {
+      "cronString": "",
+      "timezone": "Asia/Shanghai",
+      "defaultPrompt": ""
+    },
+    "fileSelectConfig": {
+      "maxFiles": 10,
+      "canSelectFile": false,
+      "canSelectImg": false,
+      "canSelectVideo": false,
+      "canSelectAudio": false,
+      "canSelectCustomFileExtension": false,
+      "customFileExtensionList": []
+    }
+  },
+  "type": "advanced",
+  "name": "Ai辅助字段标注",
+  "intro": ""
+}

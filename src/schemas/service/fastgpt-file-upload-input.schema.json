@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/service/fastgpt-file-upload-input.schema.json",
+  "title": "FastGPTFileUploadInput",
+  "type": "object",
+  "required": ["file"],
+  "properties": {
+    "file": {},
+    "configKey": { "type": "string" },
+    "config": { "type": "object", "additionalProperties": true },
+    "options": { "type": "object", "additionalProperties": true }
+  },
+  "additionalProperties": false
+}

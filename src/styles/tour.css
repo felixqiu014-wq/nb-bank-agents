@@ -1,0 +1,150 @@
+/* ============================================================
+   V2 新手引导层
+   保留 Git 历史版本的定位 / 呼吸 / 位移动效，面板改为明亮 UI 标准。
+   ============================================================ */
+
+.tour-fab {
+  position: fixed;
+  left: 108px;
+  bottom: 22px;
+  z-index: var(--z-tour);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 38px;
+  padding: 0 16px;
+  border: 1px solid var(--brand, #FF8503);
+  border-radius: 4px;
+  background: #FFFFFF;
+  color: var(--ink, #222735);
+  font-size: 12px;
+  letter-spacing: .18em;
+  cursor: pointer;
+  box-shadow: 0 12px 28px -14px rgba(42, 36, 28, .32);
+  opacity: 0;
+  transform: translateY(8px);
+  animation: tourFabIn .6s var(--expo, cubic-bezier(.16,1,.3,1)) .9s forwards;
+  transition: background .25s var(--expo), color .25s var(--expo), border-color .25s var(--expo), transform .25s var(--expo), box-shadow .25s var(--expo);
+}
+.tour-fab:hover {
+  background: rgba(255, 133, 3, .08);
+  color: var(--brand, #FF8503);
+  border-color: var(--brand, #FF8503);
+  transform: translateY(-1px);
+  box-shadow: 0 16px 32px -14px rgba(255, 133, 3, .35);
+}
+.tour-fab:active { transform: translateY(0) scale(.97); }
+.tour-fab i {
+  font-style: normal;
+  font-family: var(--serif);
+  color: var(--brand, #FF8503);
+  font-size: 14px;
+}
+
+@keyframes tourFabIn { to { opacity: 1; transform: none; } }
+
+/* 无蒙版引导：仅保留跟随目标定位的说明卡片，不创建聚光洞或全屏阴影。 */
+
+/* 引导卡片：历史版本的 top/left/opacity 过渡保留 */
+.tour-card {
+  position: fixed;
+  z-index: calc(var(--z-tour) + 1);
+  width: min(340px, calc(100vw - 40px));
+  padding: 20px 20px 16px;
+  background: #FFFFFF;
+  border: 1px solid rgba(255, 133, 3, .42);
+  border-radius: 8px;
+  color: var(--ink, #222735);
+  box-shadow: 0 24px 56px -24px rgba(42, 36, 28, .34);
+  transition: top .45s var(--expo, cubic-bezier(.16,1,.3,1)),
+              left .45s var(--expo, cubic-bezier(.16,1,.3,1)),
+              opacity .3s var(--expo),
+              transform .3s var(--expo);
+}
+.tour-card .t-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  color: var(--brand, #FF8503);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .3em;
+}
+.tour-card .t-skip {
+  border: 0;
+  background: none;
+  color: var(--ink-mute, #A7ADC0);
+  font-size: 11px;
+  letter-spacing: .14em;
+  cursor: pointer;
+  padding: 0;
+  transition: color .25s var(--expo), transform .25s var(--expo);
+}
+.tour-card .t-skip:hover { color: var(--brand, #FF8503); transform: translateY(-1px); }
+.tour-card h3 {
+  margin: 0 0 8px;
+  font-family: var(--serif);
+  font-size: 19px;
+  font-weight: 700;
+  letter-spacing: .04em;
+  color: var(--ink, #222735);
+}
+.tour-card p {
+  margin: 0;
+  color: var(--ink-soft, #595D69);
+  font-size: 13px;
+  line-height: 1.85;
+}
+.tour-card .t-nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--line, #EDEDED);
+}
+.tour-card .t-dots { display: flex; gap: 6px; }
+.tour-card .t-dots i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: rgba(167, 173, 192, .45);
+  transition: background .3s var(--expo), transform .3s var(--expo);
+}
+.tour-card .t-dots i.on { background: var(--brand, #FF8503); transform: scale(1.3); }
+.tour-card .t-actions { display: flex; gap: 8px; }
+.tour-card .t-btn {
+  height: 32px;
+  padding: 0 14px;
+  border: 1px solid var(--line-strong, rgba(42, 36, 28, .42));
+  border-radius: 4px;
+  background: #FFFFFF;
+  color: var(--ink-soft, #595D69);
+  font-size: 12px;
+  letter-spacing: .1em;
+  cursor: pointer;
+  transition: transform .25s var(--expo), background .25s var(--expo), border-color .25s var(--expo), color .25s var(--expo), box-shadow .25s var(--expo);
+}
+.tour-card .t-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--brand, #FF8503);
+  color: var(--brand, #FF8503);
+  background: rgba(255, 133, 3, .06);
+}
+.tour-card .t-btn:active { transform: translateY(0) scale(.97); }
+.tour-card .t-btn.primary {
+  background: linear-gradient(135deg, var(--gold-soft, #FFB60A), var(--brand, #FF8503));
+  border-color: var(--brand, #FF8503);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+.tour-card .t-btn.primary:hover { filter: brightness(1.06); color: #FFFFFF; box-shadow: 0 10px 22px -12px rgba(255, 133, 3, .55); }
+
+@media (max-width: 680px) { .tour-fab { left: 78px; bottom: 16px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-fab, .tour-card,
+  .tour-card .t-btn, .tour-card .t-skip { transition: none !important; animation: none !important; opacity: 1 !important; transform: none !important; }
+}

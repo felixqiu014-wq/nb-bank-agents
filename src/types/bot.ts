@@ -1,0 +1,124 @@
+// 机器人配置与 Runtime 契约。业务动作通过 adapter 注入，服务层不依赖页面 DOM。
+
+export type BotCapability =
+  | 'fastgpt-chat'
+  | 'file-upload'
+  | 'quick-actions'
+  | 'markdown-render'
+  | 'field-annotation'
+  | 'local-actions'
+  | 'task-queue'
+  | 'scenario-simulation'
+  | 'report-edit'
+  | string;
+
+export interface BotQuickAction {
+  label: string;
+  type: 'navigate' | 'prompt' | 'reply' | 'local' | string;
+  url?: string;
+  reply?: string;
+  action?: string;
+  serviceKey?: string;
+  promptTemplateId?: string;
+  prompt?: string;
+  params?: Record<string, unknown>;
+  bindingServiceKey?: string;
+  inputSchemaId?: string;
+  outputSchemaId?: string;
+}
+
+export interface BotUiConfig {
+  title: string;
+  subtitle: string;
+  avatar: string;
+  placeholder?: string;
+  welcome?: string;
+  mode?: string;
+  placement?: string;
+  markdown?: boolean;
+  upload?: boolean;
+  taskQueue?: boolean;
+  toolbar?: BotQuickAction[];
+  maxFileSize?: number;
+  suggestionLimit?: number;
+}
+
+export interface BotTransportConfig {
+  type: 'fastgpt' | string;
+  configKey?: string;
+  stream?: boolean;
+  detail?: boolean;
+  serviceKey?: string;
+  bindingServiceKey?: string;
+}
+
+export interface BotIntentHelpers {
+  reply: (text: string) => void;
+  runtime: BotRuntimeLike;
+}
+
+export interface BotIntent {
+  test?: (text: string) => unknown;
+  describe?: (text: string, matched: unknown) => string;
+  onConfirm?: (
+    text: string,
+    matched: unknown,
+    helpers: BotIntentHelpers
+  ) => void | Promise<void>;
+}
+
+export interface BotConfig {
+  id: string;
+  ui: BotUiConfig;
+  transport: BotTransportConfig;
+  capabilities: BotCapability[];
+  quickActions?: BotQuickAction[];
+  variables?: Record<string, unknown> | ((context: Record<string, unknown>) => Record<string, unknown>);
+  intents?: BotIntent[];
+}
+
+export interface SavedBotConfig {
+  id: string;
+  avatar: string;
+  name: string;
+  subtitle: string;
+  greetings: string[];
+  welcome: string;
+  abilities: Record<string, boolean>;
+}
+
+export interface BotSendOptions {
+  files?: File[];
+  runtime: BotRuntimeLike;
+}
+
+export interface BotAdapterLike {
+  send?: (text: string, options: BotSendOptions) => unknown | Promise<unknown>;
+  actions?: Record<string, (
+    params: Record<string, unknown>,
+    runtime: BotRuntimeLike
+  ) => unknown | Promise<unknown>>;
+  getContext?: () => Record<string, unknown>;
+}
+
+export interface BotConfirmationOptions {
+  description: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  onConfirm: () => void | Promise<void>;
+  onCancel?: () => void;
+}
+
+export interface BotRuntimeLike {
+  root: HTMLElement;
+  config: BotConfig;
+  adapter: BotAdapterLike;
+  messages: HTMLElement | null;
+  appendMessage(text: string, type?: 'bot' | 'user'): HTMLDivElement;
+  requestConfirmation(options: BotConfirmationOptions): HTMLDivElement | null;
+  buildVariables(files: File[]): Record<string, unknown>;
+  send(text: string, options?: { files?: File[] }): unknown | Promise<unknown>;
+  open(): void;
+  close(): void;
+  destroy(): void;
+}

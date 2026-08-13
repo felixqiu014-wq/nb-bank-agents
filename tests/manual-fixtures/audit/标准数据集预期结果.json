@@ -1,0 +1,1429 @@
+{
+  "version": 3,
+  "fixtureVersion": "1.0.0",
+  "metadataVersion": "0.1.0",
+  "target": "audit",
+  "confirmedAt": null,
+  "baselineDate": "2026-07-29",
+  "files": [
+    {
+      "fileIndex": 0,
+      "uploadId": "fixture-audit-accountOpenApplication",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "accountOpenApplication",
+      "fileName": "01-银行账户开户申请要素.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 2
+        }
+      ]
+    },
+    {
+      "fileIndex": 1,
+      "uploadId": "fixture-audit-accountChangeApplication",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "accountChangeApplication",
+      "fileName": "02-账户变更销户申请要素.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 1
+        }
+      ]
+    },
+    {
+      "fileIndex": 2,
+      "uploadId": "fixture-audit-financingApplication",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "financingApplication",
+      "fileName": "03-融资申请要素.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 1
+        }
+      ]
+    },
+    {
+      "fileIndex": 3,
+      "uploadId": "fixture-audit-expenseBudgetApplication",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "expenseBudgetApplication",
+      "fileName": "04-费用性预算申请要素.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 1
+        }
+      ]
+    },
+    {
+      "fileIndex": 4,
+      "uploadId": "fixture-audit-capitalBudgetApplication",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "capitalBudgetApplication",
+      "fileName": "05-资本性预算申请要素.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 1
+        }
+      ]
+    },
+    {
+      "fileIndex": 5,
+      "uploadId": "fixture-audit-budgetAdjustmentApplication",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "budgetAdjustmentApplication",
+      "fileName": "06-预算调整申请要素.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 1
+        }
+      ]
+    },
+    {
+      "fileIndex": 6,
+      "uploadId": "fixture-audit-bankWhitelist",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "bankWhitelist",
+      "fileName": "07-合作银行白名单.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "输入数据",
+          "recordCount": 4
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "tableIndex": 0,
+      "fileIndex": 0,
+      "sheetIndex": 0,
+      "uploadId": "fixture-audit-accountOpenApplication",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "accountOpenApplication",
+      "fileName": "01-银行账户开户申请要素.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "流程编号",
+          "label": "申请编号",
+          "key": "applicationNo",
+          "metadataRef": "audit:accountOpenApplication:applicationNo",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "发起日期",
+          "label": "申请日期",
+          "key": "applicationDate",
+          "metadataRef": "audit:accountOpenApplication:applicationDate",
+          "type": "date",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "申报单位",
+          "label": "申请单位",
+          "key": "applyUnit",
+          "metadataRef": "audit:accountOpenApplication:applyUnit",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "申报部门",
+          "label": "申请部门",
+          "key": "applyDepartment",
+          "metadataRef": "audit:accountOpenApplication:applyDepartment",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "经办人员",
+          "label": "经办人",
+          "key": "handler",
+          "metadataRef": "audit:accountOpenApplication:handler",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "联系电话",
+          "label": "联系方式",
+          "key": "handlerContact",
+          "metadataRef": "audit:accountOpenApplication:handlerContact",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "是否盖章",
+          "label": "公章核验",
+          "key": "sealVerified",
+          "metadataRef": "audit:accountOpenApplication:sealVerified",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "是否签字",
+          "label": "签名核验",
+          "key": "signatureVerified",
+          "metadataRef": "audit:accountOpenApplication:signatureVerified",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "拟开户银行",
+          "label": "开户银行名称",
+          "key": "targetBank",
+          "metadataRef": "audit:accountOpenApplication:targetBank",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 9,
+          "sourceHeader": "账户性质",
+          "label": "账户类型",
+          "key": "accountType",
+          "metadataRef": "audit:accountOpenApplication:accountType",
+          "type": "enum",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 10,
+          "sourceHeader": "银企直联",
+          "label": "是否开通银企直联",
+          "key": "directBankLink",
+          "metadataRef": "audit:accountOpenApplication:directBankLink",
+          "type": "boolean",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 11,
+          "sourceHeader": "申请原因",
+          "label": "开户理由",
+          "key": "openReason",
+          "metadataRef": "audit:accountOpenApplication:openReason",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 12,
+          "sourceHeader": "现有同类账户",
+          "label": "是否已有同类账户",
+          "key": "hasSimilarAccount",
+          "metadataRef": "audit:accountOpenApplication:hasSimilarAccount",
+          "type": "boolean",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 13,
+          "sourceHeader": "未开通直联说明",
+          "label": "无法直联原因",
+          "key": "noDirectLinkReason",
+          "metadataRef": "audit:accountOpenApplication:noDirectLinkReason",
+          "type": "string",
+          "requirement": "conditional",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "applicationNo": "AUD-OPEN-001",
+          "applicationDate": "2026-07-29",
+          "applyUnit": "水务一公司",
+          "applyDepartment": "财务部",
+          "handler": "王会计",
+          "handlerContact": "13800006621",
+          "sealVerified": "是",
+          "signatureVerified": "是",
+          "targetBank": "中国银行宁波分行",
+          "accountType": "一般存款账户",
+          "directBankLink": "是",
+          "openReason": "新增投融资项目结算需要",
+          "hasSimilarAccount": "否",
+          "noDirectLinkReason": ""
+        },
+        {
+          "applicationNo": "AUD-OPEN-002",
+          "applicationDate": "2026-07-29",
+          "applyUnit": "智慧水务公司",
+          "applyDepartment": "财务部",
+          "handler": "周会计",
+          "handlerContact": "13800006622",
+          "sealVerified": "是",
+          "signatureVerified": "是",
+          "targetBank": "某城商行城东支行",
+          "accountType": "专用存款账户",
+          "directBankLink": "否",
+          "openReason": "专项建设资金专户管理",
+          "hasSimilarAccount": "否",
+          "noDirectLinkReason": "该支行直联系统改造中，预计三个月后开通"
+        }
+      ],
+      "context": {
+        "scenarioType": "银行账户开户"
+      }
+    },
+    {
+      "tableIndex": 1,
+      "fileIndex": 1,
+      "sheetIndex": 0,
+      "uploadId": "fixture-audit-accountChangeApplication",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "accountChangeApplication",
+      "fileName": "02-账户变更销户申请要素.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "流程编号",
+          "label": "申请编号",
+          "key": "applicationNo",
+          "metadataRef": "audit:accountChangeApplication:applicationNo",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "发起日期",
+          "label": "申请日期",
+          "key": "applicationDate",
+          "metadataRef": "audit:accountChangeApplication:applicationDate",
+          "type": "date",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "申报单位",
+          "label": "申请单位",
+          "key": "applyUnit",
+          "metadataRef": "audit:accountChangeApplication:applyUnit",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "申报部门",
+          "label": "申请部门",
+          "key": "applyDepartment",
+          "metadataRef": "audit:accountChangeApplication:applyDepartment",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "经办人员",
+          "label": "经办人",
+          "key": "handler",
+          "metadataRef": "audit:accountChangeApplication:handler",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "联系电话",
+          "label": "联系方式",
+          "key": "handlerContact",
+          "metadataRef": "audit:accountChangeApplication:handlerContact",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "是否盖章",
+          "label": "公章核验",
+          "key": "sealVerified",
+          "metadataRef": "audit:accountChangeApplication:sealVerified",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "是否签字",
+          "label": "签名核验",
+          "key": "signatureVerified",
+          "metadataRef": "audit:accountChangeApplication:signatureVerified",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "账户操作",
+          "label": "申请类型",
+          "key": "accountActionType",
+          "metadataRef": "audit:accountChangeApplication:accountActionType",
+          "type": "enum",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 9,
+          "sourceHeader": "目标账号",
+          "label": "目标账户",
+          "key": "targetAccount",
+          "metadataRef": "audit:accountChangeApplication:targetAccount",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 10,
+          "sourceHeader": "销户余额",
+          "label": "账户余额",
+          "key": "accountBalance",
+          "metadataRef": "audit:accountChangeApplication:accountBalance",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 11,
+          "sourceHeader": "未达款项",
+          "label": "未达账项",
+          "key": "outstandingItems",
+          "metadataRef": "audit:accountChangeApplication:outstandingItems",
+          "type": "string",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 12,
+          "sourceHeader": "银行债务结清",
+          "label": "债务是否清偿",
+          "key": "debtSettled",
+          "metadataRef": "audit:accountChangeApplication:debtSettled",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 13,
+          "sourceHeader": "余额转入账户",
+          "label": "资金转入账户",
+          "key": "transferTargetAccount",
+          "metadataRef": "audit:accountChangeApplication:transferTargetAccount",
+          "type": "string",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 14,
+          "sourceHeader": "销户原因",
+          "label": "变更/销户理由",
+          "key": "accountActionReason",
+          "metadataRef": "audit:accountChangeApplication:accountActionReason",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "applicationNo": "AUD-CHANGE-001",
+          "applicationDate": "2026-07-29",
+          "applyUnit": "水务二公司",
+          "applyDepartment": "财务部",
+          "handler": "李出纳",
+          "handlerContact": "13700008850",
+          "sealVerified": "是",
+          "signatureVerified": "是",
+          "accountActionType": "账户销户",
+          "targetAccount": "390100000021",
+          "accountBalance": "0",
+          "outstandingItems": "无",
+          "debtSettled": "是",
+          "transferTargetAccount": "基本户 390100000001",
+          "accountActionReason": "对应投融资项目已结项，账户无存续必要"
+        }
+      ],
+      "context": {
+        "scenarioType": "账户变更/销户"
+      }
+    },
+    {
+      "tableIndex": 2,
+      "fileIndex": 2,
+      "sheetIndex": 0,
+      "uploadId": "fixture-audit-financingApplication",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "financingApplication",
+      "fileName": "03-融资申请要素.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "流程编号",
+          "label": "申请编号",
+          "key": "applicationNo",
+          "metadataRef": "audit:financingApplication:applicationNo",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "发起日期",
+          "label": "申请日期",
+          "key": "applicationDate",
+          "metadataRef": "audit:financingApplication:applicationDate",
+          "type": "date",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "申报单位",
+          "label": "申请单位",
+          "key": "applyUnit",
+          "metadataRef": "audit:financingApplication:applyUnit",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "申报部门",
+          "label": "申请部门",
+          "key": "applyDepartment",
+          "metadataRef": "audit:financingApplication:applyDepartment",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "经办人员",
+          "label": "经办人",
+          "key": "handler",
+          "metadataRef": "audit:financingApplication:handler",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "联系电话",
+          "label": "联系方式",
+          "key": "handlerContact",
+          "metadataRef": "audit:financingApplication:handlerContact",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "是否盖章",
+          "label": "公章核验",
+          "key": "sealVerified",
+          "metadataRef": "audit:financingApplication:sealVerified",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "是否签字",
+          "label": "签名核验",
+          "key": "signatureVerified",
+          "metadataRef": "audit:financingApplication:signatureVerified",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "申请金额",
+          "label": "融资额度",
+          "key": "finAmount",
+          "metadataRef": "audit:financingApplication:finAmount",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 9,
+          "sourceHeader": "资金用途",
+          "label": "融资用途",
+          "key": "finPurpose",
+          "metadataRef": "audit:financingApplication:finPurpose",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 10,
+          "sourceHeader": "借款期限",
+          "label": "融资期限",
+          "key": "finTerm",
+          "metadataRef": "audit:financingApplication:finTerm",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 11,
+          "sourceHeader": "偿债来源",
+          "label": "还款来源",
+          "key": "repaySource",
+          "metadataRef": "audit:financingApplication:repaySource",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 12,
+          "sourceHeader": "董事会决议号",
+          "label": "内部决策文号",
+          "key": "decisionNo",
+          "metadataRef": "audit:financingApplication:decisionNo",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 13,
+          "sourceHeader": "年度融资预算",
+          "label": "是否纳入融资预算",
+          "key": "includedInBudget",
+          "metadataRef": "audit:financingApplication:includedInBudget",
+          "type": "boolean",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 14,
+          "sourceHeader": "备案文号",
+          "label": "外部审批文号",
+          "key": "externalApprovalNo",
+          "metadataRef": "audit:financingApplication:externalApprovalNo",
+          "type": "string",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 15,
+          "sourceHeader": "综合成本率",
+          "label": "融资成本",
+          "key": "financingCost",
+          "metadataRef": "audit:financingApplication:financingCost",
+          "type": "percentage",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 16,
+          "sourceHeader": "项目资金缺口",
+          "label": "资金缺口",
+          "key": "fundingGap",
+          "metadataRef": "audit:financingApplication:fundingGap",
+          "type": "amount",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 17,
+          "sourceHeader": "负债率",
+          "label": "资产负债率",
+          "key": "debtAssetRatio",
+          "metadataRef": "audit:financingApplication:debtAssetRatio",
+          "type": "percentage",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 18,
+          "sourceHeader": "连续亏损年度",
+          "label": "连续亏损年数",
+          "key": "consecutiveLossYears",
+          "metadataRef": "audit:financingApplication:consecutiveLossYears",
+          "type": "number",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 19,
+          "sourceHeader": "经营活动现金净流量",
+          "label": "经营现金流量净额",
+          "key": "opCashNet",
+          "metadataRef": "audit:financingApplication:opCashNet",
+          "type": "amount",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 20,
+          "sourceHeader": "所有者权益合计",
+          "label": "净资产",
+          "key": "netAssets",
+          "metadataRef": "audit:financingApplication:netAssets",
+          "type": "amount",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 21,
+          "sourceHeader": "利息保障倍数",
+          "label": "EBITDA利息保障倍数",
+          "key": "ebitdaCoverage",
+          "metadataRef": "audit:financingApplication:ebitdaCoverage",
+          "type": "number",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 22,
+          "sourceHeader": "流动性比率",
+          "label": "流动比率",
+          "key": "currentRatio",
+          "metadataRef": "audit:financingApplication:currentRatio",
+          "type": "number",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 23,
+          "sourceHeader": "酸性测试比率",
+          "label": "速动比率",
+          "key": "quickRatio",
+          "metadataRef": "audit:financingApplication:quickRatio",
+          "type": "number",
+          "requirement": "recommended",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "applicationNo": "AUD-FIN-001",
+          "applicationDate": "2026-07-29",
+          "applyUnit": "水务三公司",
+          "applyDepartment": "财务部",
+          "handler": "陈经理",
+          "handlerContact": "13900001234",
+          "sealVerified": "是",
+          "signatureVerified": "是",
+          "finAmount": "8,000",
+          "finPurpose": "水厂改扩建项目",
+          "finTerm": "3年",
+          "repaySource": "经营性现金流与水费收入",
+          "decisionNo": "董决字〔2026〕14号",
+          "includedInBudget": "是",
+          "externalApprovalNo": "不适用（年度预算额度内）",
+          "financingCost": "3.60%",
+          "fundingGap": "7,500",
+          "debtAssetRatio": "58%",
+          "consecutiveLossYears": "0",
+          "opCashNet": "1,850",
+          "netAssets": "25,000",
+          "ebitdaCoverage": "3.8",
+          "currentRatio": "1.1",
+          "quickRatio": "0.9"
+        }
+      ],
+      "context": {
+        "scenarioType": "融资申请"
+      }
+    },
+    {
+      "tableIndex": 3,
+      "fileIndex": 3,
+      "sheetIndex": 0,
+      "uploadId": "fixture-audit-expenseBudgetApplication",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "expenseBudgetApplication",
+      "fileName": "04-费用性预算申请要素.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "流程编号",
+          "label": "申请编号",
+          "key": "applicationNo",
+          "metadataRef": "audit:expenseBudgetApplication:applicationNo",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "发起日期",
+          "label": "申请日期",
+          "key": "applicationDate",
+          "metadataRef": "audit:expenseBudgetApplication:applicationDate",
+          "type": "date",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "申报单位",
+          "label": "申请单位",
+          "key": "applyUnit",
+          "metadataRef": "audit:expenseBudgetApplication:applyUnit",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "申报部门",
+          "label": "申请部门",
+          "key": "applyDepartment",
+          "metadataRef": "audit:expenseBudgetApplication:applyDepartment",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "经办人员",
+          "label": "经办人",
+          "key": "handler",
+          "metadataRef": "audit:expenseBudgetApplication:handler",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "联系电话",
+          "label": "联系方式",
+          "key": "handlerContact",
+          "metadataRef": "audit:expenseBudgetApplication:handlerContact",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "是否盖章",
+          "label": "公章核验",
+          "key": "sealVerified",
+          "metadataRef": "audit:expenseBudgetApplication:sealVerified",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "是否签字",
+          "label": "签名核验",
+          "key": "signatureVerified",
+          "metadataRef": "audit:expenseBudgetApplication:signatureVerified",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "费用项目",
+          "label": "预算项目",
+          "key": "budgetItem",
+          "metadataRef": "audit:expenseBudgetApplication:budgetItem",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 9,
+          "sourceHeader": "申请预算",
+          "label": "预算金额",
+          "key": "budgetAmount",
+          "metadataRef": "audit:expenseBudgetApplication:budgetAmount",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 10,
+          "sourceHeader": "费用标准",
+          "label": "费用开支标准",
+          "key": "expenseStandard",
+          "metadataRef": "audit:expenseBudgetApplication:expenseStandard",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 11,
+          "sourceHeader": "三公费用比例",
+          "label": "三公经费占比",
+          "key": "threePublicRatio",
+          "metadataRef": "audit:expenseBudgetApplication:threePublicRatio",
+          "type": "percentage",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 12,
+          "sourceHeader": "预算绩效目标",
+          "label": "绩效目标",
+          "key": "performanceTarget",
+          "metadataRef": "audit:expenseBudgetApplication:performanceTarget",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 13,
+          "sourceHeader": "同期执行率",
+          "label": "历史预算执行率",
+          "key": "historicalExecutionRate",
+          "metadataRef": "audit:expenseBudgetApplication:historicalExecutionRate",
+          "type": "percentage",
+          "requirement": "optional",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "applicationNo": "AUD-EXP-001",
+          "applicationDate": "2026-07-29",
+          "applyUnit": "华东水务集团",
+          "applyDepartment": "综合管理部",
+          "handler": "赵专员",
+          "handlerContact": "13600003345",
+          "sealVerified": "是",
+          "signatureVerified": "是",
+          "budgetItem": "年度会议培训费",
+          "budgetAmount": "86",
+          "expenseStandard": "450元/人/天，不高于550元定额",
+          "threePublicRatio": "12%",
+          "performanceTarget": "覆盖全员轮训4期，参训率不低于95%",
+          "historicalExecutionRate": "72%"
+        }
+      ],
+      "context": {
+        "scenarioType": "费用性预算"
+      }
+    },
+    {
+      "tableIndex": 4,
+      "fileIndex": 4,
+      "sheetIndex": 0,
+      "uploadId": "fixture-audit-capitalBudgetApplication",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "capitalBudgetApplication",
+      "fileName": "05-资本性预算申请要素.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "流程编号",
+          "label": "申请编号",
+          "key": "applicationNo",
+          "metadataRef": "audit:capitalBudgetApplication:applicationNo",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "发起日期",
+          "label": "申请日期",
+          "key": "applicationDate",
+          "metadataRef": "audit:capitalBudgetApplication:applicationDate",
+          "type": "date",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "申报单位",
+          "label": "申请单位",
+          "key": "applyUnit",
+          "metadataRef": "audit:capitalBudgetApplication:applyUnit",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "申报部门",
+          "label": "申请部门",
+          "key": "applyDepartment",
+          "metadataRef": "audit:capitalBudgetApplication:applyDepartment",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "经办人员",
+          "label": "经办人",
+          "key": "handler",
+          "metadataRef": "audit:capitalBudgetApplication:handler",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "联系电话",
+          "label": "联系方式",
+          "key": "handlerContact",
+          "metadataRef": "audit:capitalBudgetApplication:handlerContact",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "是否盖章",
+          "label": "公章核验",
+          "key": "sealVerified",
+          "metadataRef": "audit:capitalBudgetApplication:sealVerified",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "是否签字",
+          "label": "签名核验",
+          "key": "signatureVerified",
+          "metadataRef": "audit:capitalBudgetApplication:signatureVerified",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "项目名称",
+          "label": "投资项目",
+          "key": "investmentProject",
+          "metadataRef": "audit:capitalBudgetApplication:investmentProject",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 9,
+          "sourceHeader": "项目总投资",
+          "label": "投资规模",
+          "key": "investmentAmount",
+          "metadataRef": "audit:capitalBudgetApplication:investmentAmount",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 10,
+          "sourceHeader": "建设周期",
+          "label": "投资周期",
+          "key": "investmentTerm",
+          "metadataRef": "audit:capitalBudgetApplication:investmentTerm",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 11,
+          "sourceHeader": "ROI",
+          "label": "预期投资回报率",
+          "key": "expectedRoi",
+          "metadataRef": "audit:capitalBudgetApplication:expectedRoi",
+          "type": "percentage",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 12,
+          "sourceHeader": "项目备案号",
+          "label": "备案文号",
+          "key": "filingNo",
+          "metadataRef": "audit:capitalBudgetApplication:filingNo",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 13,
+          "sourceHeader": "批准用途",
+          "label": "预算批复方向",
+          "key": "approvedDirection",
+          "metadataRef": "audit:capitalBudgetApplication:approvedDirection",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 14,
+          "sourceHeader": "同类项目金额",
+          "label": "同类项目对标金额",
+          "key": "benchmarkAmount",
+          "metadataRef": "audit:capitalBudgetApplication:benchmarkAmount",
+          "type": "amount",
+          "requirement": "optional",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "applicationNo": "AUD-CAP-001",
+          "applicationDate": "2026-07-29",
+          "applyUnit": "华东水务集团",
+          "applyDepartment": "信息中心",
+          "handler": "孙经理",
+          "handlerContact": "13500004567",
+          "sealVerified": "是",
+          "signatureVerified": "是",
+          "investmentProject": "智慧水务监测平台建设",
+          "investmentAmount": "2,600",
+          "investmentTerm": "3年",
+          "expectedRoi": "8.5%",
+          "filingNo": "发改备〔2026〕88号",
+          "approvedDirection": "数字化基础设施建设",
+          "benchmarkAmount": "2,450"
+        }
+      ],
+      "context": {
+        "scenarioType": "资本性预算"
+      }
+    },
+    {
+      "tableIndex": 5,
+      "fileIndex": 5,
+      "sheetIndex": 0,
+      "uploadId": "fixture-audit-budgetAdjustmentApplication",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "budgetAdjustmentApplication",
+      "fileName": "06-预算调整申请要素.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "流程编号",
+          "label": "申请编号",
+          "key": "applicationNo",
+          "metadataRef": "audit:budgetAdjustmentApplication:applicationNo",
+          "type": "string",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "发起日期",
+          "label": "申请日期",
+          "key": "applicationDate",
+          "metadataRef": "audit:budgetAdjustmentApplication:applicationDate",
+          "type": "date",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "申报单位",
+          "label": "申请单位",
+          "key": "applyUnit",
+          "metadataRef": "audit:budgetAdjustmentApplication:applyUnit",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "申报部门",
+          "label": "申请部门",
+          "key": "applyDepartment",
+          "metadataRef": "audit:budgetAdjustmentApplication:applyDepartment",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "经办人员",
+          "label": "经办人",
+          "key": "handler",
+          "metadataRef": "audit:budgetAdjustmentApplication:handler",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "联系电话",
+          "label": "联系方式",
+          "key": "handlerContact",
+          "metadataRef": "audit:budgetAdjustmentApplication:handlerContact",
+          "type": "string",
+          "requirement": "optional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "是否盖章",
+          "label": "公章核验",
+          "key": "sealVerified",
+          "metadataRef": "audit:budgetAdjustmentApplication:sealVerified",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "是否签字",
+          "label": "签名核验",
+          "key": "signatureVerified",
+          "metadataRef": "audit:budgetAdjustmentApplication:signatureVerified",
+          "type": "boolean",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "预算项目",
+          "label": "调整项目",
+          "key": "adjustmentItem",
+          "metadataRef": "audit:budgetAdjustmentApplication:adjustmentItem",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 9,
+          "sourceHeader": "原预算金额",
+          "label": "调整前金额",
+          "key": "amountBefore",
+          "metadataRef": "audit:budgetAdjustmentApplication:amountBefore",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 10,
+          "sourceHeader": "新预算金额",
+          "label": "调整后金额",
+          "key": "amountAfter",
+          "metadataRef": "audit:budgetAdjustmentApplication:amountAfter",
+          "type": "amount",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 11,
+          "sourceHeader": "调增金额",
+          "label": "调整金额",
+          "key": "adjustmentAmount",
+          "metadataRef": "audit:budgetAdjustmentApplication:adjustmentAmount",
+          "type": "amount",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 12,
+          "sourceHeader": "调整比例",
+          "label": "调整幅度",
+          "key": "adjustmentRate",
+          "metadataRef": "audit:budgetAdjustmentApplication:adjustmentRate",
+          "type": "percentage",
+          "requirement": "recommended",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 13,
+          "sourceHeader": "调整原因",
+          "label": "调整理由",
+          "key": "adjustmentReason",
+          "metadataRef": "audit:budgetAdjustmentApplication:adjustmentReason",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 14,
+          "sourceHeader": "预委会纪要",
+          "label": "预算委员会审议文号",
+          "key": "committeeDecisionNo",
+          "metadataRef": "audit:budgetAdjustmentApplication:committeeDecisionNo",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 15,
+          "sourceHeader": "收支平衡情况",
+          "label": "调整后是否收支平衡",
+          "key": "balancedAfterAdjustment",
+          "metadataRef": "audit:budgetAdjustmentApplication:balancedAfterAdjustment",
+          "type": "boolean",
+          "requirement": "required",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "applicationNo": "AUD-ADJ-001",
+          "applicationDate": "2026-07-29",
+          "applyUnit": "华东水务集团",
+          "applyDepartment": "市场拓展部",
+          "handler": "钱经理",
+          "handlerContact": "13500009902",
+          "sealVerified": "是",
+          "signatureVerified": "是",
+          "adjustmentItem": "年度广告宣传费",
+          "amountBefore": "430",
+          "amountAfter": "550",
+          "adjustmentAmount": "120",
+          "adjustmentRate": "27.91%",
+          "adjustmentReason": "中标省级重点项目，新增配套宣传需要",
+          "committeeDecisionNo": "预委会纪要〔2026〕6号",
+          "balancedAfterAdjustment": "是"
+        }
+      ],
+      "context": {
+        "scenarioType": "预算调整"
+      }
+    },
+    {
+      "tableIndex": 6,
+      "fileIndex": 6,
+      "sheetIndex": 0,
+      "uploadId": "fixture-audit-bankWhitelist",
+      "slotId": "",
+      "slotLabel": "",
+      "tableId": "bankWhitelist",
+      "fileName": "07-合作银行白名单.xlsx",
+      "sheetName": "输入数据",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "合作银行",
+          "label": "银行名称",
+          "key": "bankName",
+          "metadataRef": "audit:bankWhitelist:bankName",
+          "type": "string",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "银行层级",
+          "label": "总/分行层级",
+          "key": "bankLevel",
+          "metadataRef": "audit:bankWhitelist:bankLevel",
+          "type": "enum",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "生效日期",
+          "label": "有效起始日",
+          "key": "validFrom",
+          "metadataRef": "audit:bankWhitelist:validFrom",
+          "type": "date",
+          "requirement": "conditional",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "到期日期",
+          "label": "有效到期日",
+          "key": "validTo",
+          "metadataRef": "audit:bankWhitelist:validTo",
+          "type": "date",
+          "requirement": "required",
+          "requiresReview": false
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "是否开通银企直联",
+          "label": "银企直联状态",
+          "key": "directLinkStatus",
+          "metadataRef": "audit:bankWhitelist:directLinkStatus",
+          "type": "boolean",
+          "requirement": "recommended",
+          "requiresReview": false
+        }
+      ],
+      "records": [
+        {
+          "bankName": "中国银行宁波分行",
+          "bankLevel": "分行级",
+          "validFrom": "2026-01-01",
+          "validTo": "2027-12-31",
+          "directLinkStatus": "是"
+        },
+        {
+          "bankName": "建设银行城西支行",
+          "bankLevel": "支行级",
+          "validFrom": "2026-01-01",
+          "validTo": "2027-12-31",
+          "directLinkStatus": "是"
+        },
+        {
+          "bankName": "招商银行科技支行",
+          "bankLevel": "支行级",
+          "validFrom": "2026-03-01",
+          "validTo": "2027-02-28",
+          "directLinkStatus": "是"
+        },
+        {
+          "bankName": "某政策性银行",
+          "bankLevel": "总行级",
+          "validFrom": "2025-01-01",
+          "validTo": "2028-01-31",
+          "directLinkStatus": "否"
+        }
+      ],
+      "context": {}
+    }
+  ],
+  "documents": [],
+  "extractions": {
+    "fields": []
+  }
+}

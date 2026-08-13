@@ -1,0 +1,337 @@
+﻿{
+  "nodes": [
+    {
+      "nodeId": "pluginInput",
+      "name": "插件开始",
+      "intro": "文档元数据标注 Tool 入参：sectionId + annotations。",
+      "avatar": "core/workflow/template/workflowStart",
+      "flowNodeType": "pluginInput",
+      "showStatus": false,
+      "position": {
+        "x": 615,
+        "y": -165.05298493910118
+      },
+      "version": "481",
+      "inputs": [
+        {
+          "key": "sectionId",
+          "label": "Section ID",
+          "valueType": "string",
+          "required": true,
+          "defaultValue": "",
+          "renderTypeList": [
+            "reference"
+          ],
+          "description": "必填。前端生成的 Section ID，必须原样回传。",
+          "toolDescription": "必填。Section ID，必须原样回传。",
+          "isToolParam": true
+        },
+        {
+          "key": "annotations",
+          "label": "标注结果",
+          "valueType": "arrayObject",
+          "required": true,
+          "defaultValue": [],
+          "renderTypeList": [
+            "reference"
+          ],
+          "description": "必填。当前 Section 的标注数组。每项：tag=知识库中的中文导入字段；values=当前 Section 原文候选值数组。",
+          "toolDescription": "必填。标注数组：tag/values。",
+          "isToolParam": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "sectionId",
+          "key": "sectionId",
+          "type": "hidden",
+          "valueType": "string",
+          "label": "Section ID",
+          "description": ""
+        },
+        {
+          "id": "annotations",
+          "key": "annotations",
+          "type": "hidden",
+          "valueType": "arrayObject",
+          "label": "标注结果",
+          "description": ""
+        }
+      ]
+    },
+    {
+      "nodeId": "pluginOutput",
+      "name": "插件输出",
+      "intro": "只输出 document_metadata_collection schema 片段。",
+      "avatar": "core/workflow/template/pluginOutput",
+      "flowNodeType": "pluginOutput",
+      "showStatus": false,
+      "position": {
+        "x": 2257,
+        "y": -132.05298493910118
+      },
+      "version": "481",
+      "inputs": [
+        {
+          "key": "schema",
+          "label": "schema",
+          "valueType": "object",
+          "required": true,
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            "rSVjEO9EmXP5berh",
+            "schema"
+          ],
+          "description": "document_metadata_collection schema 片段。",
+          "canEdit": true,
+          "isToolOutput": true
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "nodeId": "pluginConfig",
+      "name": "系统配置",
+      "intro": "文档元数据标注插件：合并同标签候选值并返回最简结果。",
+      "avatar": "core/workflow/template/systemConfig",
+      "flowNodeType": "pluginConfig",
+      "position": {
+        "x": 184.66337662472682,
+        "y": -216.05298493910115
+      },
+      "version": "4811",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "nodeId": "rSVjEO9EmXP5berh",
+      "name": "合并 Section 标注结果",
+      "intro": "只做参数校验、同标签合并和值去重，不做字段推理，不查知识库。",
+      "avatar": "core/workflow/template/codeRun",
+      "flowNodeType": "code",
+      "showStatus": true,
+      "position": {
+        "x": 1391,
+        "y": -478.5529849391012
+      },
+      "inputs": [
+        {
+          "key": "system_addInputParam",
+          "label": "",
+          "valueType": "dynamic",
+          "required": false,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "addInputParam",
+          "renderTypeList": [
+            "addInputParam"
+          ],
+          "debugLabel": "",
+          "description": "workflow:these_variables_will_be_input_parameters_for_code_execution",
+          "toolDescription": ""
+        },
+        {
+          "key": "codeType",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "js",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "code",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "custom",
+          "renderTypeList": [
+            "custom"
+          ],
+          "value": "function main({ sectionId = '', annotations = [] }) {\n  function text(value) { return value === undefined || value === null ? '' : String(value).trim(); }\n  function parse(value, fallback, name) {\n    if (value === undefined || value === null || value === '') return fallback;\n    if (typeof value !== 'string') return value;\n    try { return JSON.parse(value); }\n    catch (err) { throw new Error(JSON.stringify({ code: 'INVALID_JSON_INPUT', message: `${name} 不是合法 JSON`, detail: err.message })); }\n  }\n  function fail(code, message, detail) { throw new Error(JSON.stringify({ code, message, detail: detail || null })); }\n\n  sectionId = text(sectionId);\n  annotations = parse(annotations, [], 'annotations');\n  if (!sectionId) fail('INVALID_SECTION_ID', 'sectionId 必须是非空字符串，并且必须原样回传。');\n  if (!Array.isArray(annotations)) fail('INVALID_ANNOTATIONS', 'annotations 必须是数组。');\n\n  const merged = new Map();\n  annotations.forEach((item) => {\n    const tag = text(item && item.tag);\n    if (!tag) return;\n    const sourceValues = Array.isArray(item.values)\n      ? item.values\n      : (item && item.value !== undefined ? [item.value] : []);\n    const values = sourceValues.map(text).filter(Boolean);\n    if (!values.length) return;\n    if (!merged.has(tag)) merged.set(tag, []);\n    const targetValues = merged.get(tag);\n    values.forEach((value) => { if (!targetValues.includes(value)) targetValues.push(value); });\n  });\n\n  const schema = {\n    templateType: 'document_metadata_collection',\n    documentId: '',\n    results: [{\n      sectionId,\n      annotations: Array.from(merged, ([tag, values]) => ({ tag, values }))\n    }]\n  };\n  return { schema };\n}\n",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "sectionId",
+          "label": "Section ID",
+          "valueType": "string",
+          "required": true,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            "pluginInput",
+            "sectionId"
+          ],
+          "description": "必填。前端生成的 Section ID，必须原样回传。",
+          "canEdit": true
+        },
+        {
+          "key": "annotations",
+          "label": "标注结果",
+          "valueType": "arrayObject",
+          "required": true,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            "pluginInput",
+            "annotations"
+          ],
+          "description": "必填。当前 Section 的标注数组：tag=知识库中文字段名，values=原文候选值数组。",
+          "canEdit": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "system_rawResponse",
+          "key": "system_rawResponse",
+          "type": "static",
+          "valueType": "object",
+          "label": "workflow:full_response_data",
+          "description": ""
+        },
+        {
+          "id": "error",
+          "key": "error",
+          "type": "error",
+          "valueType": "string",
+          "label": "workflow:error_text",
+          "description": ""
+        },
+        {
+          "id": "system_addOutputParam",
+          "key": "system_addOutputParam",
+          "type": "dynamic",
+          "valueType": "dynamic",
+          "label": "",
+          "description": ""
+        },
+        {
+          "id": "schema",
+          "key": "schema",
+          "type": "static",
+          "valueType": "object",
+          "label": "schema",
+          "description": "document_metadata_collection 片段"
+        }
+      ],
+      "catchError": false
+    }
+  ],
+  "edges": [
+    {
+      "source": "pluginInput",
+      "target": "rSVjEO9EmXP5berh",
+      "sourceHandle": "pluginInput-source-right",
+      "targetHandle": "rSVjEO9EmXP5berh-target-left"
+    },
+    {
+      "source": "rSVjEO9EmXP5berh",
+      "target": "pluginOutput",
+      "sourceHandle": "rSVjEO9EmXP5berh-source-right",
+      "targetHandle": "pluginOutput-target-left"
+    }
+  ],
+  "chatConfig": {
+    "welcomeText": "字段归一化 Tool 已就绪。",
+    "variables": [],
+    "autoExecute": {
+      "open": false,
+      "defaultPrompt": ""
+    },
+    "questionGuide": {
+      "open": false,
+      "model": "gpt-5",
+      "customPrompt": ""
+    },
+    "ttsConfig": {
+      "type": "web"
+    },
+    "whisperConfig": {
+      "open": false,
+      "autoSend": false,
+      "autoTTSResponse": false
+    },
+    "chatInputGuide": {
+      "open": false,
+      "customUrl": ""
+    },
+    "instruction": "本插件只做 schema 拼接：输入 tables、mappings、options，输出字段映射 schema。"
+  },
+  "type": "plugin",
+  "name": "docx归一",
+  "intro": ""
+}

@@ -1,0 +1,47 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/payload/document-metadata-extraction-output.schema.json",
+  "title": "DocumentMetadataExtractionOutput",
+  "description": "文稿元数据抽取出参：按原 sectionId 返回 tag、values 和可定位证据。",
+  "type": "object",
+  "required": ["templateType", "results"],
+  "properties": {
+    "templateType": { "const": "document_metadata_collection" },
+    "schemaVersion": { "type": "string" },
+    "documentId": { "type": "string" },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sectionId", "annotations"],
+        "properties": {
+          "sectionId": { "type": "string" },
+          "annotations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["tag", "values"],
+              "properties": {
+                "tag": { "type": "string" },
+                "values": { "type": "array", "items": { "type": "string" } },
+                "evidence": {
+                  "type": ["object", "null"],
+                  "properties": {
+                    "quote": { "type": "string" },
+                    "pageNo": { "type": ["integer", "null"] },
+                    "startOffset": { "type": ["integer", "null"] },
+                    "endOffset": { "type": ["integer", "null"] }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "additionalProperties": true
+            }
+          }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

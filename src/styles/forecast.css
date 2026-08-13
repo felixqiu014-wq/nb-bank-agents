@@ -1,0 +1,163 @@
+    /* ================= 页面骨架（已上收 page-shell.css） ================= */
+    .top-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .ctl { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-mute); font-family: var(--mono); font-size: 10px; letter-spacing: .14em; }
+
+    .workspace {
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px;
+      padding: 6px clamp(20px, 3.5vw, 48px) 0; align-items: start;
+    }
+    .main-flow { display: grid; gap: 16px; min-width: 0; }
+    .side-column { display: grid; gap: 16px; position: sticky; top: 16px; }
+
+    /* KPI 墨卡带 */
+    .kpi-band { display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 3px; }
+    .kpi-cell { padding: 16px 18px; display: grid; gap: 6px; border-right: 1px solid var(--line); }
+    .kpi-cell:last-child { border-right: 0; }
+    .kpi-title { color: var(--ink-soft); font-size: 10px; font-weight: 600; letter-spacing: .16em; }
+    .kpi-value { color: var(--ink); font-family: var(--mono); font-size: clamp(19px, 1.7vw, 24px); font-weight: 600; font-variant-numeric: tabular-nums; }
+    .kpi-value i { font-style: normal; font-size: 11px; color: var(--ink-soft); margin-left: 4px; }
+    .kpi-desc { color: var(--ink-soft); font-size: 10px; line-height: 1.6; }
+
+    /* 图表卡 */
+    .chart-card { overflow: hidden; }
+    .bi-compact-tooltip {
+      max-width: 240px !important;
+      white-space: normal !important;
+      line-height: 1.55 !important;
+      word-break: break-word;
+    }
+    .chart-head {
+      display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+      padding: 16px 18px 8px;
+    }
+    .chart-head h2 { margin: 0; font-family: var(--serif); font-size: 19px; }
+    .chart-head p { margin: 5px 0 0; color: var(--ink-mute); font-size: 11px; }
+    .chart-body { padding: 0 10px 8px; }
+    .chart-box { height: 340px; }
+    .chart-box-sub { height: 220px; }
+    .chart-note { padding: 0 18px 12px; color: var(--ink-mute); font-size: 11px; }
+    .chart-note::before { content: "◆ "; color: var(--gold); font-size: 8px; }
+    .chart-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 0 18px 14px; }
+
+    .sub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    @media (max-width: 1250px) { .sub-grid { grid-template-columns: 1fr; } }
+
+    /* 侧栏卡 */
+    .side-card { border: 1px solid var(--line); border-radius: 3px; background: var(--paper-1); padding: 14px 16px 16px; }
+    .side-card h3 { margin: 0 0 10px; font-family: var(--serif); font-size: 15px; letter-spacing: .05em; display: flex; justify-content: space-between; align-items: baseline; }
+    .side-card h3 .h-sub { font-family: var(--mono); font-size: 9px; color: var(--gold); letter-spacing: .12em; }
+    .cond-zone { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .sandbox-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    .sandbox-actions .wide { grid-column: 1 / -1; }
+
+    .history-list { display: grid; gap: 0; margin-top: 12px; }
+    .history-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 0; border-top: 1px solid var(--line); font-size: 11px; color: var(--ink-2);
+    }
+    .history-item .hi-meta { color: var(--ink-mute); font-family: var(--mono); font-size: 9px; }
+    .history-item .hi-x { border: 0; background: transparent; color: var(--ink-mute); cursor: pointer; font-size: 13px; padding: 0 2px; }
+    .history-item .hi-x:hover { color: var(--risk); }
+
+    .risk-list { display: grid; gap: 0; }
+    .risk-item {
+      display: flex; align-items: flex-start; gap: 8px;
+      padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 11px; line-height: 1.6; color: var(--ink-2);
+    }
+    .risk-item:last-child { border-bottom: 0; }
+    .risk-item .ri-dot { width: 6px; height: 6px; border-radius: 50%; margin-top: 5px; flex-shrink: 0; }
+
+    /* 页面按钮组已上收 page-shell.css */
+
+    /* 无蒙版模态：只显示内容面板，不覆盖或锁定背景页面。 */
+    .modal {
+      width: min(760px, calc(100vw - 48px)); max-height: 82vh; display: flex; flex-direction: column;
+      border: 1px solid var(--line-strong); border-radius: 4px; background: var(--paper-1);
+    }
+    .modal-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+    .modal-head h2 { margin: 0; font-family: var(--serif); font-size: 18px; }
+    .modal-head p { margin: 4px 0 0; color: var(--ink-mute); font-size: 11px; }
+    .x-btn {
+      border: 0; background: transparent; color: var(--ink-mute); font-size: 20px; cursor: pointer; line-height: 1;
+      transition: color .2s ease, background .2s ease, transform .2s ease;
+    }
+    .x-btn:hover { color: var(--risk); background: rgba(242, 75, 68, .06); transform: rotate(90deg); }
+    .x-btn:active { transform: rotate(90deg) scale(.92); }
+    .modal-body { padding: 16px 18px; overflow-y: auto; }
+    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+    .detail-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .detail-table th { padding: 8px 10px; border-bottom: 1px solid var(--line-strong); background: var(--paper-2); color: var(--ink-soft); font-family: var(--mono); font-size: 10px; letter-spacing: .1em; text-align: left; }
+    .detail-table td { padding: 8px 10px; border-bottom: 1px solid var(--line); color: var(--ink-2); }
+    .detail-table .num { text-align: right; font-family: var(--mono); }
+
+    .form-grid { display: grid; gap: 12px; }
+    .form-row { display: grid; gap: 6px; }
+    .form-row label { color: var(--ink-mute); font-size: 10px; letter-spacing: .14em; }
+    .form-row select, .form-row input {
+      height: var(--input-h); padding: 0 10px; border: 1px solid var(--line); border-radius: 2px;
+      background: var(--paper); color: var(--ink); font-size: 12px; outline: none; font-family: inherit;
+    }
+    .form-row select:focus, .form-row input:focus { border-color: var(--gold); }
+    .form-hint { color: var(--ink-mute); font-size: 10px; }
+
+    /* toast / reveal 已上收 page-shell.css */
+
+    /* ============ 沙盘条件 chip（从 v2.css 迁入） ============ */
+    .cond-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 10px;
+      border: 1px solid var(--line-gold);
+      border-radius: 2px;
+      background: var(--paper-1);
+      font-size: 11px;
+      color: var(--ink-2);
+    }
+    .cond-chip b { font-family: var(--mono); font-weight: 500; }
+    .cond-chip .chip-x {
+      border: 0;
+      background: transparent;
+      color: var(--ink-mute);
+      cursor: pointer;
+      font-size: 12px;
+      line-height: 1;
+      padding: 0;
+    }
+    .cond-chip .chip-x:hover { color: var(--risk); }
+    .cond-empty {
+      padding: 12px;
+      border: 1px dashed var(--line);
+      border-radius: 3px;
+      color: var(--ink-mute);
+      font-size: 11px;
+      text-align: center;
+    }
+
+    /* ============ 风险要素平铺带（从 v2.css 迁入） ============ */
+    .risk-strip {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 10px;
+    }
+    .risk-cell {
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: var(--paper-1);
+      display: grid;
+      gap: 6px;
+    }
+    .risk-cell .rc-label { color: var(--ink-mute); font-size: 10px; letter-spacing: .12em; }
+    .risk-cell .rc-value { font-family: var(--mono); font-size: 16px; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .risk-cell.is-warn { border-color: rgba(242, 75, 68, .5); }
+    .risk-cell.is-warn .rc-value { color: var(--down); }
+    .risk-cell.is-danger { border-color: rgba(242, 75, 68, .55); }
+    .risk-cell.is-danger .rc-value { color: var(--risk); }
+
+    @media (max-width: 1100px) {
+      .workspace { grid-template-columns: 1fr; }
+      .side-column { position: static; }
+      .kpi-band { grid-template-columns: repeat(2, 1fr); }
+      .risk-strip { grid-template-columns: repeat(2, 1fr); }
+    }

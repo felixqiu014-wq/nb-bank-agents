@@ -1,0 +1,255 @@
+{
+  "nodes": [
+    {
+      "id": "448745",
+      "type": "workflowStart",
+      "name": "流程开始",
+      "outputs": [
+        "userChatInput"
+      ]
+    },
+    {
+      "id": "zzDqLPmIsmDGl2O4",
+      "type": "parallelRun",
+      "name": "并行执行",
+      "inputs": {
+        "loopInputArray": [
+          [
+            "mdPQW5IWiQ5mm12Y",
+            "qLUQfhG0ILRX"
+          ]
+        ],
+        "parallelRunMaxConcurrency": 5,
+        "parallelRunMaxRetryTimes": 3,
+        "childrenNodeIdList": [
+          "qUYAcLSWMUEEF3lv",
+          "odZcKA05YwiRgSb5",
+          "fwCY2MVR31hCZWkK",
+          "yNW24sg8DPWVE2Km",
+          "j3RX8xGmq2zatlXN",
+          "v22xvi8zjdGLrAYq"
+        ]
+      },
+      "outputs": [
+        "parallelSuccessResults",
+        "parallelFullResults",
+        "parallelStatus"
+      ]
+    },
+    {
+      "id": "qUYAcLSWMUEEF3lv",
+      "type": "loopStart",
+      "name": "开始",
+      "outputs": [
+        "loopStartIndex",
+        "loopStartInput"
+      ]
+    },
+    {
+      "id": "odZcKA05YwiRgSb5",
+      "type": "loopEnd",
+      "name": "结束",
+      "inputs": {
+        "loopEndInput": [
+          "fwCY2MVR31hCZWkK",
+          "answerText"
+        ]
+      }
+    },
+    {
+      "id": "mdPQW5IWiQ5mm12Y",
+      "type": "code",
+      "name": "解析合同文档并拆分 sections",
+      "inputs": {
+        "codeType": "js",
+        "code": "function main({ data1 = '' }) {\n  function text(value) {\n    return value === undefined || value === null ? '' : String(value).trim();\n  }\n\n  function extractFirstJsonObject(input) {\n    input = text(input);\n    if (!input) return null;\n    try { return JSON.parse(input); } catch (error) {}\n    for (let start = input.indexOf('{'); start >= 0; start = input.indexOf('{', start + 1)) {\n      let depth = 0;\n      let inString = false;\n      let escape = false;\n      for (let index = start; index < input.length; index += 1) {\n        const char = input[index];\n        if (escape) { escape = false; continue; }\n        if (char === '\\\\') { escape = true; continue; }\n        if (char === '\"') { inString = !inString; continue; }\n        if (inString) continue;\n        if (char === '{') depth += 1;\n        if (char === '}') depth -= 1;\n        if (depth === 0) {\n          try { return JSON.parse(input.slice(start, index + 1)); }\n          catch (error) { break; }\n        }\n      }\n    }\n    return null;\n  }\n\n  const payload = extractFirstJsonObject(data1) || {};\n  const errors = [];\n  let sections = [];\n  if (!Array.isArray(payload.sections)) {\n    errors.push('缺少 sections 数组');\n  } else {\n    sections = payload.sections\n      .map((section, index) => ({\n        sectionId: text(section && section.sectionId) || ('section-' + (index + 1)),\n        text: text(section && section.text)\n      }))\n      .filter(section => section.text);\n    if (!sections.length) errors.push('sections 中没有可处理的文本');\n  }\n\n  return {\n    documentId: text(payload.documentId),\n    filename: text(payload.filename || payload.fileName),\n    target: text(payload.target),\n    sections,\n    hasInputError: errors.length > 0,\n    inputError: errors.join('；')\n  };\n}",
+        "data1": [
+          "448745",
+          "userChatInput"
+        ]
+      },
+      "outputs": [
+        "system_rawResponse",
+        "error",
+        "sections",
+        "target",
+        "documentId",
+        "filename",
+        "hasInputError",
+        "inputError"
+      ]
+    },
+    {
+      "id": "fwCY2MVR31hCZWkK",
+      "type": "tools",
+      "name": "合同审批审核 Agent",
+      "inputs": {
+        "model": "qwen3.6-flash",
+        "maxToken": 32000,
+        "isResponseAnswerText": true,
+        "aiChatVision": false,
+        "aiChatAudio": false,
+        "aiChatVideo": false,
+        "aiChatExtractFiles": true,
+        "aiChatReasoning": true,
+        "aiChatReasoningEffort": "low",
+        "useAgentSandbox": false,
+        "systemPrompt": "你是合同审批审核 Agent。工作流已将同一份合同拆成并发数据项，你只负责审核当前这一个 Section，不处理其他 Section。\n\n# 输入\n你收到的 userChatInput 是工作流注入的 sectionPayload JSON 字符串，格式如下（仅为格式说明，不是真实输入）：\n{\"sectionId\":\"Section ID\",\"text\":\"当前 Section 标题与直属正文\"}\n\n必须先从 userChatInput 中解析出 JSON 对象，再使用其中的 sectionId 与 text；不得使用本提示词中的示例值作为真实输入。\n\n# 审核要求\n1. 只依据当前 Section 的 text 进行审核，识别与合同审批相关的要素：金额、期限、利率、担保、还款安排、签署与生效、违约条款等；没有明确内容不要猜测。\n2. tag 使用合同审核字段映射知识库中的中文字段名；先调用合同审核知识库搜索，结合字段别名与字段说明判断。\n3. 每个审核项只输出以下结构：\n   { \"tag\": \"中文字段名\", \"values\": [\"原文候选值\"], \"annotation\": \"审核说明：该要素对合同审批的提示或关注点\", \"evidence\": { \"quote\": \"原文连续片段\" } }\n4. annotation 为审核说明，只基于当前原文内容，不得加入制度判断或外部推测；无法说明时返回空字符串。\n5. evidence.quote 必须确实出现在当前 Section text 中；没有可验证的原文证据，就不要输出该审核项。\n6. 调用“合同审批审核 Tool”时，sectionId 必须原样回传；annotations 只传当前 Section 的审核项数组。\n7. 不生成 key、label、columns、tables 等前端映射结构。\n8. 没有可审核内容的 Section，也必须调用 Tool，传空 annotations，让 Tool 返回当前 sectionId 和空 annotations。\n9. Tool 返回的 schema 片段直接作为本次循环输出，不添加解释文字。",
+        "history": 0,
+        "userChatInput": "{{$qUYAcLSWMUEEF3lv.loopStartInput$}}"
+      },
+      "outputs": [
+        "answerText",
+        "system_error_text"
+      ]
+    },
+    {
+      "id": "yNW24sg8DPWVE2Km",
+      "type": "datasetSearchNode",
+      "name": "合同审核字段知识库搜索",
+      "inputs": {
+        "similarity": 0.4,
+        "limit": 5000,
+        "searchMode": "embedding",
+        "embeddingWeight": 0.5,
+        "usingReRank": false,
+        "rerankModel": "gte-rerank-v2",
+        "rerankWeight": 0.5,
+        "datasetSearchUsingExtensionQuery": false,
+        "authTmbId": false,
+        "datasetSearchInput": [
+          [
+            "fwCY2MVR31hCZWkK",
+            "answerText"
+          ]
+        ]
+      },
+      "outputs": [
+        "quoteQA",
+        "system_error_text"
+      ]
+    },
+    {
+      "id": "j3RX8xGmq2zatlXN",
+      "type": "answerNode",
+      "name": "输出当前合同审核结果",
+      "inputs": {
+        "text": "{{$v22xvi8zjdGLrAYq.schema$}}"
+      }
+    },
+    {
+      "id": "checkInput",
+      "type": "ifElseNode",
+      "name": "校验输入",
+      "inputs": {
+        "ifElseList": [
+          {
+            "condition": "AND",
+            "list": [
+              {
+                "variable": [
+                  "mdPQW5IWiQ5mm12Y",
+                  "hasInputError"
+                ],
+                "value": "true",
+                "valueType": "input",
+                "condition": "equalTo"
+              }
+            ],
+            "branchId": "IF"
+          }
+        ]
+      },
+      "outputs": [
+        "ifElseResult"
+      ]
+    },
+    {
+      "id": "errAnswer",
+      "type": "answerNode",
+      "name": "输出输入错误",
+      "inputs": {
+        "text": "{{$mdPQW5IWiQ5mm12Y.inputError$}}"
+      }
+    },
+    {
+      "id": "v22xvi8zjdGLrAYq",
+      "type": "pluginModule",
+      "name": "审批匹配",
+      "inputs": {
+        "system_forbid_stream": false
+      },
+      "outputs": [
+        "schema",
+        "system_error_text"
+      ],
+      "pluginId": "6a718ba283df617b9dca22f9"
+    }
+  ],
+  "edges": [
+    {
+      "from": "448745",
+      "to": "mdPQW5IWiQ5mm12Y"
+    },
+    {
+      "from": "qUYAcLSWMUEEF3lv",
+      "to": "fwCY2MVR31hCZWkK"
+    },
+    {
+      "from": "fwCY2MVR31hCZWkK",
+      "to": "yNW24sg8DPWVE2Km"
+    },
+    {
+      "from": "j3RX8xGmq2zatlXN",
+      "to": "odZcKA05YwiRgSb5"
+    },
+    {
+      "from": "448745",
+      "to": "mdPQW5IWiQ5mm12Y"
+    },
+    {
+      "from": "mdPQW5IWiQ5mm12Y",
+      "to": "checkInput"
+    },
+    {
+      "from": "checkInput",
+      "to": "errAnswer",
+      "branch": "IF"
+    },
+    {
+      "from": "checkInput",
+      "to": "zzDqLPmIsmDGl2O4",
+      "branch": "ELSE"
+    },
+    {
+      "from": "fwCY2MVR31hCZWkK",
+      "to": "odZcKA05YwiRgSb5"
+    },
+    {
+      "from": "fwCY2MVR31hCZWkK",
+      "to": "yNW24sg8DPWVE2Km"
+    },
+    {
+      "from": "j3RX8xGmq2zatlXN",
+      "to": "odZcKA05YwiRgSb5"
+    },
+    {
+      "from": "fwCY2MVR31hCZWkK",
+      "to": "v22xvi8zjdGLrAYq"
+    },
+    {
+      "from": "v22xvi8zjdGLrAYq",
+      "to": "j3RX8xGmq2zatlXN"
+    }
+  ],
+  "chatConfig": {
+    "fileSelectConfig": {
+      "maxFiles": 10,
+      "canSelectFile": false,
+      "canSelectImg": false,
+      "canSelectVideo": false,
+      "canSelectAudio": false,
+      "canSelectCustomFileExtension": false
+    }
+  }
+}

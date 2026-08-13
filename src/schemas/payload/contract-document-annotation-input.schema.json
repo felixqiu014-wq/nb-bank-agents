@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/payload/contract-document-annotation-input.schema.json",
+  "title": "ContractDocumentAnnotationInput",
+  "description": "合同审批文档标注入参：按 sectionId 提供标题路径、页码范围和正文片段。不需要 action 字段。",
+  "type": "object",
+  "required": ["sections"],
+  "properties": {
+    "documentId": { "type": "string" },
+    "filename": { "type": "string" },
+    "target": { "type": "string" },
+    "sections": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sectionId", "text"],
+        "properties": {
+          "sectionId": { "type": "string" },
+          "titlePath": { "type": "array", "items": { "type": "string" } },
+          "pageRange": { "type": "array", "items": { "type": "integer" }, "maxItems": 2 },
+          "text": { "type": "string" }
+        },
+        "additionalProperties": false
+      }
+    }
+  },
+  "additionalProperties": false
+}

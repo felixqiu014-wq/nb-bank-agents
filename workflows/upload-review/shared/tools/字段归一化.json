@@ -1,0 +1,590 @@
+﻿{
+  "nodes": [
+    {
+      "nodeId": "pluginInput",
+      "name": "插件开始",
+      "intro": "双协议 Tool：type 由工作流锁死；按 type 生成文档元数据或 Excel 字段映射 schema。",
+      "avatar": "core/workflow/template/workflowStart",
+      "flowNodeType": "pluginInput",
+      "showStatus": false,
+      "position": {
+        "x": 615,
+        "y": -165
+      },
+      "version": "481",
+      "inputs": [
+        {
+          "key": "协议类型",
+          "label": "协议类型",
+          "valueType": "string",
+          "required": true,
+          "defaultValue": "",
+          "renderTypeList": [
+            "reference"
+          ],
+          "description": "必填。由工作流 code 节点提取并锁死：document_metadata 或 field_annotation。",
+          "isToolParam": false
+        },
+        {
+          "key": "Section ID",
+          "label": "Section ID",
+          "valueType": "string",
+          "required": false,
+          "defaultValue": "",
+          "renderTypeList": [
+            "reference"
+          ],
+          "description": "document_metadata 模式使用，必须原样回传。",
+          "isToolParam": true
+        },
+        {
+          "key": "annotations",
+          "label": "标注结果",
+          "valueType": "arrayObject",
+          "required": false,
+          "defaultValue": [],
+          "renderTypeList": [
+            "reference"
+          ],
+          "description": "document_metadata 模式使用，当前 Section 的 tag/values/evidence 数组。",
+          "toolDescription": "document_metadata 模式使用，tag/values/evidence 数组。",
+          "isToolParam": true
+        },
+        {
+          "key": "文件名",
+          "label": "文件名",
+          "valueType": "string",
+          "required": false,
+          "defaultValue": "",
+          "renderTypeList": [
+            "reference"
+          ],
+          "description": "可选。当前文件名，用于 schema.target.fileName 回填。",
+          "isToolParam": false
+        },
+        {
+          "key": "Sheet 名",
+          "label": "Sheet 名",
+          "valueType": "string",
+          "required": false,
+          "defaultValue": "",
+          "renderTypeList": [
+            "reference"
+          ],
+          "description": "可选。当前 Sheet 名，用于 schema.target.sheetName 回填。",
+          "isToolParam": false
+        },
+        {
+          "key": "columns",
+          "label": "列字段",
+          "valueType": "arrayObject",
+          "required": false,
+          "defaultValue": [],
+          "renderTypeList": [
+            "reference"
+          ],
+          "description": "field_annotation 模式必填。当前视图列数组。",
+          "toolDescription": "field_annotation 模式必填。列数组。",
+          "isToolParam": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "type",
+          "key": "协议类型",
+          "type": "hidden",
+          "valueType": "string",
+          "label": "协议类型",
+          "description": "协议类型"
+        },
+        {
+          "id": "sectionId",
+          "key": "Section ID",
+          "type": "hidden",
+          "valueType": "string",
+          "label": "Section ID",
+          "description": "Section ID"
+        },
+        {
+          "id": "annotations",
+          "key": "annotations",
+          "type": "hidden",
+          "valueType": "arrayObject",
+          "label": "标注结果",
+          "description": "标注结果"
+        },
+        {
+          "id": "filename",
+          "key": "文件名",
+          "type": "hidden",
+          "valueType": "string",
+          "label": "文件名",
+          "description": "可选。当前文件名，用于 schema.target.fileName 回填。"
+        },
+        {
+          "id": "sheetName",
+          "key": "Sheet 名",
+          "type": "hidden",
+          "valueType": "string",
+          "label": "Sheet 名",
+          "description": "可选。当前 Sheet 名，用于 schema.target.sheetName 回填。"
+        },
+        {
+          "id": "columns",
+          "key": "columns",
+          "type": "hidden",
+          "valueType": "arrayObject",
+          "label": "列字段",
+          "description": "必填。当前视图列数组，顺序即页面列顺序。每项：columnIndex=视图列号；tag=字段标签，可为空或 __ignore__；name=源表头，可不存在；value=该列纵向样例值数组。"
+        }
+      ]
+    },
+    {
+      "nodeId": "pluginOutput",
+      "name": "插件输出",
+      "intro": "字段归一化 Tool 出参：只输出前端可解析的字段映射 schema。",
+      "avatar": "core/workflow/template/pluginOutput",
+      "flowNodeType": "pluginOutput",
+      "showStatus": false,
+      "position": {
+        "x": 2257,
+        "y": -132.05298493910118
+      },
+      "version": "481",
+      "inputs": [
+        {
+          "key": "schema",
+          "label": "schema",
+          "valueType": "object",
+          "required": true,
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            "rSVjEO9EmXP5berh",
+            "schema"
+          ],
+          "description": "前端可解析的字段映射 schema。前端按 schemaId/tableId 定位表格，再按 columnIndex 回填 key。",
+          "canEdit": true,
+          "isToolOutput": true
+        }
+      ],
+      "outputs": []
+    },
+    {
+      "nodeId": "pluginConfig",
+      "name": "系统配置",
+      "intro": "字段归一化插件：用代码把入参拼接为前端 schema。",
+      "avatar": "core/workflow/template/systemConfig",
+      "flowNodeType": "pluginConfig",
+      "position": {
+        "x": 184.66337662472682,
+        "y": -216.05298493910115
+      },
+      "version": "4811",
+      "inputs": [],
+      "outputs": []
+    },
+    {
+      "nodeId": "rSVjEO9EmXP5berh",
+      "name": "双协议 Schema 拼接代码",
+      "intro": "不做业务推理；根据锁定 type 生成 document_metadata_collection 或 field_mapping_collection。",
+      "avatar": "core/workflow/template/codeRun",
+      "flowNodeType": "code",
+      "showStatus": true,
+      "position": {
+        "x": 1391,
+        "y": -478.5529849391012
+      },
+      "inputs": [
+        {
+          "key": "system_addInputParam",
+          "label": "",
+          "valueType": "dynamic",
+          "required": false,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "addInputParam",
+          "renderTypeList": [
+            "addInputParam"
+          ],
+          "debugLabel": "",
+          "description": "workflow:these_variables_will_be_input_parameters_for_code_execution",
+          "toolDescription": ""
+        },
+        {
+          "key": "codeType",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "hidden",
+          "renderTypeList": [
+            "hidden"
+          ],
+          "value": "js",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "code",
+          "label": "",
+          "valueType": "string",
+          "selectedType": "custom",
+          "renderTypeList": [
+            "custom"
+          ],
+          "value": "function main({ type = '', filename = '', sheetName = '', columns = [], sectionId = '', annotations = [] }) {\n  function parse(value, fallback, name) {\n    if (value === undefined || value === null || value === '') return fallback;\n    if (typeof value !== 'string') return value;\n    try { return JSON.parse(value); }\n    catch (err) { throw new Error(JSON.stringify({ code: 'INVALID_JSON_INPUT', message: `${name} 不是合法 JSON`, detail: err.message })); }\n  }\n  function text(value) { return value === undefined || value === null ? '' : String(value).trim(); }\n  function num(value, fallback) { const n = Number(value); return Number.isFinite(n) ? n : fallback; }\n  function bool(value) { return value === true || value === 'true'; }\n  function fail(code, message, detail) { throw new Error(JSON.stringify({ code, message, detail: detail || null })); }\n\n\n  const protocolType = text(type);\n  if (protocolType === 'document_metadata') {\n    sectionId = text(sectionId);\n    annotations = parse(annotations, [], 'annotations');\n    if (!sectionId) fail('INVALID_SECTION_ID', 'document_metadata 模式下 sectionId 必须非空。');\n    if (!Array.isArray(annotations)) fail('INVALID_ANNOTATIONS', 'annotations 必须是数组。');\n\n    const merged = new Map();\n    annotations.forEach((item) => {\n      const tag = text(item && item.tag);\n      if (!tag) return;\n      const sourceValues = Array.isArray(item.values)\n        ? item.values\n        : (item && item.value !== undefined ? [item.value] : []);\n      const values = sourceValues.map(text).filter(Boolean);\n      if (!values.length) return;\n      if (!merged.has(tag)) merged.set(tag, []);\n      const targetValues = merged.get(tag);\n      values.forEach((value) => { if (!targetValues.includes(value)) targetValues.push(value); });\n    });\n\n    return {\n      schema: {\n        templateType: 'document_metadata_collection',\n        results: [{\n          sectionId,\n          annotations: Array.from(merged, ([tag, values]) => ({ tag, values }))\n        }]\n      }\n    };\n  }\n\n  if (protocolType !== 'field_annotation') {\n    fail('INVALID_TYPE', 'type 必须是 document_metadata 或 field_annotation。', protocolType);\n  }\n\n  columns = parse(columns, [], 'columns');\n  if (!Array.isArray(columns) || columns.length === 0) fail('EMPTY_COLUMNS', 'columns 必须是非空数组。');\n\n  const templateName = '字段映射模板集合';\n  const lowConfidenceThreshold = 0.7;\n  const reviewConfidenceThreshold = 0.9;\n  const tableId = 'current';\n  const now = new Date().toISOString();\n\n  function normalizeKey(key) {\n    key = text(key);\n    if (!key || key === '__ignore__') return key;\n    return key;\n  }\n  function columnValues(column) {\n    const value = Array.isArray(column.value) ? column.value : [];\n    return value.map(text);\n  }\n  function sourceHeader(column, index) {\n    return text(column.name) || text(column.tag) || `第${index + 1}列`;\n  }\n  function confidenceOf(column, key, requiresReview) {\n    const c = Number(column.confidence);\n    if (Number.isFinite(c)) return c;\n    if (!key) return null;\n    if (requiresReview) return Math.min(0.69, lowConfidenceThreshold - 0.01);\n    return 0.95;\n  }\n  function reviewTypesOf(key, confidence, requiresReview) {\n    const types = [];\n    if (!key) types.push('empty_key');\n    if (Number.isFinite(confidence) && confidence < reviewConfidenceThreshold) types.push('low_confidence');\n    if (requiresReview) types.push('requires_review');\n    return types;\n  }\n\n  const rowCount = Math.max(0, ...columns.map(col => columnValues(col).length));\n  const schemaColumns = columns.map((column, index) => {\n    const viewColumnIndex = num(column.columnIndex, index);\n    const tag = normalizeKey(column.tag);\n    const explicitReview = bool(column.requiresReview) || bool(column.review);\n    const requiresReview = explicitReview || !tag;\n    const confidence = confidenceOf(column, tag, requiresReview);\n    const header = sourceHeader(column, index);\n    return {\n      columnIndex: viewColumnIndex,\n      absoluteColumnIndex: viewColumnIndex,\n      sourceHeader: header,\n      key: tag,\n      label: text(column.label) || tag || header,\n      action: tag ? (tag === '__ignore__' ? 'ignore' : 'map') : 'manual_review',\n      confidence,\n      reason: text(column.reason),\n      requiresReview\n    };\n  });\n\n  function reviewField(column) {\n    const reviewTypes = reviewTypesOf(column.key, column.confidence, column.requiresReview);\n    return {\n      schemaId: tableId,\n      tableId,\n      fileName: text(filename),\n      sheetName: text(sheetName),\n      columnIndex: column.columnIndex,\n      sourceHeader: column.sourceHeader,\n      key: column.key,\n      label: column.label,\n      confidence: column.confidence,\n      reason: column.reason,\n      requiresReview: column.requiresReview,\n      reviewTypes\n    };\n  }\n\n  const reviewFields = schemaColumns\n    .filter(col => col.requiresReview || !col.key || (Number.isFinite(col.confidence) && col.confidence < reviewConfidenceThreshold))\n    .map(reviewField);\n  const lowConfidenceFields = reviewFields.filter(field => field.reviewTypes.includes('low_confidence'));\n  const emptyFields = reviewFields.filter(field => field.reviewTypes.includes('empty_key'));\n\n  const schema = {\n    schemaVersion: '1.1',\n    templateType: 'field_mapping_collection',\n    templateName,\n    thresholds: { lowConfidenceThreshold, reviewConfidenceThreshold },\n    schemas: [{\n      schemaVersion: '1.1',\n      templateType: 'field_mapping',\n      schemaId: tableId,\n      target: {\n        tableId,\n        schemaId: tableId,\n        fileId: '',\n        fileName: text(filename),\n        sheetId: '',\n        sheetName: text(sheetName),\n        tableIndex: 0\n      },\n      range: {\n        startRowIndex: 0,\n        startColumnIndex: 0,\n        headerRowIndex: text(columns[0]?.name) ? 0 : null,\n        autoDetectedHeaderRowOffset: 0,\n        rowCount,\n        columnCount: columns.length\n      },\n      columns: schemaColumns,\n      warnings: []\n    }],\n    reviewFields,\n    lowConfidenceFields,\n    emptyFields,\n    generatedAt: now\n  };\n\n  return { schema };\n}",
+          "debugLabel": "",
+          "toolDescription": ""
+        },
+        {
+          "key": "type",
+          "label": "协议类型",
+          "valueType": "string",
+          "required": true,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            "pluginInput",
+            "type"
+          ]
+        },
+        {
+          "key": "sectionId",
+          "label": "Section ID",
+          "valueType": "string",
+          "required": false,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            "pluginInput",
+            "sectionId"
+          ]
+        },
+        {
+          "key": "annotations",
+          "label": "标注结果",
+          "valueType": "arrayObject",
+          "required": false,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            [
+              "pluginInput",
+              "annotations"
+            ]
+          ]
+        },
+        {
+          "key": "filename",
+          "label": "文件名",
+          "valueType": "string",
+          "required": false,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            "pluginInput",
+            "filename"
+          ],
+          "description": "可选。当前文件名，用于 schema.target.fileName 回填。",
+          "canEdit": true
+        },
+        {
+          "key": "Sheet 名",
+          "label": "Sheet 名",
+          "valueType": "string",
+          "required": false,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            "pluginInput",
+            "sheetName"
+          ],
+          "description": "可选。当前 Sheet 名，用于 schema.target.sheetName 回填。",
+          "canEdit": true
+        },
+        {
+          "key": "columns",
+          "label": "列字段",
+          "valueType": "arrayObject",
+          "required": false,
+          "customInputConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDescription": false,
+            "showDefaultValue": true
+          },
+          "selectedType": "reference",
+          "renderTypeList": [
+            "agentGenerated",
+            "reference"
+          ],
+          "value": [
+            "pluginInput",
+            "columns"
+          ],
+          "description": "必填。当前视图列数组。每项：columnIndex=视图列号；tag=字段标签，可为空或 __ignore__；name=源表头，可不存在；value=该列纵向样例值数组。",
+          "canEdit": true
+        }
+      ],
+      "outputs": [
+        {
+          "id": "system_rawResponse",
+          "key": "system_rawResponse",
+          "type": "static",
+          "valueType": "object",
+          "valueDesc": "",
+          "label": "workflow:full_response_data",
+          "description": ""
+        },
+        {
+          "id": "error",
+          "key": "error",
+          "type": "error",
+          "valueType": "string",
+          "valueDesc": "",
+          "label": "workflow:error_text",
+          "description": "结构化错误信息。"
+        },
+        {
+          "id": "system_addOutputParam",
+          "key": "system_addOutputParam",
+          "type": "dynamic",
+          "valueType": "dynamic",
+          "valueDesc": "",
+          "label": "",
+          "description": "将代码中 return 的对象作为输出，传递给后续的节点。变量名需要对应 return 的 key",
+          "customFieldConfig": {
+            "selectValueTypeList": [
+              "string",
+              "number",
+              "boolean",
+              "object",
+              "arrayString",
+              "arrayNumber",
+              "arrayBoolean",
+              "arrayObject",
+              "arrayAny",
+              "any",
+              "chatHistory",
+              "datasetQuote",
+              "dynamic",
+              "selectDataset",
+              "selectApp"
+            ],
+            "showDefaultValue": false,
+            "showDescription": false
+          }
+        },
+        {
+          "id": "schema",
+          "key": "schema",
+          "type": "dynamic",
+          "valueType": "object",
+          "valueDesc": "字段映射 schema",
+          "label": "schema",
+          "description": "前端可解析的字段映射 schema。"
+        }
+      ],
+      "catchError": false
+    }
+  ],
+  "edges": [
+    {
+      "source": "pluginInput",
+      "target": "rSVjEO9EmXP5berh",
+      "sourceHandle": "pluginInput-source-right",
+      "targetHandle": "rSVjEO9EmXP5berh-target-left"
+    },
+    {
+      "source": "rSVjEO9EmXP5berh",
+      "target": "pluginOutput",
+      "sourceHandle": "rSVjEO9EmXP5berh-source-right",
+      "targetHandle": "pluginOutput-target-left"
+    }
+  ],
+  "chatConfig": {
+    "welcomeText": "字段归一化 Tool 已就绪。",
+    "variables": [],
+    "autoExecute": {
+      "open": false,
+      "defaultPrompt": ""
+    },
+    "questionGuide": {
+      "open": false,
+      "model": "gpt-5",
+      "customPrompt": ""
+    },
+    "ttsConfig": {
+      "type": "web"
+    },
+    "whisperConfig": {
+      "open": false,
+      "autoSend": false,
+      "autoTTSResponse": false
+    },
+    "chatInputGuide": {
+      "open": false,
+      "customUrl": ""
+    },
+    "instruction": "本插件只做 schema 拼接：输入 tables、mappings、options，输出字段映射 schema。"
+  },
+  "type": "plugin",
+  "name": "字段归一化",
+  "intro": ""
+}

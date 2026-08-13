@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/service/fastgpt-file-upload-output.schema.json",
+  "title": "FastGPTFileUploadOutput",
+  "type": "object",
+  "required": ["type", "name", "url", "fileType", "size"],
+  "properties": {
+    "type": { "const": "file_url" },
+    "name": { "type": "string" },
+    "url": { "type": "string", "format": "uri" },
+    "fileType": { "const": "file" },
+    "key": { "type": "string" },
+    "size": { "type": "number", "minimum": 0 }
+  },
+  "additionalProperties": true
+}
