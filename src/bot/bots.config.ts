@@ -23,6 +23,7 @@ export const botConfigs: Record<string, BotConfig> = {
       detail: false
     },
     capabilities: ['fastgpt-chat', 'file-upload', 'quick-actions'],
+    suggestedQuestions: ['当前页面有哪些可用 Agent？', '如何开始资金预测？', '融资管理可以处理哪些问题？'],
     quickActions: [
       { label: '资金预测', type: 'navigate', url: '/#/upload-review?target=forecast', reply: '正在打开资金预测资料入口。' },
       { label: '融资管理', type: 'navigate', url: '/#/upload-review?target=financing', reply: '正在打开融资管理资料入口。' }
@@ -61,6 +62,7 @@ export const botConfigs: Record<string, BotConfig> = {
       detail: true
     },
     capabilities: ['markdown-render', 'field-annotation', 'local-actions'],
+    suggestedQuestions: ['哪些字段还没标注？', '为什么这个字段需要人工确认？', '可以按文档 Section 提取哪些信息？'],
     quickActions: [
       { label: '检查未标注字段', type: 'local', action: 'review.listUnmappedFields' }
     ]
@@ -91,6 +93,7 @@ export const botConfigs: Record<string, BotConfig> = {
       detail: true
     },
     capabilities: ['fastgpt-chat', 'file-upload', 'markdown-render', 'task-queue', 'scenario-simulation'],
+    suggestedQuestions: ['未来我有一笔租金支出，会对我有什么影响？', '未来我有一笔理财投资，会对我有什么影响？', '未来我有一笔融资，会对我有什么影响？', '情况有变，我要修改我的原始预测值'],
     quickActions: [
       { label: '解释最低水位', type: 'prompt', serviceKey: 'fastgpt.chat', promptTemplateId: 'forecast.explainLowestWatermark' },
       { label: '模拟授信提款', type: 'local', action: 'forecast.simulateCreditDraw', params: { amount: 1500 } },
@@ -119,6 +122,7 @@ export const botConfigs: Record<string, BotConfig> = {
       detail: true
     },
     capabilities: ['markdown-render', 'task-queue', 'report-edit', 'fastgpt-chat'],
+    suggestedQuestions: ['当前整体的有息负债余额是多少？', '未来三个月内有哪些融资即将到期？是否存在集中兑付风险？', '当前存量融资的加权平均综合成本率是多少？', '各主要授信银行的授信总额、已用额度和剩余可用额度分别是多少？'],
     quickActions: [
       { label: '利率风险更保守', type: 'local', action: 'financing.applyPrompt', promptTemplateId: 'financing.lprRiskConservative', params: { prompt: '把利率风险提示写得更保守一些' } },
       { label: '删除额度预警', type: 'local', action: 'financing.applyPrompt', promptTemplateId: 'financing.removeCreditWarning', params: { prompt: '删除额度预警提示' } },

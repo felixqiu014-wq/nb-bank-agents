@@ -1,14 +1,27 @@
 import { botConfigs } from './bots.config';
 import { v2BotConfigs } from './v2-bot-configs';
-import type { BotCapability, BotConfig, SavedBotConfig } from '../types/bot';
+import type { BotCapability, BotConfig, BotBasicProfile, BotQuickAction, SavedBotConfig } from '../types/bot';
 
 export interface AbilityMeta {
   label: string;
   desc: string;
 }
 
+export interface KnowledgeBaseMeta {
+  id: string;
+  label: string;
+  type: 'mapping' | 'business';
+  description: string;
+  source: string;
+  updatedAt: string;
+  chunks: number;
+  tables?: number;
+  fields?: number;
+  matched?: number;
+}
+
 export interface SavedAIConfig {
-  version: 1;
+  version: 1 | 2;
   bots: Record<string, SavedBotConfig>;
 }
 
@@ -39,11 +52,70 @@ export const botLabels: Record<string, string> = {
   audit: '审核助手'
 };
 
+// 配置页展示知识库的挂载关系，数据来源对应旧版配置页的字段映射库和业务知识库目录。
+export const knowledgeBaseCatalog: KnowledgeBaseMeta[] = [
+  { id: 'field-mapping', label: '字段映射规则库', type: 'mapping', description: '四个场景 Excel 字段映射与导入规范。', source: '四个场景Excel字段映射与导入规范.md', updatedAt: '2026-07-30', chunks: 30, tables: 24, fields: 287, matched: 275 },
+  { id: 'metadata-rules', label: '页面元数据规则库', type: 'mapping', description: '目标 Agent 的字段、类型、必填级别与标签定义。', source: 'agent-metadata-mapping.json', updatedAt: '2026-08-04', chunks: 18, tables: 18, fields: 164, matched: 158 },
+  { id: 'portal-manual', label: '门户导航知识库', type: 'business', description: '各智能体的使用路径与资料准备指引。', source: '智能体使用手册.md', updatedAt: '2026-07-20', chunks: 13 },
+  { id: 'cashflow-rules', label: '资金预测口径知识库', type: 'business', description: '余额、应收应付、票据、授信与安全线规则。', source: '资金预测口径说明.md', updatedAt: '2026-07-26', chunks: 10 },
+  { id: 'fx-rules', label: '汇率影响计算规则', type: 'business', description: '外汇敞口与汇率变化对现金流的计算口径。', source: '汇率影响计算规则.md', updatedAt: '2026-07-26', chunks: 5 },
+  { id: 'financing-rules', label: '融资业务知识库', type: 'business', description: '融资台账、授信、还款计划与合同要素口径。', source: '融资管理台账模版.xlsx', updatedAt: '2026-08-02', chunks: 24 },
+  { id: 'lpr-rules', label: '利率基准资料', type: 'business', description: 'LPR 期限、利率、生效日期与浮动定价规则。', source: 'LPR 利率历史口径.md', updatedAt: '2026-07-30', chunks: 7 },
+  { id: 'analysis-rules', label: '经营指标口径库', type: 'business', description: '成本、利润、现金流指标定义与阈值判定口径。', source: '经营指标口径说明.md', updatedAt: '2026-07-25', chunks: 9 },
+  { id: 'financial-mapping', label: '财务报表映射', type: 'business', description: '利润表、资产负债表、现金流与预算表映射规范。', source: '财务报表映射规范.docx', updatedAt: '2026-07-25', chunks: 14 },
+  { id: 'audit-rules', label: '审核制度知识库', type: 'business', description: '六类申请场景审核制度依据与审批边界。', source: '申请辅助审核-公司制度汇编.docx', updatedAt: '2026-07-28', chunks: 24 },
+  { id: 'materials', label: '申请材料清单', type: 'business', description: '开户、变更、融资及预算申请的必交材料。', source: '申请材料清单-开户.md', updatedAt: '2026-07-28', chunks: 5 },
+  { id: 'bank-whitelist', label: '银行白名单', type: 'business', description: '合作银行白名单及准入规则。', source: '合作银行白名单.xlsx', updatedAt: '2026-07-30', chunks: 6 },
+  { id: 'expense-policy', label: '费用报销知识库', type: 'business', description: '费用标准、报销流程与单据要求。', source: '费用报销制度.docx', updatedAt: '2026-07-22', chunks: 12 },
+  { id: 'invoice-rules', label: '发票合规校验规则', type: 'business', description: '发票连号、抬头、金额与支付记录匹配规则。', source: '发票合规校验规则.md', updatedAt: '2026-07-22', chunks: 6 }
+];
+
+const promptDefaults: Record<string, { system: string; userExample: string }> = {
+  home: { system: '你是财资智能助手，只基于已确认的业务上下文回答。', userExample: '请解释当前页面的关键入口，并告诉我如何开始资金预测。' },
+  'upload-review': { system: '你是文档与字段审阅助手，只按目标页面声明的字段规则进行归一，并按文档 Section 保留原文证据。', userExample: '请检查当前表格中尚未确认的字段，并说明需要人工复核的原因。' },
+  forecast: { system: '你是资金预测助手，回答必须区分预测值、人工调整值与已确认事实。', userExample: '如果未来 15 天有一笔 100 万付款延期，对最低水位有什么影响？' },
+  financing: { system: '你是融资管理助手，优先引用融资台账、授信和还款计划中的已确认数据。', userExample: '请说明未来三个月的还款压力，并提示利率风险。' },
+  analysis: { system: '你是经营分析助手，回答需绑定当前图表锚点，并给出指标口径。', userExample: '请解释本月毛利率下降的主要原因，并给出下一步建议。' },
+  audit: { system: '你是审核助手，只依据当前场景的材料清单、制度规则和白名单回答。', userExample: '开户申请缺少一项材料时，审核意见应该如何表达？' },
+  reimburse: { system: '你是报销复核助手，只依据费用制度、发票校验规则与当前单据事实回答。', userExample: '这张发票为什么被打回？' }
+};
+
+const knowledgeDefaults: Record<string, string[]> = {
+  home: ['portal-manual'],
+  'upload-review': ['field-mapping', 'metadata-rules'],
+  forecast: ['cashflow-rules', 'fx-rules', 'metadata-rules'],
+  financing: ['financing-rules', 'lpr-rules', 'metadata-rules'],
+  analysis: ['analysis-rules', 'financial-mapping', 'metadata-rules'],
+  audit: ['audit-rules', 'materials', 'bank-whitelist'],
+  reimburse: ['expense-policy', 'invoice-rules']
+};
+
+const runtimeDefaults: Record<string, { temperature: number; contextWindow: number; maxTokens: number }> = {
+  home: { temperature: 0.2, contextWindow: 4096, maxTokens: 1024 },
+  'upload-review': { temperature: 0.1, contextWindow: 6144, maxTokens: 1536 },
+  forecast: { temperature: 0.2, contextWindow: 8192, maxTokens: 2048 },
+  financing: { temperature: 0.2, contextWindow: 8192, maxTokens: 2048 },
+  analysis: { temperature: 0.15, contextWindow: 8192, maxTokens: 2048 },
+  audit: { temperature: 0.1, contextWindow: 6144, maxTokens: 1536 },
+  reimburse: { temperature: 0.1, contextWindow: 6144, maxTokens: 1536 }
+};
+
+const basicProfileDefaults: Record<string, BotBasicProfile> = {
+  home: { detail: '以连续对话为入口，提供门户导航和业务咨询。' },
+  'upload-review': { detail: '接收文档并完成字段识别、映射和异常标注。' },
+  financing: { detail: '形成融资结构、到期安排和利率风险提示。' },
+  forecast: { detail: '生成滚动现金水位、沙盘推演和风险预警。' },
+  analysis: { detail: '从成本、利润和现金流看板定位经营变化。' },
+  audit: { detail: '校验申请材料和制度规则，生成可复核的审批意见。' },
+  reimburse: { detail: '核对发票、支付记录和报销事项，输出异常清单。' }
+};
+
 export const STORAGE_KEY = 'bon_ai_config_page_v1';
 
 export function normalizeBotConfig(bot: BotConfig): SavedBotConfig {
   const ui = bot.ui;
   const defaultGreeting = ui.welcome || '打开助手';
+  const runtime = runtimeDefaults[bot.id] || runtimeDefaults.home;
   return {
     id: bot.id,
     avatar: ui.avatar || 'assets/bon-logo.png',
@@ -51,7 +123,35 @@ export function normalizeBotConfig(bot: BotConfig): SavedBotConfig {
     subtitle: ui.subtitle || '',
     greetings: [defaultGreeting],
     welcome: ui.welcome || '您好，我可以帮您处理当前页面的问题。',
-    abilities: Object.fromEntries(bot.capabilities.map(item => [item, true]))
+    basicProfile: { ...(basicProfileDefaults[bot.id] || basicProfileDefaults.home) },
+    abilities: Object.fromEntries(bot.capabilities.map(item => [item, true])),
+    ui: {
+      placeholder: ui.placeholder || '输入问题，回车发送…',
+      mode: ui.mode || 'popover',
+      placement: ui.placement || 'bottom-right',
+      markdown: ui.markdown ?? true,
+      upload: ui.upload ?? false,
+      taskQueue: ui.taskQueue ?? false,
+      maxFileSize: ui.maxFileSize || 20,
+      suggestionLimit: ui.suggestionLimit || 4
+    },
+    prompt: promptDefaults[bot.id] || promptDefaults.home,
+    runtime: {
+      provider: 'FastGPT',
+      configKey: bot.transport.configKey || 'FASTGPT_CONFIG',
+      appId: bot.transport.appId || '',
+    model: bot.transport.model || 'qwen3-32b',
+      temperature: bot.transport.temperature ?? runtime.temperature,
+      maxTokens: bot.transport.maxTokens ?? runtime.maxTokens,
+      contextWindow: bot.transport.contextWindow ?? runtime.contextWindow,
+      historyTurns: bot.transport.historyTurns ?? 8,
+      stream: bot.transport.stream ?? false,
+      detail: bot.transport.detail ?? false
+    },
+    knowledgeBaseIds: [...(knowledgeDefaults[bot.id] || [])],
+    mappingCoverageUpdatedAt: undefined,
+    suggestedQuestions: [...(bot.suggestedQuestions || [])],
+    quickActions: (bot.quickActions || []).map((action, index) => ({ ...action, enabled: action.enabled ?? true, id: action.id || `action-${index + 1}` } as BotQuickAction))
   };
 }
 
@@ -67,7 +167,18 @@ export function mergeBotConfig(base: SavedBotConfig, saved: Partial<SavedBotConf
       ? saved.greetings.filter(isString)
       : base.greetings,
     welcome: asString(saved.welcome) || base.welcome,
-    abilities: { ...base.abilities, ...(isAbilityMap(saved.abilities) ? saved.abilities : {}) }
+    basicProfile: normalizeBasicProfile(base.basicProfile, saved.basicProfile),
+    abilities: { ...base.abilities, ...(isAbilityMap(saved.abilities) ? saved.abilities : {}) },
+    ui: normalizeUiConfig(base.ui, saved.ui),
+    prompt: normalizePromptConfig(base.prompt, saved.prompt),
+    runtime: normalizeRuntimeConfig(base.runtime, saved.runtime),
+    knowledgeBaseIds: Array.isArray(saved.knowledgeBaseIds)
+      ? saved.knowledgeBaseIds.filter(isString)
+      : base.knowledgeBaseIds,
+    mappingTemplateId: isString(saved.mappingTemplateId) ? saved.mappingTemplateId : base.mappingTemplateId,
+    mappingCoverageUpdatedAt: isString(saved.mappingCoverageUpdatedAt) ? saved.mappingCoverageUpdatedAt : base.mappingCoverageUpdatedAt,
+    suggestedQuestions: normalizeSuggestedQuestions(saved.suggestedQuestions, base.suggestedQuestions),
+    quickActions: normalizeQuickActions(saved.quickActions, base.quickActions)
   };
 }
 
@@ -79,7 +190,7 @@ export function loadConfig(): SavedAIConfig {
   Object.entries(saved?.bots || {}).forEach(([key, value]) => {
     if (bots[key]) bots[key] = mergeBotConfig(bots[key], value);
   });
-  return { version: 1, bots };
+  return { version: 2, bots };
 }
 
 function readSavedConfig(raw: string | null): { bots: Record<string, Partial<SavedBotConfig>> } | null {
@@ -97,7 +208,16 @@ function readSavedConfig(raw: string | null): { bots: Record<string, Partial<Sav
         subtitle: typeof bot.subtitle === 'string' ? bot.subtitle : undefined,
         greetings: Array.isArray(bot.greetings) ? bot.greetings.filter(isString) : undefined,
         welcome: asString(bot.welcome) || undefined,
-        abilities: isAbilityMap(bot.abilities) ? bot.abilities : undefined
+        basicProfile: isRecord(bot.basicProfile) ? bot.basicProfile as unknown as SavedBotConfig['basicProfile'] : undefined,
+        abilities: isAbilityMap(bot.abilities) ? bot.abilities : undefined,
+        ui: isRecord(bot.ui) ? bot.ui as SavedBotConfig['ui'] : undefined,
+        prompt: isRecord(bot.prompt) ? bot.prompt as SavedBotConfig['prompt'] : undefined,
+        runtime: isRecord(bot.runtime) ? bot.runtime as SavedBotConfig['runtime'] : undefined,
+        knowledgeBaseIds: Array.isArray(bot.knowledgeBaseIds) ? bot.knowledgeBaseIds.filter(isString) : undefined,
+        mappingTemplateId: isString(bot.mappingTemplateId) ? bot.mappingTemplateId : undefined,
+        mappingCoverageUpdatedAt: isString(bot.mappingCoverageUpdatedAt) ? bot.mappingCoverageUpdatedAt : undefined,
+        suggestedQuestions: Array.isArray(bot.suggestedQuestions) ? bot.suggestedQuestions.filter(isString) : undefined,
+        quickActions: Array.isArray(bot.quickActions) ? bot.quickActions as BotQuickAction[] : undefined
       };
     });
     return { bots };
@@ -120,4 +240,68 @@ function isString(value: unknown): value is string {
 
 function asString(value: unknown): string {
   return typeof value === 'string' ? value : '';
+}
+
+function normalizeUiConfig(base: SavedBotConfig['ui'], saved: Partial<SavedBotConfig['ui']> | undefined): SavedBotConfig['ui'] {
+  return {
+    ...base,
+    ...saved,
+    placeholder: asString(saved?.placeholder) || base.placeholder,
+    mode: asString(saved?.mode) || base.mode,
+    placement: asString(saved?.placement) || base.placement,
+    markdown: typeof saved?.markdown === 'boolean' ? saved.markdown : base.markdown,
+    upload: typeof saved?.upload === 'boolean' ? saved.upload : base.upload,
+    taskQueue: typeof saved?.taskQueue === 'boolean' ? saved.taskQueue : base.taskQueue,
+    maxFileSize: asPositiveNumber(saved?.maxFileSize, base.maxFileSize),
+    suggestionLimit: asPositiveNumber(saved?.suggestionLimit, base.suggestionLimit)
+  };
+}
+
+function normalizePromptConfig(base: SavedBotConfig['prompt'], saved: Partial<SavedBotConfig['prompt']> | undefined): SavedBotConfig['prompt'] {
+  return {
+    system: asString(saved?.system) || base.system,
+    userExample: asString(saved?.userExample) || base.userExample
+  };
+}
+
+function normalizeBasicProfile(base: SavedBotConfig['basicProfile'], saved: Partial<SavedBotConfig['basicProfile']> | undefined): SavedBotConfig['basicProfile'] {
+  return { detail: asString(saved?.detail) || base.detail };
+}
+
+function normalizeRuntimeConfig(base: SavedBotConfig['runtime'], saved: Partial<SavedBotConfig['runtime']> | undefined): SavedBotConfig['runtime'] {
+  return {
+    ...base,
+    ...saved,
+    provider: asString(saved?.provider) || base.provider,
+    configKey: asString(saved?.configKey) || base.configKey,
+    appId: typeof saved?.appId === 'string' ? saved.appId : base.appId,
+    model: asString(saved?.model) || base.model,
+    temperature: clampNumber(saved?.temperature, base.temperature, 0, 2),
+    maxTokens: asPositiveNumber(saved?.maxTokens, base.maxTokens),
+    contextWindow: asPositiveNumber(saved?.contextWindow, base.contextWindow),
+    historyTurns: asPositiveNumber(saved?.historyTurns, base.historyTurns),
+    stream: typeof saved?.stream === 'boolean' ? saved.stream : base.stream,
+    detail: typeof saved?.detail === 'boolean' ? saved.detail : base.detail
+  };
+}
+
+function normalizeQuickActions(saved: BotQuickAction[] | undefined, base: BotQuickAction[]): BotQuickAction[] {
+  if (!Array.isArray(saved)) return base;
+  return saved
+    .filter(item => isRecord(item) && isString(item.label))
+    .map((item, index) => ({ ...item, id: isString(item.id) ? item.id : `action-${index + 1}`, enabled: item.enabled !== false } as BotQuickAction));
+}
+
+function normalizeSuggestedQuestions(saved: string[] | undefined, base: string[]): string[] {
+  if (!Array.isArray(saved)) return [...base];
+  return saved.map(question => question.trim()).filter(Boolean);
+}
+
+function asPositiveNumber(value: unknown, fallback: number): number {
+  return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : fallback;
+}
+
+function clampNumber(value: unknown, fallback: number, min: number, max: number): number {
+  if (typeof value !== 'number' || !Number.isFinite(value)) return fallback;
+  return Math.min(max, Math.max(min, value));
 }

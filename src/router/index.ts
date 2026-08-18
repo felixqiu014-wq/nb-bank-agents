@@ -2,10 +2,16 @@ import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-rou
 import { useTaskQueue } from '../composables/useTaskQueue';
 import { loadReviewDataset } from '../services/storage/review-dataset-store';
 import type { AgentKey } from '../services/tasks/task-store';
+import { PLATFORM_STORAGE_KEYS, type PlatformRole } from '../domain/agent-platform';
 
 const routes: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: () => import('../views/HomeView.vue') },
+  { path: '/tasks', name: 'tasks', component: () => import('../views/TasksView.vue') },
+  { path: '/department', name: 'department', component: () => import('../views/DepartmentView.vue') },
+  { path: '/operator', name: 'operator', component: () => import('../views/OperatorView.vue') },
+  { path: '/platform', name: 'platform', component: () => import('../views/PlatformAdminView.vue') },
   { path: '/ai-config', name: 'ai-config', component: () => import('../views/AiConfigView.vue') },
+  { path: '/knowledge-preview', name: 'knowledge-preview', component: () => import('../views/KnowledgePreviewView.vue') },
   { path: '/financing', name: 'financing', component: () => import('../views/FinancingView.vue') },
   { path: '/forecast', name: 'forecast', component: () => import('../views/ForecastView.vue') },
   { path: '/analysis', name: 'analysis', component: () => import('../views/AnalysisView.vue') },
@@ -34,6 +40,26 @@ const router = createRouter({
   history: createWebHashHistory(),
   routes,
   scrollBehavior: () => ({ top: 0 })
+});
+
+const BUSINESS_ROUTE_NAMES = new Set(['home', 'tasks', 'department', 'platform', 'ai-config', 'knowledge-preview', 'financing', 'forecast', 'analysis', 'audit', 'reimburse', 'upload-review']);
+
+function currentPlatformRole(): PlatformRole {
+  const value = window.localStorage.getItem(PLATFORM_STORAGE_KEYS.role);
+  return value === 'business' || value === 'department_admin' || value === 'operator' || value === 'super_admin'
+    ? value
+    : 'department_admin';
+}
+
+router.beforeEach(to => {
+  const role = currentPlatformRole();
+  const routeName = typeof to.name === 'string' ? to.name : '';
+  if (role === 'operator' && !['operator', 'ai-config', 'knowledge-preview'].includes(routeName)) return { name: 'operator' };
+  if (routeName === 'operator' && role !== 'operator' && role !== 'super_admin') return { name: 'home' };
+  if (routeName === 'department' && role !== 'department_admin' && role !== 'super_admin') return { name: 'home' };
+  if (routeName === 'platform' && role !== 'super_admin') return { name: 'home' };
+  if (routeName && !BUSINESS_ROUTE_NAMES.has(routeName) && routeName !== 'operator') return { name: 'home' };
+  return true;
 });
 
 // 任务跟踪：上传页标记进行中流程；智能体页面标记访问并流转确认实例为 analysis。

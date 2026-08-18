@@ -18,6 +18,7 @@ export const v2BotConfigs: Record<string, BotConfig> = {
       },
       transport: { type: 'fastgpt', configKey: 'FASTGPT_CONFIG', stream: true, detail: false },
       capabilities: ['fastgpt-chat', 'quick-actions', 'markdown-render', 'scenario-simulation'],
+      suggestedQuestions: ['未来我有一笔租金支出，会对我有什么影响？', '未来我有一笔理财投资，会对我有什么影响？', '未来我有一笔融资，会对我有什么影响？', '情况有变，我要修改我的原始预测值'],
       quickActions: [
         { label: '✏️ 修改我的预测值', type: 'reply', reply: '请告诉我哪笔费用（如租金、应收款）在未来会增减，例如：「把给供应商A的100万付款推迟15天」，我会识别意图并请您确认后更新基线。' },
         { label: '🧪 沙盘推演提问', type: 'reply', reply: '请提出您的假设，例如：「我账上有500万，想买一个3个月的理财，会影响资金使用吗？」我会结合预测水位与安全线为您测算。' },
@@ -43,7 +44,7 @@ export const v2BotConfigs: Record<string, BotConfig> = {
       },
       transport: { type: 'fastgpt', configKey: 'FASTGPT_CONFIG', stream: true, detail: false },
       capabilities: ['fastgpt-chat', 'quick-actions', 'markdown-render', 'report-edit'],
-      // 猜你想问由页面 hooks 注入（quickActions 需要页面词表）。
+      suggestedQuestions: ['当前整体的有息负债余额是多少？', '未来三个月内有哪些融资即将到期？是否存在集中兑付风险？', '当前存量融资的加权平均综合成本率是多少？', '各主要授信银行的授信总额、已用额度和剩余可用额度分别是多少？'],
       quickActions: []
     },
 
@@ -62,6 +63,7 @@ export const v2BotConfigs: Record<string, BotConfig> = {
       },
       transport: { type: 'fastgpt', configKey: 'FASTGPT_CONFIG', stream: true, detail: false },
       capabilities: ['fastgpt-chat', 'quick-actions', 'markdown-render'],
+      suggestedQuestions: ['当前面板怎么用？', '本月毛利率下降的主要原因是什么？', '哪些指标出现了异常变化？'],
       quickActions: [
         { label: '当前面板怎么用？', type: 'reply', reply: '① 点击左侧图表 / 卡片锁定分析对象（AI 保持静默）；② 在右栏选择追问按钮，或直接在这里输入问题。锚点上下文会随问题一起带给我。' }
       ]
@@ -82,6 +84,7 @@ export const v2BotConfigs: Record<string, BotConfig> = {
       },
       transport: { type: 'fastgpt', configKey: 'FASTGPT_CONFIG', stream: true, detail: false },
       capabilities: ['fastgpt-chat', 'quick-actions', 'markdown-render'],
+      suggestedQuestions: ['哪些报销单被 AI 打回了？', '业务招待费的报销标准是多少？', '发票连号是什么意思？', '打回后可以重新提交吗？'],
       quickActions: [
         { label: '哪些报销单被 AI 打回了？', type: 'prompt' },
         { label: '业务招待费的报销标准是多少？', type: 'prompt' },
@@ -105,6 +108,7 @@ export const v2BotConfigs: Record<string, BotConfig> = {
       },
       transport: { type: 'fastgpt', configKey: 'FASTGPT_CONFIG', stream: true, detail: false },
       capabilities: ['fastgpt-chat', 'quick-actions', 'markdown-render'],
+      suggestedQuestions: ['银行账户开户需要提交哪些材料？', '目标银行不在白名单内怎么处理？', '融资申请审核关注哪些财务指标？', '审批意见可以人工修改吗？'],
       quickActions: [
         { label: '银行账户开户需要提交哪些材料？', type: 'prompt' },
         { label: '目标银行不在白名单内怎么处理？', type: 'prompt' },

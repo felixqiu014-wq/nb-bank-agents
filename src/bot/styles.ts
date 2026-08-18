@@ -169,13 +169,14 @@ export function ensureBotStyles() {
 
     /* ---------- 快捷入口（消息内建议 + composer 上方 chips 共用） ---------- */
     .bot-shell .bot-quick-actions,
-    .bot-shell .quick-actions {
+    .bot-shell .quick-actions,
+    .bot-shell .bot-configured-suggestions {
       display: flex;
       flex-wrap: wrap;
       gap: 8px;
       margin-top: 2px;
     }
-    .bot-shell .bot-suggestions { align-self: flex-start; max-width: 92%; margin: -2px 0 8px; padding-left: 4px; }
+    .bot-shell .bot-suggestions { align-self: flex-start; max-width: 100%; margin: -2px 0 8px; padding-left: 4px; }
     .bot-shell .bot-suggestions-title {
       flex: 0 0 100%;
       color: var(--brand-deep, #b25e00);
@@ -189,7 +190,9 @@ export function ensureBotStyles() {
       animation: botSuggestionIn .22s var(--expo, ease) forwards;
     }
     .bot-shell .bot-quick-actions button,
-    .bot-shell .quick-actions button {
+    .bot-shell .quick-actions button,
+    .bot-shell .bot-configured-suggestions button {
+      max-width: 100%;
       min-height: 32px;
       padding: 0 11px;
       border: 1px solid var(--line, rgba(42,36,28,.14));
@@ -199,18 +202,21 @@ export function ensureBotStyles() {
       cursor: pointer;
       font-size: 12px;
       font-weight: 500;
+      text-align: left;
       transition: color .18s var(--expo, ease), background .18s var(--expo, ease),
                   border-color .18s var(--expo, ease), transform .18s var(--expo, ease);
     }
     .bot-shell .bot-quick-actions button:hover,
-    .bot-shell .quick-actions button:hover {
+    .bot-shell .quick-actions button:hover,
+    .bot-shell .bot-configured-suggestions button:hover {
       border-color: var(--line-gold, rgba(255,133,3,.5));
       color: var(--brand, #ff8503);
       background: var(--brand-faint, rgba(255,133,3,.08));
       transform: translateY(-1px);
     }
     .bot-shell .bot-quick-actions button:active,
-    .bot-shell .quick-actions button:active { transform: translateY(0) scale(.97); }
+    .bot-shell .quick-actions button:active,
+    .bot-shell .bot-configured-suggestions button:active { transform: translateY(0) scale(.97); }
 
     /* ---------- 工具栏 ---------- */
     .bot-shell .bot-toolbar {

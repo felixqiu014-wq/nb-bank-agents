@@ -13,8 +13,10 @@ export type BotCapability =
   | string;
 
 export interface BotQuickAction {
+  id?: string;
   label: string;
   type: 'navigate' | 'prompt' | 'reply' | 'local' | string;
+  enabled?: boolean;
   url?: string;
   reply?: string;
   action?: string;
@@ -46,6 +48,12 @@ export interface BotUiConfig {
 export interface BotTransportConfig {
   type: 'fastgpt' | string;
   configKey?: string;
+  appId?: string;
+  model?: string;
+  temperature?: number;
+  maxTokens?: number;
+  contextWindow?: number;
+  historyTurns?: number;
   stream?: boolean;
   detail?: boolean;
   serviceKey?: string;
@@ -72,9 +80,14 @@ export interface BotConfig {
   ui: BotUiConfig;
   transport: BotTransportConfig;
   capabilities: BotCapability[];
+  suggestedQuestions?: string[];
   quickActions?: BotQuickAction[];
   variables?: Record<string, unknown> | ((context: Record<string, unknown>) => Record<string, unknown>);
   intents?: BotIntent[];
+}
+
+export interface BotBasicProfile {
+  detail: string;
 }
 
 export interface SavedBotConfig {
@@ -84,7 +97,39 @@ export interface SavedBotConfig {
   subtitle: string;
   greetings: string[];
   welcome: string;
+  basicProfile: BotBasicProfile;
   abilities: Record<string, boolean>;
+  ui: {
+    placeholder: string;
+    mode: string;
+    placement: string;
+    markdown: boolean;
+    upload: boolean;
+    taskQueue: boolean;
+    maxFileSize: number;
+    suggestionLimit: number;
+  };
+  prompt: {
+    system: string;
+    userExample: string;
+  };
+  runtime: {
+    provider: string;
+    configKey: string;
+    appId: string;
+    model: string;
+    temperature: number;
+    maxTokens: number;
+    contextWindow: number;
+    historyTurns: number;
+    stream: boolean;
+    detail: boolean;
+  };
+  knowledgeBaseIds: string[];
+  mappingTemplateId?: string;
+  mappingCoverageUpdatedAt?: string;
+  suggestedQuestions: string[];
+  quickActions: BotQuickAction[];
 }
 
 export interface BotSendOptions {

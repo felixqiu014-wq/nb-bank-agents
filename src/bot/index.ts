@@ -9,10 +9,11 @@ export { registerBot, listBots, BotRuntime };
 export function mountBot(
   botKey: string,
   target: string | HTMLElement,
-  adapter: BotAdapterLike = {}
+  adapter: BotAdapterLike = {},
+  overrides: Pick<BotConfig, 'suggestedQuestions'> = {}
 ): BotRuntime {
   const root = resolveRoot(target);
-  const config = getBotConfig(botKey);
+  const config = { ...getBotConfig(botKey), ...overrides };
   return new BotRuntime({ root, config, adapter }).mount();
 }
 

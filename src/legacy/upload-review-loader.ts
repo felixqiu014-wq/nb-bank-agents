@@ -245,7 +245,7 @@ export async function loadUploadReviewLegacy(
     if (session.signal.aborted) throw abortError();
 
     const controller = await import('../pages/upload-review/upload-review-controller');
-    const disposeController = controller.mountUploadReviewController({ scope });
+    const disposeController = controller.mountUploadReviewController({ scope, target: String(query.target || '') });
     if (disposeController) disposers.push(disposeController);
     if (session.signal.aborted) throw abortError();
 

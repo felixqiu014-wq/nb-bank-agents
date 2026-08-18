@@ -2,6 +2,7 @@
 // Controller 只协调 DOM 事件和页面 API，不直接修改业务数据。
 
 import { mountBot } from '../../bot/index';
+import { loadConfig } from '../../bot/ai-config-data';
 import type { BotRuntimeLike } from '../../types/bot';
 import type { UploadReviewPageApi } from '../../types/upload-review';
 
@@ -13,6 +14,7 @@ type ControllerWindow = Window & {
 
 export interface UploadReviewControllerOptions {
   scope?: HTMLElement | null;
+  target?: string;
 }
 
 function invokeApi(
@@ -26,7 +28,7 @@ function invokeApi(
 }
 
 export function mountUploadReviewController(
-  { scope = null }: UploadReviewControllerOptions = {}
+  { scope = null, target = '' }: UploadReviewControllerOptions = {}
 ): () => void {
   const pageWindow = window as ControllerWindow;
   const root = scope || document;
@@ -102,9 +104,10 @@ export function mountUploadReviewController(
   };
   const guideRoot = query<HTMLElement>('#guideRoot');
   if (!guideRoot) throw new Error('缺少 #guideRoot，上传审阅页机器人无法启动');
-  runtime = mountBot('upload-review', guideRoot, {
+  const targetBotConfig = target ? loadConfig().bots[target] : undefined;
+  const botAdapter = {
     actions: botActions,
-    send: (text, { runtime: botRuntime }) => (
+    send: (text: string, { runtime: botRuntime }: { runtime: BotRuntimeLike }) => (
       invokeApi(pageApi, 'sendUploadReviewBotQuestion', text, { runtime: botRuntime })
     ),
     getContext: () => {
@@ -113,7 +116,10 @@ export function mountUploadReviewController(
         ? context as Record<string, unknown>
         : {};
     }
-  });
+  };
+  runtime = targetBotConfig
+    ? mountBot('upload-review', guideRoot, botAdapter, { suggestedQuestions: targetBotConfig.suggestedQuestions })
+    : mountBot('upload-review', guideRoot, botAdapter);
   pageWindow.uploadReviewBotRuntime = runtime;
 
   return function disposeUploadReviewController(): void {

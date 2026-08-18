@@ -118,6 +118,26 @@ describe('BotRuntime AI 能力链路', () => {
     runtime.destroy();
   });
 
+  it('挂载后展示配置的问题，并可点击发送', async () => {
+    const send = vi.fn().mockResolvedValue({ answer: '已回答' });
+    const runtime = new BotRuntime({
+      root,
+      config: { ...config, suggestedQuestions: ['未来三个月有哪些融资到期？'] },
+      adapter: { send }
+    });
+    runtime.mount();
+    await new Promise(resolve => setTimeout(resolve, 20));
+
+    const suggestion = runtime.messages?.querySelector<HTMLButtonElement>('[data-bot-suggestion]');
+    expect(suggestion?.textContent).toBe('未来三个月有哪些融资到期？');
+    suggestion?.click();
+    await new Promise(resolve => setTimeout(resolve, 0));
+
+    expect(runtime.messages?.textContent).toContain('未来三个月有哪些融资到期？');
+    expect(send).toHaveBeenCalledWith('未来三个月有哪些融资到期？', expect.objectContaining({ runtime }));
+    runtime.destroy();
+  });
+
   it('高置信度业务修改意图先展示确认卡，确认后才执行本地 Use Case', async () => {
     const onConfirm = vi.fn(async (_text, _matched, helpers) => {
       helpers.reply('已完成修改');

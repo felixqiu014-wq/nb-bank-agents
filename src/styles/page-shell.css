@@ -7,7 +7,7 @@
 
 /* ================= 页面骨架 ================= */
 
-.stage { min-height: 100vh; margin-left: 88px; padding-bottom: 90px; }
+.stage { min-height: 100vh; margin-left: 168px; padding-bottom: 90px; }
 
 .stage-top {
   display: flex; align-items: center; justify-content: space-between; gap: 16px 20px; flex-wrap: wrap;

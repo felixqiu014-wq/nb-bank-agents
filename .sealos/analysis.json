@@ -1,0 +1,52 @@
+{
+  "generated_at": "2026-08-18T03:20:00.000Z",
+  "project": {
+    "github_url": "https://github.com/SNKK2/ningbo-bank-frontend.git",
+    "work_dir": "/Users/felixqiu/Documents/nb-bank-agents",
+    "repo_name": "ningbo-bank-frontend",
+    "branch": "main"
+  },
+  "score": {
+    "total": 2,
+    "verdict": "Poor",
+    "dimensions": {
+      "statelessness": 0,
+      "config": 2,
+      "scalability": 0,
+      "startup": 0,
+      "observability": 0,
+      "boundaries": 0
+    }
+  },
+  "language": "node",
+  "all_languages": ["node"],
+  "framework": "vue/vite",
+  "package_manager": "npm",
+  "port": 8080,
+  "databases": [],
+  "runtime_version": {
+    "node": "22",
+    "source": "docker-build",
+    "nginx": "1.27"
+  },
+  "env_vars": {
+    "FASTGPT_BASE_URL": {
+      "category": "optional",
+      "description": "FastGPT service URL; unused in frontend-only deployment",
+      "default": "https://cloud.fastgpt.cn"
+    },
+    "FASTGPT_API_KEY": {
+      "category": "optional",
+      "description": "FastGPT API key; intentionally not configured for this deployment",
+      "default": ""
+    },
+    "CALLBACK_TOKEN": {
+      "category": "optional",
+      "description": "BFF callback token; BFF is not included in this frontend-only deployment",
+      "default": ""
+    }
+  },
+  "has_dockerfile": true,
+  "complexity_tier": "L1",
+  "image_ref": null
+}

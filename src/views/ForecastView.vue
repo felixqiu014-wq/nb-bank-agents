@@ -1,15 +1,7 @@
 <template>
   <div class="forecast-page">
     <!-- 标尺导航 -->
-    <aside class="rail">
-      <RouterLink class="rail-logo" to="/" aria-label="宁波银行首页"><img src="/assets/bon-logo.png" alt="宁波银行标志" /></RouterLink>
-      <nav class="rail-nav" aria-label="主导航">
-        <RouterLink to="/"><i>首</i><span>首页</span></RouterLink>
-        <button class="rail-nav-queue" type="button" @click="toggleTaskQueue"><i>队</i><span>任务队列</span></button>
-        <RouterLink to="/ai-config"><i>置</i><span>AI配置</span></RouterLink>
-      </nav>
-      <span class="rail-foot">BANK OF NINGBO</span>
-    </aside>
+    <AgentRail active="forecast" />
 
     <main class="stage">
       <header class="stage-top" data-reveal :class="{ in: revealed }" style="--i:0">
@@ -233,9 +225,8 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import { RouterLink } from 'vue-router';
-import { useTaskQueue } from '../composables/useTaskQueue';
+import AgentRail from '../components/AgentRail.vue';
 
-const { toggle: toggleTaskQueue } = useTaskQueue();
 import { v2BotConfigs } from '../bot/v2-bot-configs';
 import DataStateNotice from '../components/DataStateNotice.vue';
 import { agentData } from '../domain/agent-data';

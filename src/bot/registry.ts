@@ -9,7 +9,30 @@ interface SavedAIBotConfig {
   subtitle?: string;
   greetings?: string[];
   welcome?: string;
+  suggestedQuestions?: string[];
   abilities?: Record<string, boolean>;
+  ui?: {
+    placeholder?: string;
+    mode?: string;
+    placement?: string;
+    markdown?: boolean;
+    upload?: boolean;
+    taskQueue?: boolean;
+    maxFileSize?: number;
+    suggestionLimit?: number;
+  };
+  runtime?: {
+    configKey?: string;
+    appId?: string;
+    model?: string;
+    temperature?: number;
+    maxTokens?: number;
+    contextWindow?: number;
+    historyTurns?: number;
+    stream?: boolean;
+    detail?: boolean;
+  };
+  quickActions?: BotConfig['quickActions'];
   [key: string]: unknown;
 }
 
@@ -35,7 +58,9 @@ export function registerDefaultBots(): void {
 export function getBotConfig(botKey: string): BotConfig {
   const config = registry.get(botKey);
   if (!config) throw new Error(`未找到机器人配置：${botKey}`);
-  return config;
+  const current = mergeAIConfig(config, loadAIConfig(), botKey);
+  registry.set(botKey, current);
+  return current;
 }
 
 export function listBots(): Array<{ key: string; config: BotConfig }> {
@@ -81,8 +106,34 @@ function mergeAIConfig(
       avatar: saved.avatar || ui.avatar,
       title: saved.name || ui.title,
       subtitle: saved.subtitle || ui.subtitle,
-      welcome: saved.welcome || ui.welcome
+      welcome: saved.welcome || ui.welcome,
+      placeholder: saved.ui?.placeholder || ui.placeholder,
+      mode: saved.ui?.mode || ui.mode,
+      placement: saved.ui?.placement || ui.placement,
+      markdown: saved.ui?.markdown ?? ui.markdown,
+      upload: saved.ui?.upload ?? ui.upload,
+      taskQueue: saved.ui?.taskQueue ?? ui.taskQueue,
+      maxFileSize: saved.ui?.maxFileSize || ui.maxFileSize,
+      suggestionLimit: saved.ui?.suggestionLimit || ui.suggestionLimit
     },
+    suggestedQuestions: Array.isArray(saved.suggestedQuestions)
+      ? saved.suggestedQuestions.map(question => String(question).trim()).filter(Boolean)
+      : baseConfig.suggestedQuestions,
+    transport: {
+      ...baseConfig.transport,
+      configKey: saved.runtime?.configKey || baseConfig.transport.configKey,
+      appId: saved.runtime?.appId || baseConfig.transport.appId,
+      model: saved.runtime?.model || baseConfig.transport.model,
+      temperature: saved.runtime?.temperature ?? baseConfig.transport.temperature,
+      maxTokens: saved.runtime?.maxTokens ?? baseConfig.transport.maxTokens,
+      contextWindow: saved.runtime?.contextWindow ?? baseConfig.transport.contextWindow,
+      historyTurns: saved.runtime?.historyTurns ?? baseConfig.transport.historyTurns,
+      stream: saved.runtime?.stream ?? baseConfig.transport.stream,
+      detail: saved.runtime?.detail ?? baseConfig.transport.detail
+    },
+    quickActions: saved.quickActions
+      ? saved.quickActions.filter(action => action.enabled !== false)
+      : baseConfig.quickActions,
     capabilities: filterCapabilities(baseConfig.capabilities || [], saved.abilities || {})
   };
 }

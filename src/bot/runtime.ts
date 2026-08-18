@@ -79,6 +79,7 @@ export class BotRuntime implements BotRuntimeLike {
     this.collectElements();
     this.bindEvents();
     this.mounted = true;
+    this.appendSuggestedQuestions({ limit: this.config.ui.suggestionLimit || 3 });
     return this;
   }
 
@@ -133,6 +134,13 @@ export class BotRuntime implements BotRuntimeLike {
     if (quickNode && this.root.contains(quickNode)) {
       const index = Number(quickNode.dataset.botQuick);
       await this.runConfiguredAction(this.config.quickActions?.[index]);
+    }
+
+    const suggestionNode = target.closest<HTMLElement>('[data-bot-suggestion]');
+    if (suggestionNode && this.root.contains(suggestionNode)) {
+      const index = Number(suggestionNode.dataset.botSuggestion);
+      const question = this.config.suggestedQuestions?.[index]?.trim();
+      if (question) await this.sendSuggestedQuestion(question);
     }
 
     const toolbarNode = target.closest<HTMLElement>('[data-bot-toolbar]');
@@ -243,6 +251,40 @@ export class BotRuntime implements BotRuntimeLike {
         button.type = 'button';
         button.dataset.botQuick = String(item.index);
         button.textContent = item.label;
+        button.className = 'bot-suggestion-btn';
+        wrap.appendChild(button);
+        this.scrollMessages();
+      }, order * 140);
+      this.suggestionTimers.add(timer);
+    });
+    this.scrollMessages();
+    return wrap;
+  }
+
+  appendSuggestedQuestions({ limit = 3 }: QuickActionOptions = {}): HTMLDivElement | null {
+    const questions = (this.config.suggestedQuestions || [])
+      .map(question => question.trim())
+      .filter(Boolean)
+      .slice(0, limit);
+    if (!questions.length || !this.messages) return null;
+
+    const wrap = document.createElement('div');
+    wrap.className = 'bot-suggestions bot-configured-suggestions';
+    wrap.dataset.botSuggestions = 'configured';
+    const title = document.createElement('span');
+    title.className = 'bot-suggestions-title';
+    title.textContent = '猜你想问';
+    wrap.appendChild(title);
+    this.messages.appendChild(wrap);
+
+    questions.forEach((question, order) => {
+      const timer = window.setTimeout(() => {
+        this.suggestionTimers.delete(timer);
+        if (this.destroyed || !wrap.isConnected) return;
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.botSuggestion = String(order);
+        button.textContent = question;
         button.className = 'bot-suggestion-btn';
         wrap.appendChild(button);
         this.scrollMessages();
@@ -430,6 +472,11 @@ export class BotRuntime implements BotRuntimeLike {
       this.appendMessage(errorMessage(error), 'bot');
       return null;
     }
+  }
+
+  private async sendSuggestedQuestion(question: string): Promise<void> {
+    this.appendMessage(question, 'user');
+    await this.send(question);
   }
 
   private scrollMessages(): void {
