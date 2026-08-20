@@ -70,6 +70,17 @@
 .suggested-question-delete { display: inline-grid; place-items: center; width: 28px; height: 28px; border: 0; background: transparent; color: var(--ink-mute); cursor: pointer; font-size: 20px; line-height: 1; }
 .suggested-question-delete:hover { color: var(--risk); }
 .suggested-question-empty { margin-top: 10px; padding: 14px; border: 1px dashed var(--line-strong); color: var(--ink-mute); font-size: 11px; text-align: center; }
+.workflow-config-list { display: grid; gap: 8px; padding-top: 14px; }
+.workflow-config-row { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; min-width: 0; padding: 12px; border: 1px solid var(--line); background: var(--paper); }
+.workflow-config-row:hover { border-color: var(--line-gold); }
+.workflow-config-index { color: var(--brand); font-family: var(--mono); font-size: 10px; }
+.workflow-config-main { display: grid; min-width: 0; gap: 5px; }
+.workflow-config-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.workflow-config-title strong { overflow: hidden; font-size: 12px; text-overflow: ellipsis; white-space: nowrap; }
+.workflow-config-status { flex: 0 0 auto; padding: 3px 5px; border: 1px solid var(--line-gold); color: var(--brand-deep); font-size: 9px; }
+.workflow-config-main p { margin: 0; overflow: hidden; color: var(--ink-mute); font-size: 10px; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.workflow-config-meta { display: flex; flex-wrap: wrap; gap: 12px; color: var(--ink-mute); font-family: var(--mono); font-size: 9px; }
+.workflow-config-empty { margin-top: 14px; padding: 18px; border: 1px dashed var(--line-strong); color: var(--ink-mute); font-size: 11px; text-align: center; }
 .prompt-run-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--ink-mute); font-family: var(--mono); font-size: 10px; }
 .prompt-run-row .is-good { color: var(--up); }
 .mock-response { margin-top: 10px; padding: 12px; border: 1px solid var(--line); background: var(--paper-2); }
@@ -78,6 +89,23 @@
 .mock-response p { margin: 8px 0 10px; color: var(--ink-soft); font-size: 11px; line-height: 1.7; }
 .config-tags { display: flex; flex-wrap: wrap; gap: 5px; }
 .config-tags span { padding: 4px 6px; border: 1px solid var(--line); color: var(--ink-mute); font-size: 9px; }
+.knowledge-tabs { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 14px; padding: 3px; border: 1px solid var(--line); border-radius: 99px; background: var(--paper-2); }
+.knowledge-tabs-pill { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border: 1px solid var(--line-gold); border-radius: 99px; background: var(--paper-1); box-shadow: var(--elev-1); transition: transform .4s var(--expo); }
+.knowledge-tabs button { position: relative; z-index: 1; height: 32px; border: 0; background: transparent; color: var(--ink-mute); font: inherit; font-size: 12px; cursor: pointer; transition: color .25s var(--expo), transform .18s var(--expo); }
+.knowledge-tabs button:hover { color: var(--brand-deep); }
+.knowledge-tabs button:active { transform: scale(.97); }
+.knowledge-tabs button.active { color: var(--ink); font-weight: 650; }
+.knowledge-tabs button:focus-visible { outline: 1px solid var(--brand); outline-offset: -2px; }
+.knowledge-tab-window { min-height: 242px; margin-top: 2px; overflow: hidden; }
+.knowledge-tab-panel { display: grid; gap: 2px; align-content: start; }
+.knowledge-tab-empty { display: grid; min-height: 174px; place-content: center; justify-items: center; gap: 8px; margin-top: 14px; padding: 24px; border: 1px dashed var(--line-strong); color: var(--ink-mute); text-align: center; }
+.knowledge-tab-empty strong { color: var(--ink-soft); font-size: 12px; font-weight: 650; }
+.knowledge-tab-empty span { max-width: 420px; font-size: 10px; line-height: 1.6; }
+.knowledge-slide-left-enter-active, .knowledge-slide-left-leave-active, .knowledge-slide-right-enter-active, .knowledge-slide-right-leave-active { transition: transform .32s var(--expo), opacity .32s var(--expo); }
+.knowledge-slide-left-enter-from { transform: translateX(28px); opacity: 0; }
+.knowledge-slide-left-leave-to { transform: translateX(-28px); opacity: 0; }
+.knowledge-slide-right-enter-from { transform: translateX(-28px); opacity: 0; }
+.knowledge-slide-right-leave-to { transform: translateX(28px); opacity: 0; }
 .knowledge-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; padding-top: 14px; }
 .knowledge-item { position: relative; display: grid; min-width: 0; gap: 5px; padding: 10px; border: 1px solid var(--line); border-radius: var(--r-ctrl); background: var(--paper); cursor: pointer; transition: border-color .18s var(--expo), background .18s var(--expo), transform .18s var(--expo); }
 .knowledge-item:hover { border-color: var(--line-gold); transform: translateY(-1px); }

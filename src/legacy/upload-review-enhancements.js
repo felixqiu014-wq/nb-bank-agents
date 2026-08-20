@@ -1,12 +1,13 @@
 // 上传审阅页兼容增强层。
 import { financingUpload } from '../services/financing/financing-upload';
 import { metadataRegistry } from '../services/metadata/metadata-registry';
+import { clearReviewDataset } from '../services/storage/review-dataset-store';
 import { escapeHtml } from '../utils/text';
-
-function safeInternalRoute(value, fallback = '/#/forecast') {
-  const route = String(value || '').trim();
-  return route.startsWith('/#/') ? route : fallback;
-}
+import {
+  isSupportedUploadReviewTarget,
+  UPLOAD_REVIEW_TARGET_LABELS,
+  UPLOAD_REVIEW_TARGET_ROUTES
+} from '../pages/upload-review/upload-review-targets';
 
 export function mountUploadReviewEnhancements(options = {}) {
   const sessionEvents = new AbortController();
@@ -93,8 +94,7 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
         : (requestedTarget === 'financing' ? '' : 'sheet');
       window.REVIEW_SOURCE = requestedSource || (requestedTarget === 'financing' ? 'package' : 'sheet');
       // audit 走统一上传链路，材料清单随审核场景（scene）动态生成。
-      const sharedUploadTargets = ['forecast', 'financing', 'analysis', 'audit', 'reimburse'];
-      const target = sharedUploadTargets.includes(requestedTarget) ? requestedTarget : '';
+      const target = isSupportedUploadReviewTarget(requestedTarget) ? requestedTarget : '';
       // 在 module 执行前同步暴露，避免无效 target 静默回退到资金预测。
       window.REVIEW_TARGET = target;
       // 融资管理的智能抽屉始终从当前任务开始，不提供“使用上次缓存跳过上传”捷径。
@@ -103,18 +103,14 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
       if (!target) {
         document.getElementById('uploadKicker').textContent = 'Unsupported Upload Target';
         document.getElementById('packageTitle').textContent = '请选择有效的 Agent 资料入口';
-        document.getElementById('packageHint').textContent = '统一上传页必须携带 target=forecast、financing、analysis、audit 或 reimburse，系统不会再默认套用资金预测资料包。';
+        document.getElementById('packageHint').textContent = '请从 Agent 首页进入对应的资料上传入口，系统会按当前 Agent 加载资料包。';
         document.getElementById('uploadMain').textContent = '当前地址不能开始上传';
         document.getElementById('uploadSub').textContent = '请从首页重新选择 Agent';
         document.getElementById('fileInput').disabled = true;
         const startButton = document.getElementById('startReviewBtn');
         startButton.classList.add('is-disabled');
         startButton.setAttribute('aria-disabled', 'true');
-        const homeLink = document.createElement('a');
-        homeLink.className = 'upload-skip';
-        homeLink.href = '/#/';
-        homeLink.textContent = '返回 Agent 首页 →';
-        document.getElementById('uploadSlots').replaceChildren(homeLink);
+        document.getElementById('uploadSlots').replaceChildren();
         return;
       }
 
@@ -194,23 +190,33 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
             bar = document.createElement('div');
             bar.id = BAR_ID;
             bar.className = 'cache-skip-bar';
-            bar.setAttribute('role', 'status');
+            bar.setAttribute('role', 'group');
+            bar.setAttribute('aria-label', '已确认资料提示');
             uploadStage.insertBefore(bar, uploadStage.firstChild);
+            listen(bar, 'click', function (event) {
+              var discardButton = event.target instanceof Element
+                ? event.target.closest('.upload-cache-discard')
+                : null;
+              if (!discardButton) return;
+              event.preventDefault();
+              clearReviewDataset(currentTarget);
+              syncBar();
+            });
           }
           var confirmedAt = formatConfirmedAt(summary.raw.confirmedAt);
           var metadata = metadataRegistry.get(currentTarget);
-          var targetLabel = metadata && metadata.label ? metadata.label : '当前场景';
-          var analysisPage = safeInternalRoute(metadata && metadata.analysisPage
-            ? (window.REVIEW_ROUTE_MAP?.[metadata.analysisPage] || metadata.analysisPage)
-            : '/#/forecast');
+          var targetLabel = metadata && metadata.label
+            ? metadata.label
+            : UPLOAD_REVIEW_TARGET_LABELS[currentTarget] || '当前场景';
+          var analysisPage = UPLOAD_REVIEW_TARGET_ROUTES[currentTarget] || '#/';
           bar.title = '数据来源：当前浏览器 localStorage.' + DATA_KEY + '；按 Agent 隔离，由上一次点击“确认审阅”写入，不代表本次尚未确认的上传内容。';
           var parts = [summary.fileCount + ' 个文件'];
           if (summary.tableCount) parts.push(summary.tableCount + ' 个表格 / ' + summary.recordCount + ' 条记录');
           if (summary.documentCount) parts.push(summary.documentCount + ' 份文本画布');
           if (summary.extractionCount) parts.push(summary.extractionCount + ' 条元数据');
-          bar.innerHTML = '<span>' + escapeHtml(targetLabel) + ' · 上次已确认的本地缓存' + (confirmedAt ? '（' + escapeHtml(confirmedAt) + '）' : '')
-            + '：<b>' + escapeHtml(parts.join('、')) + '</b>。</span><a class="upload-skip" href="' + escapeHtml(analysisPage)
-            + '">使用缓存进入分析页 →</a>';
+          bar.innerHTML = '<span>' + escapeHtml(targetLabel) + ' · 上次已确认资料' + (confirmedAt ? '（' + escapeHtml(confirmedAt) + '）' : '')
+            + '：<b>' + escapeHtml(parts.join('、')) + '</b>。</span><span class="upload-cache-actions"><a class="upload-skip" href="' + escapeHtml(analysisPage)
+            + '">继续使用已确认资料</a><button class="upload-cache-discard" type="button">放弃</button></span>';
           bar.hidden = isReviewStage();
         }
 
@@ -225,7 +231,7 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
 
       const packages = {
         forecast: {
-          kicker: 'Cash Forecast Package',
+          kicker: '资金预测资料',
           title: '资金预测资料包',
           hint: '上传银行流水、应收应付、票据、授信等资金文件；点击资料卡或直接把文件拖进来，支持 Excel / CSV / PDF / Word。',
           slots: [
@@ -238,7 +244,7 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
           ]
         },
         financing: {
-          kicker: 'Financing Package',
+          kicker: '融资管理资料',
           title: '融资管理资料包',
           /* 客户意见（0802）：取消强制上传 6 类文件的限制，用户自由选择上传。
              requiredCount = 0 → 不设置必交卡；上传任意 1 份即可开始解析。 */
@@ -255,10 +261,21 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
         },
         /* V2：经营分析资料包（资料卡定义来自元数据注册表） */
         analysis: {
-          kicker: 'Business Analysis Package',
+          kicker: '经营分析资料',
           title: '经营分析资料包',
           hint: '上传各子公司的标准报表（预算表为非标准格式，系统可解析）；点击资料卡或直接把文件拖进来。',
           slots: metadataRegistry.get('analysis')?.packageSlots || []
+        },
+        bill: {
+          kicker: '票据管理资料',
+          title: '票据管理资料包',
+          hint: '上传票据影像、历史票据台账或补充说明；支持 JPG / PNG / PDF / OFD / Excel，确认审阅后生成票据台账。',
+          requiredCount: 0,
+          slots: [
+            ['01', '票据影像', '电子票据、纸质票据扫描件或二维码截图', 'JPG / PNG / PDF / OFD'],
+            ['02', '票据台账', '历史票据明细，支持批量导入并校验字段', 'Excel / CSV'],
+            ['03', '补充说明', '合同、回单或其他票据佐证材料', 'PDF / Word / Excel']
+          ]
         }
       };
 
@@ -307,7 +324,7 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
         const slots = scene.materials.map((m, i) => [String(i + 1).padStart(2, '0'), m[0], m[1], 'PDF / Word / Excel']);
         slots.push([String(slots.length + 1).padStart(2, '0'), '补充说明', '其他佐证材料，可多份上传', 'PDF / Word']);
         return {
-          kicker: 'Application Review Package',
+          kicker: '申请审核资料',
           title: `申请审核材料包 · ${scene.label}`,
           hint: '按审核模板清单上传申请材料，材料可按需选择；上传任意 1 份文件即可开始解析，确认审阅后进入「申请辅助审核」页。',
           // 材料清单仅作分类提示，不再要求按“必交”数量齐备。
@@ -319,7 +336,7 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
 
       /* V2：发票报销资料包——发票与支付记录双主线，确认审阅后进入「发票报销」AI 复核看板。 */
       packages.reimburse = {
-        kicker: 'Expense Reimburse Package',
+        kicker: '发票报销资料',
         title: '发票报销资料包',
         hint: '上传发票（电子发票 / OFD / 扫描件）、支付记录（银行流水 / 回单）或其他佐证材料；上传任意 1 份文件即可开始解析，确认审阅后进入「发票报销」复核看板。',
         requiredCount: 0,
@@ -340,20 +357,20 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
       if (target === 'financing' && requestedSource === 'sheet') {
         data = {
           ...fallbackData,
-          kicker: 'Financing Ledger Intelligence',
+          kicker: '融资台账智能上传',
           title: '智能上传融资台账',
           hint: '上传一个或多个 Excel / CSV 台账文件；系统会按工作表名称自动识别贷款、债券、其他明细、授信和还款计划，并在审阅页逐表确认。上传任意 1 份文件即可开始解析。',
           requiredCount: 0,
-          slots: [['01', '融资台账 / Sheet 文件', '支持多 Sheet、多文件；AI 按模板识别业务表并合并到对应台账', 'Excel / CSV']]
+          slots: [['01', '融资台账文件', '支持多个工作表、多文件；按模板识别业务表并合并到对应台账', 'Excel / CSV']]
         };
-        slotDefinitions = [{ id: 'financing-ledger-file', label: '融资台账 / Sheet 文件', primaryTableId: '', relatedTableIds: [] }];
+        slotDefinitions = [{ id: 'financing-ledger-file', label: '融资台账文件', primaryTableId: '', relatedTableIds: [] }];
       } else if (target === 'financing' && requestedSource === 'contract') {
         const definition = allSlotDefinitions.find(item => item.id === 'loan-contract') || {
           id: 'loan-contract', label: '贷款合同', primaryTableId: 'financingLedger', relatedTableIds: []
         };
         data = {
           ...fallbackData,
-          kicker: 'Financing Contract',
+          kicker: '融资合同',
           title: '贷款合同解析',
           hint: '本次只上传贷款合同；解析并确认合同字段后，转换为一条融资台账记录。上传任意 1 份文件即可开始解析。',
           requiredCount: 0,
@@ -366,7 +383,7 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
         };
         data = {
           ...fallbackData,
-          kicker: 'Financing Other Files',
+          kicker: '其他融资文件',
           title: '其他融资文件',
           hint: '本次只上传其他融资文件；文件默认归档，不自动新增融资台账。上传任意 1 份文件即可开始解析。',
           requiredCount: 0,
@@ -379,7 +396,7 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
         };
         data = {
           ...fallbackData,
-          kicker: 'LPR Rate Intelligence',
+          kicker: 'LPR 利率智能上传',
           title: '智能上传 LPR 利率文件',
           hint: '支持 Excel / CSV / PDF / Word；系统会识别期限、利率值和生效日期，确认后更新 LPR 数据，不写入融资台账。上传任意 1 份文件即可开始解析。',
           requiredCount: 0,
@@ -389,7 +406,7 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
       } else if (target === 'financing' && requestedSource === 'report-template') {
         data = {
           ...fallbackData,
-          kicker: 'Report Template Intelligence',
+          kicker: '报告模板智能上传',
           title: '智能上传报告模板',
           hint: '上传本公司报告模板（Word / PDF）；系统会解析并归档模板，不会写入融资台账。上传任意 1 份文件即可开始解析。',
           requiredCount: 0,
@@ -404,7 +421,7 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
       const startReviewBtn = document.getElementById('startReviewBtn');
       const assignments = new Map();
       let pendingStartSlot = null;
-      // 所有资料卡均为可选：上传任意 1 份文件后即可开始解析进入 Review。
+      // 所有资料卡均为可选：上传任意 1 份文件后即可开始解析进入审阅。
       // 保留资料包里的 requiredCount 字段仅作兼容，不再作为前置拦截条件。
       // 合同/其他入口只有一个业务卡片，不把这张卡同时当作“补充说明”卡，避免 File 被包装成数组。
       // 直接进入 target=financing（或 source=package）展示完整资料包；抽屉入口的明确 source 才使用单任务卡。
@@ -424,7 +441,7 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
             : target === 'financing' && requestedSource === 'report-template'
               ? '本次为报告模板归档：确认解析结果后，系统保存模板供报告生成使用。'
               : target === 'financing' && requestedSource === 'sheet'
-                ? '本次为智能台账上传：系统会按 Sheet 名称自动识别对应模板表，确认后增量合并。'
+                ? '本次为智能台账上传：系统会按工作表名称自动识别对应模板表，确认后增量合并。'
                 : '';
       document.getElementById('packageHint').textContent = sourceHint || data.hint;
       slots.innerHTML = data.slots.map(([no, name, desc], index) => `
@@ -534,7 +551,7 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
         const count = assignedFilesInOrder().length;
         uploadMainEl.textContent = count ? `已选择 ${count} 份文件` : '自由选择上传文件';
         uploadSubEl.textContent = extraMessage || (count
-          ? '文件已接收，点击「开始解析」进入 Review'
+          ? '文件已接收，点击「开始解析」进入审阅'
           : '不限文件类别与数量，上传任意 1 份后点击「开始解析」');
       }
 
@@ -745,7 +762,7 @@ const uploadReviewParams = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ ||
           }
           resultText = uploadSource === 'contract'
             ? (merged.duplicate ? '已更新原合同记录' : '已新增 1 条融资合同记录')
-            : uploadSource === 'other' ? '其他文件已归档，未自动写入台账' : 'Sheet 数据已按表合并到融资台账';
+            : uploadSource === 'other' ? '其他文件已归档，未自动写入台账' : '工作表数据已按表合并到融资台账';
         }
         v2toast(resultText + '；学习词典累计 ' + n + ' 条');
       } else {

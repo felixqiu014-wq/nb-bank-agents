@@ -9,6 +9,11 @@
 
 .stage { min-height: 100vh; margin-left: 168px; padding-bottom: 90px; }
 
+/* 详情页业务内容不贴住主工作区两侧，标题带保留自己的对齐体系。 */
+.stage > :not(.stage-top):not(.title-band) {
+  margin-inline: clamp(22px, 3.5vw, 52px);
+}
+
 .stage-top {
   display: flex; align-items: center; justify-content: space-between; gap: 16px 20px; flex-wrap: wrap;
   padding: 20px clamp(22px, 3.5vw, 52px);
@@ -26,6 +31,43 @@
   padding: clamp(26px, 4.5vh, 46px) clamp(22px, 3.5vw, 52px) 20px;
 }
 .title-band .sub { max-width: 720px; margin: 12px 0 0; color: var(--ink-mute); font-size: 13px; line-height: 1.9; }
+
+.agent-title-stack {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+.agent-heading-row {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.agent-heading-row > .display { min-width: 0; }
+
+@media (max-width: 760px) {
+  .stage {
+    margin-left: 64px;
+    padding-bottom: 72px;
+  }
+
+  .stage > :not(.stage-top):not(.title-band) {
+    margin-inline: 14px;
+  }
+
+  .title-band {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 14px;
+    padding: 24px 14px 16px;
+  }
+
+  .title-band > * {
+    max-width: 100%;
+  }
+}
 
 /* 面板基座：.panel 容器 + .section-head/.panel-head 头（两者同构，后者为审核页命名） */
 .panel { border: 1px solid var(--line); border-radius: 3px; background: var(--paper-1); }
@@ -73,7 +115,7 @@
 .mini-btn.is-primary:hover { filter: brightness(1.08); color: #fff; }
 .mini-btn:disabled { opacity: .45; cursor: not-allowed; }
 
-/* 无蒙版弹层：仅挂载内容面板，不创建全屏背景层或阻止页面交互。 */
+/* 审阅内容弹层：全屏遮罩锁定页面层级，内容面板保持聚焦。 */
 .modal-layer,
 .tpl-layer {
   position: fixed;
@@ -83,7 +125,8 @@
   align-items: center;
   justify-content: center;
   padding: 24px;
-  pointer-events: none;
+  background: rgba(42, 36, 28, .28);
+  pointer-events: auto;
 }
 .modal-layer > *,
 .tpl-layer > * { pointer-events: auto; }
@@ -202,9 +245,9 @@
 .seg-mini button:last-child { border-right: 0; }
 .seg-mini button:hover { color: var(--brand); background: rgba(42, 36, 28, .035); }
 .seg-mini button.active {
-  background: rgba(255, 133, 3, .08);
+  background: transparent;
   color: var(--brand);
-  box-shadow: inset 0 0 0 1px rgba(255, 133, 3, .45);
+  box-shadow: none;
 }
 .seg-mini button.active::after { transform: scaleX(1); }
 .seg-mini button:active { transform: scale(.97); }
@@ -212,6 +255,57 @@
 /* 图表容器基座（各页面高度由业务 CSS 给定） */
 .chart-box { position: relative; width: 100%; }
 .chart-box > div { width: 100%; }
+
+/* 所有 Agent 图表共用：挂到 body，按图表边缘自动换向并限制在视口内。 */
+.bon-chart-tooltip {
+  box-sizing: border-box;
+  min-width: 0 !important;
+  max-width: 220px !important;
+  padding: 8px 10px !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 3px !important;
+  background: var(--paper-1) !important;
+  box-shadow: 0 8px 24px rgba(42, 36, 28, .14) !important;
+  color: var(--ink-soft) !important;
+  white-space: normal !important;
+  line-height: 1.4 !important;
+  word-break: break-word;
+}
+.bon-chart-tooltip__title {
+  max-width: 198px;
+  overflow: hidden;
+  color: var(--ink-2);
+  font-size: 11px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bon-chart-tooltip__row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  margin-top: 4px;
+  font-size: 10px;
+  line-height: 1.4;
+}
+.bon-chart-tooltip__row span {
+  display: inline-flex;
+  min-width: 0;
+  align-items: center;
+  gap: 5px;
+  overflow: hidden;
+  color: var(--ink-mute);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.bon-chart-tooltip__row strong {
+  flex: 0 0 auto;
+  color: var(--ink-2);
+  font-family: var(--mono);
+  font-weight: 600;
+  white-space: nowrap;
+}
 
 /* 综合分析条（融资预警分析 / 预测风险分析共用） */
 .risk-analysis {

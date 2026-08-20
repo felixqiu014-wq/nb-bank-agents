@@ -2,7 +2,7 @@
   <div class="platform-page">
     <PlatformRail active="tasks" />
     <main id="main-content" class="platform-main">
-      <PlatformHeader title="我的任务" subtitle="查看正在处理和已完成的 Agent 任务" />
+      <PlatformHeader title="我的任务" subtitle="查看分析中、待确认和已完成的 Agent 任务" />
 
       <section class="platform-section task-page-section">
         <div class="platform-section-head">
@@ -16,8 +16,12 @@
               <span class="task-record-agent">{{ task.agentName }}</span>
               <strong>{{ task.result?.title || `${task.agentName}任务结果` }}</strong>
               <span class="task-record-meta">{{ task.stage }} · {{ task.owner }} · 更新于 {{ formatTime(task.updatedAt) }}</span>
+              <span v-if="task.status === 'running'" class="task-progress" :aria-label="`分析进度 ${task.progress}%`">
+                <span class="task-progress-label"><span>分析进度</span><strong>{{ task.progress }}%</strong></span>
+                <span class="task-progress-track" role="progressbar" :aria-valuenow="task.progress" aria-valuemin="0" aria-valuemax="100"><i :style="{ width: `${task.progress}%` }"></i></span>
+              </span>
             </button>
-            <span class="task-status" :class="{ done: task.status === 'completed' }">{{ statusLabel(task.status) }}</span>
+            <span class="task-status" :class="{ done: task.status === 'completed', running: task.status === 'running' }">{{ statusLabel(task.status) }}</span>
             <div class="task-record-actions">
               <UiButton size="sm" @click="openDetail(task.taskId)">查看详情</UiButton>
               <UiButton v-if="task.status === 'awaiting_confirmation'" variant="primary" size="sm" @click="confirmTask(task.taskId)">确认结果</UiButton>
@@ -43,10 +47,16 @@
           <section class="task-detail-statusbar">
             <div>
               <span class="task-detail-label">当前状态</span>
-              <strong :class="{ done: selectedTask.status === 'completed' }">{{ statusLabel(selectedTask.status) }}</strong>
+            <strong :class="{ done: selectedTask.status === 'completed', running: selectedTask.status === 'running' }">{{ statusLabel(selectedTask.status) }}</strong>
             </div>
             <span v-if="selectedTask.status === 'awaiting_confirmation'" class="task-detail-status-note">需要你确认后归档</span>
+            <span v-else-if="selectedTask.status === 'running'" class="task-detail-status-note is-running">分析进度 {{ selectedTask.progress }}%</span>
             <span v-else-if="selectedTask.status === 'completed'" class="task-detail-status-note is-done">结果已确认</span>
+          </section>
+
+          <section v-if="selectedTask.status === 'running'" class="task-detail-progress" aria-label="分析进度">
+            <div><span>分析进度</span><strong>{{ selectedTask.progress }}%</strong></div>
+            <span class="task-progress-track" role="progressbar" :aria-valuenow="selectedTask.progress" aria-valuemin="0" aria-valuemax="100"><i :style="{ width: `${selectedTask.progress}%` }"></i></span>
           </section>
 
           <section class="task-detail-facts" aria-label="任务信息">
@@ -110,7 +120,7 @@ function openDetail(taskId: string): void { selectedTaskId.value = taskId; }
 function closeDetail(): void { selectedTaskId.value = null; }
 function formatTime(value: string): string { return new Date(value).toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
 function formatDateTime(value: string): string { return new Date(value).toLocaleString('zh-CN', { year: 'numeric', month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
-function statusLabel(status: TaskRunStatus): string { return ({ queued: '排队中', running: '处理中', awaiting_confirmation: '待确认', completed: '已完成', failed: '失败' } as Record<TaskRunStatus, string>)[status]; }
+function statusLabel(status: TaskRunStatus): string { return ({ queued: '排队中', running: '分析中', awaiting_confirmation: '待确认', completed: '已完成', failed: '失败' } as Record<TaskRunStatus, string>)[status]; }
 function openAgent(key: string): void {
   const agent = agents.value.find(item => item.key === key);
   if (agent) router.push(agent.route);

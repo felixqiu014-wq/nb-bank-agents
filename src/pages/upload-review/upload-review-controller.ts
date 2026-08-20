@@ -77,8 +77,12 @@ export function mountUploadReviewController(
 
   listen(query<HTMLElement>('#confirmReviewBtn'), 'click', 'confirmReviewAction');
   listen(query<HTMLElement>('#nextStepBtn'), 'click', 'nextStepAction');
+  listen(query<HTMLElement>('#metadataToggleBtn'), 'click', 'toggleMetadataReview');
+  listen(query<HTMLElement>('#metadataReviewCloseBtn'), 'click', 'closeMetadataReview');
+  listen(query<HTMLElement>('.metadata-review-backdrop'), 'click', 'closeMetadataReview');
 
   const reviewContent = query<HTMLElement>('#reviewContent');
+  const metadataReviewHost = query<HTMLElement>('#metadataReviewHost');
   const reviewSide = query<HTMLElement>('#reviewSide');
   const documentOutline = query<HTMLElement>('#documentOutline');
   const documentRemarkPanel = query<HTMLElement>('#documentRemarkPanel');
@@ -90,6 +94,8 @@ export function mountUploadReviewController(
   listen(reviewContent, 'dragleave', 'handleReviewContentDragLeave');
   listen(reviewContent, 'drop', 'handleReviewContentDrop');
   listen(reviewContent, 'blur', 'handleReviewContentBlur', true);
+  listen(metadataReviewHost, 'click', 'handleReviewContentClick');
+  listen(metadataReviewHost, 'blur', 'handleReviewContentBlur', true);
   listen(reviewSide, 'mouseenter', 'handleReviewSideMouseEnter');
   listen(reviewSide, 'mouseleave', 'handleReviewSideMouseLeave');
   listen(documentOutline, 'click', 'handleDocumentOutlineClick');

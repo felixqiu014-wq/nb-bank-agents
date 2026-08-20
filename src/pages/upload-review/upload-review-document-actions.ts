@@ -6,7 +6,8 @@ import { extOf } from '../../utils/file';
 import { ensureXLSX } from '../../utils/vendor-loader';
 import {
   normalizeDocumentMarkdown,
-  extractWorkflowDocumentPayloads
+  extractWorkflowDocumentPayloads,
+  looseParseWorkflowPayloadList
 } from './upload-review-document-model';
 import {
   resolveDocumentParseConfig,
@@ -54,8 +55,10 @@ interface UploadItem {
   uploadFile: File;
   originalName: string;
   sheetName: string;
-  sourceKind: 'file' | 'sheet';
+  sourceKind: 'file' | 'sheet' | 'markdown';
   localBlock: DocumentTableBlock | null;
+  /** .md/.txt 本地读取的 Markdown 原文：直接渲染，不再上传 FastGPT。 */
+  localMarkdown?: string;
   uploadId?: string;
   slotId?: string;
   slotIndex?: number | null;
@@ -177,8 +180,17 @@ export function createUploadReviewDocumentActions(deps: DocumentActionsDeps) {
         const matrix = Array.isArray(rawMatrix)
           ? trimSheetMatrix(rawMatrix.filter((row): row is unknown[] => Array.isArray(row)))
           : [];
-        const header = matrix[0] || [];
-        const rows = matrix.slice(1);
+        // 定位真正表头行：跳过标题行（如第一行只有第 1 格是“科目余额表”这类表名）。
+        // 表头行 = 前几行里“非空格≥2”的第一行；其后续行才是数据。
+        let headerRowIndex = 0;
+        if (matrix.length > 1) {
+          const nonEmpty = (row: unknown[]) => row.filter(c => c !== '' && c != null).length;
+          for (let i = 0; i < Math.min(3, matrix.length); i++) {
+            if (nonEmpty(matrix[i]) >= 2) { headerRowIndex = i; break; }
+          }
+        }
+        const header = matrix[headerRowIndex] || [];
+        const rows = matrix.slice(headerRowIndex + 1);
         const columns = header.length
           ? header.map((cell, index) => cell || `字段${index + 1}`)
           : ['字段1'];
@@ -227,24 +239,52 @@ export function createUploadReviewDocumentActions(deps: DocumentActionsDeps) {
     if (['xlsx', 'xls', 'csv'].includes(ext) && localSheets.length) {
       const originalBase = file.name.replace(/\.[^.]+$/, '');
       return localSheets.map((sheet, index) => {
-        const pseudoName = `${safePartName(originalBase)}---${safePartName(sheet.sheetName || `Sheet${index + 1}`)}.csv`;
         const csv = sheetBlockToCsv(sheet.block);
-        const uploadFile = new File([csv], pseudoName, { type: 'text/csv;charset=utf-8' });
+        // Sheet 内容已转成 CSV，扩展名和 MIME 必须保持一致；不能把 CSV 文本伪装成 xlsx。
+        const uploadFile = new File([csv], `${safePartName(originalBase)}---${safePartName(sheet.sheetName || `Sheet${index + 1}`)}.csv`, {
+          type: 'text/csv;charset=utf-8'
+        });
         return {
           ...context,
-          // 同一 xlsx 的不同 Sheet 使用不同的模板表和标签集合。
           tableId: metadataRegistry.tableIdForSheet(
             new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ || window.location.search).get('target') || '',
             sheet.sheetName || '',
             context.tableId || ''
           ) || context.tableId || '',
           uploadFile,
-          originalName: file.name,
+          originalName: uploadFile.name,
           sheetName: sheet.sheetName || `Sheet ${index + 1}`,
           sourceKind: 'sheet' as const,
           localBlock: sheet.block
         };
       });
+    }
+    // .md/.txt 本身即为纯文本 Markdown，本地读取后直接渲染，避免上传 FastGPT 造成 500/网络失败。
+    if (['md', 'txt'].includes(ext)) {
+      const markdown = await file.text();
+      return [{
+        ...context,
+        uploadFile: file,
+        originalName: file.name,
+        sheetName: '',
+        sourceKind: 'markdown' as const,
+        localBlock: null,
+        localMarkdown: markdown
+      }];
+    }
+    // 图片文件（票据拍照 / 扫描件 / 截图）：本地 objectURL 直接渲染到审阅画布，
+    // 不依赖 FastGPT 解析；字段提取由后续 AI 对齐 / 元数据抽取完成。
+    if (['png', 'jpg', 'jpeg', 'webp', 'bmp', 'gif'].includes(ext)) {
+      const preview = `![${file.name}](${URL.createObjectURL(file)})`;
+      return [{
+        ...context,
+        uploadFile: file,
+        originalName: file.name,
+        sheetName: '',
+        sourceKind: 'markdown' as const,
+        localBlock: null,
+        localMarkdown: preview
+      }];
     }
     return [{
       ...context,
@@ -384,37 +424,59 @@ export function createUploadReviewDocumentActions(deps: DocumentActionsDeps) {
       });
     };
     const walk = (value: unknown): void => {
-      if (!isRecord(value) || visited.has(value)) return;
-      visited.add(value);
-      const node = value as DetailRecord;
-      if (Array.isArray(node.parallelRunDetail)) {
-        node.parallelRunDetail.forEach((item, index) => {
-          const record = isRecord(item) ? item : {};
-          const rawIndex = record.index;
-          const itemIndex = Number.isInteger(rawIndex) ? Number(rawIndex) : index;
-          collect(record.data, itemIndex, String(record.loopInputValue || node.parallelInput?.[itemIndex] || ''));
+      if (isRecord(value)) {
+        if (visited.has(value)) return;
+        visited.add(value);
+        const node = value as DetailRecord;
+        if (Array.isArray(node.parallelRunDetail)) {
+          node.parallelRunDetail.forEach((item, index) => {
+            const record = isRecord(item) ? item : {};
+            const rawIndex = record.index;
+            const itemIndex = Number.isInteger(rawIndex) ? Number(rawIndex) : index;
+            collect(record.data, itemIndex, String(record.loopInputValue || node.parallelInput?.[itemIndex] || ''));
+          });
+        }
+        if (Array.isArray(node.parallelResult)) {
+          node.parallelResult.forEach((item, index) => (
+            collect(item, index, String(node.parallelInput?.[index] || ''))
+          ));
+        }
+        if (Array.isArray(node.childrenResponses)) {
+          node.childrenResponses.forEach((item, index) => {
+            const record = isRecord(item) ? item : {};
+            const rawIndex = isRecord(record.moduleNameArgs)
+              ? record.moduleNameArgs.index
+              : undefined;
+            const itemIndex = Number.isInteger(rawIndex) ? Number(rawIndex) - 1 : index;
+            collect(
+              record.loopOutputValue,
+              itemIndex,
+              String(record.loopInputValue || '')
+            );
+          });
+        }
+        // FastGPT 文档解析的 detail 事件：{ type: 'detail', detail: [{ filename, url, text }, ...] }
+        // 历史遗留的「review 页 JSON 残留」= detail 载荷未被提取，整段 JSON 落到 answer 兜底当文本渲染。
+        if ('detail' in node && (Array.isArray(node.detail) || isRecord(node.detail))) {
+          collect(node.detail, 0, String(node.type === 'detail' ? (node.data || '') : ''));
+        }
+        Object.values(node).forEach(child => walk(child));
+        return;
+      }
+      if (Array.isArray(value)) {
+        value.forEach((item, index) => {
+          // 任意层级的载荷数组（元素含 filename/text/markdown）也直接收集。
+          if (isRecord(item) && ('text' in item || 'markdown' in item || 'filename' in item)) {
+            collect(item, index, '');
+          }
+          walk(item);
         });
+        return;
       }
-      if (Array.isArray(node.parallelResult)) {
-        node.parallelResult.forEach((item, index) => (
-          collect(item, index, String(node.parallelInput?.[index] || ''))
-        ));
+      if (typeof value === 'string' && /^\s*\[\s*\{/.test(value)) {
+        // 字符串里直接是 JSON 数组（answer / detail 内联）→ 交给 extractWorkflowDocumentPayloads（含容错）。
+        collect(value, 0, '');
       }
-      if (Array.isArray(node.childrenResponses)) {
-        node.childrenResponses.forEach((item, index) => {
-          const record = isRecord(item) ? item : {};
-          const rawIndex = isRecord(record.moduleNameArgs)
-            ? record.moduleNameArgs.index
-            : undefined;
-          const itemIndex = Number.isInteger(rawIndex) ? Number(rawIndex) - 1 : index;
-          collect(
-            record.loopOutputValue,
-            itemIndex,
-            String(record.loopInputValue || '')
-          );
-        });
-      }
-      Object.values(node).forEach(child => walk(child));
     };
     walk(event);
     const deduped = new Map<string, ParsedReviewSection>();
@@ -447,6 +509,56 @@ export function createUploadReviewDocumentActions(deps: DocumentActionsDeps) {
     fallbackFiles: UploadedDocument[]
   ): ParsedReviewSection[] {
     const text = normalizeParsedMarkdown(markdown).trim();
+    // FastGPT 工作流有时把解析结果包成 [{filename,url,text},...] 的 JSON 数组（detail 语义）。
+    // 这里先拆出每个文件的正文，避免把 filename / url 骨架当普通文本渲染在审阅页（历史遗留的"难看的残留"）。
+    if (/^\s*\[/.test(text)) {
+      try {
+        const parsed: unknown = JSON.parse(text);
+        const hasPayloadShape = Array.isArray(parsed) && parsed.some(item =>
+          Boolean(item) && typeof item === 'object' && ('text' in item || 'markdown' in item));
+        if (hasPayloadShape) {
+          const payloads = extractWorkflowDocumentPayloads(text, {
+            fileName: fallbackFiles[0]?.name || '解析结果.md'
+          });
+          if (payloads.length) {
+            return payloads.map((payload, index): ParsedReviewSection => ({
+              uploadId: payload.sourceKey || payload.previewUrl || `parsed:${index}`,
+              slotId: '',
+              slotIndex: null,
+              slotLabel: '',
+              tableId: '',
+              relatedTableIds: [],
+              fileName: payload.fileName || fallbackFiles[0]?.name || `解析结果-${index + 1}.md`,
+              mergeKey: `parsed:${payload.fileName || index}`,
+              markdown: payload.markdown,
+              previewUrl: payload.previewUrl || '',
+              sourceKey: payload.sourceKey || '',
+              sheetNames: [],
+              localSheets: []
+            }));
+          }
+        }
+      } catch { /* JSON.parse 失败，尝试容错正则提取 */ }
+      // 容错：text 含未转义字符导致 JSON.parse 失败时，正则提取 filename/text 骨架。
+      const loosePayloads = looseParseWorkflowPayloadList(text);
+      if (loosePayloads.length) {
+        return loosePayloads.map((payload, index): ParsedReviewSection => ({
+          uploadId: `parsed:${index}`,
+          slotId: '',
+          slotIndex: null,
+          slotLabel: '',
+          tableId: '',
+          relatedTableIds: [],
+          fileName: payload.fileName || fallbackFiles[0]?.name || `解析结果-${index + 1}.md`,
+          mergeKey: `parsed:${payload.fileName || index}`,
+          markdown: payload.markdown,
+          previewUrl: payload.previewUrl || '',
+          sourceKey: payload.sourceKey || '',
+          sheetNames: [],
+          localSheets: []
+        }));
+      }
+    }
     const lines = text.split('\n');
     const uploadedNames = fallbackFiles.map(file => file.name).filter(Boolean);
     const normalizeName = (name = '') => cleanText(name)
@@ -636,6 +748,27 @@ export function createUploadReviewDocumentActions(deps: DocumentActionsDeps) {
     return [...result.values()];
   }
 
+  /** .md/.txt 本地 Markdown 段落：内容已在浏览器内，直接构造成审阅段落。 */
+  function buildLocalMarkdownSections(uploadItems: UploadItem[]): ParsedReviewSection[] {
+    return uploadItems
+      .filter(item => item.sourceKind === 'markdown' && String(item.localMarkdown || '').trim())
+      .map((item, index) => ({
+        uploadId: item.uploadId || `${item.slotId || 'unscoped'}::${item.originalName}`,
+        slotId: item.slotId || '',
+        slotIndex: item.slotIndex ?? null,
+        slotLabel: item.slotLabel || '',
+        tableId: item.tableId || '',
+        relatedTableIds: item.relatedTableIds || [],
+        fileName: item.originalName,
+        mergeKey: `markdown:${item.uploadId || index}`,
+        markdown: String(item.localMarkdown || ''),
+        previewUrl: '',
+        sourceKey: '',
+        sheetNames: [],
+        localSheets: []
+      }));
+  }
+
   function buildLocalSpreadsheetSections(uploadItems: UploadItem[]): ParsedReviewSection[] {
     const sections = new Map<string, ParsedReviewSection>();
     uploadItems.filter(item => item.sourceKind === 'sheet').forEach(item => {
@@ -675,10 +808,36 @@ export function createUploadReviewDocumentActions(deps: DocumentActionsDeps) {
     deps.reviewSubtitle.textContent = append ? '正在追加解析资料...' : '正在解析资料...';
     const uploadItems: UploadItem[] = [];
     for (const source of sources) uploadItems.push(...await buildUploadItems(source));
-    const allSections = buildLocalSpreadsheetSections(uploadItems);
-    const documentItems = uploadItems.filter(item => item.sourceKind !== 'sheet');
+    const localSections = buildLocalSpreadsheetSections(uploadItems);
+    const localMarkdownSections = buildLocalMarkdownSections(uploadItems);
+    const localTotal = [...localSections, ...localMarkdownSections];
+    const allSections: ParsedReviewSection[] = localTotal.length
+      ? localTotal
+      : uploadItems.map((item, index) => ({
+        uploadId: item.uploadId || `${item.slotId || 'unscoped'}::${item.originalName || item.uploadFile.name}`,
+        slotId: item.slotId || '',
+        slotIndex: item.slotIndex ?? null,
+        slotLabel: item.slotLabel || '',
+        tableId: item.tableId || '',
+        relatedTableIds: item.relatedTableIds || [],
+        fileName: item.originalName || item.uploadFile.name,
+        mergeKey: `file:${item.uploadId || index}`,
+        markdown: '',
+        previewUrl: '',
+        sourceKey: '',
+        sheetNames: [],
+        localSheets: item.localBlock ? [{ sheetName: item.sheetName || '', block: item.localBlock }] : []
+      }));
+    // 客户示例入口要求与人工上传一致地走 FastGPT；既有人工 CSV 流程仍保留本地解析兼容。
+    const isCustomerForecast = window.REVIEW_SOURCE === 'customer-workbook';
+    // 客户工作簿的 Sheet 已经有真实本地解析结果，不再上传由 CSV 转出的临时文件。
+    const documentItems = isCustomerForecast
+      ? []
+      : uploadItems.filter(item => item.sourceKind === 'file' && !['xlsx', 'xls', 'csv'].includes(extOf(item.originalName || item.uploadFile.name)));
 
     if (documentItems.length) {
+      // Excel/CSV 已在浏览器本地按 Sheet 解析，不需要上传到 FastGPT。
+      // 仅 PDF/Word 等文档才走远端上传与解析，避免客户真实 Excel 被预签名 PUT 误传导致 500。
       const config = getParseConfig();
       if (!config) throw new Error('Excel/CSV 可本地解析；PDF/Word 需要配置文档解析 Workflow。');
       const itemBatches = groupUploadItemsBySheetRound(documentItems);
@@ -688,16 +847,27 @@ export function createUploadReviewDocumentActions(deps: DocumentActionsDeps) {
         for (const item of itemBatches[batchIndex]) {
           uploaded.push(await uploadReviewFile(config, item));
         }
-        const result = await parseWithWorkflow(config, uploaded);
-        const parsedSections = result.sections.filter(section => Boolean(String(section.markdown || '').trim())) as ParsedReviewSection[];
-        const batchSections = parsedSections.length
-          ? parsedSections
-          : splitMarkdownFiles(result.answer, uploaded);
-        allSections.push(...mergeSheetSections(batchSections, uploaded));
+        try {
+          const result = await parseWithWorkflow(config, uploaded);
+          const parsedSections = result.sections.filter(section => Boolean(String(section.markdown || '').trim())) as ParsedReviewSection[];
+          const batchSections = parsedSections.length
+            ? parsedSections
+            : splitMarkdownFiles(result.answer, uploaded);
+          if (batchSections.length) allSections.push(...mergeSheetSections(batchSections, uploaded));
+        } catch (error) {
+          if (!isCustomerForecast) throw error;
+          console.warn('[上传审阅] 客户资金预测远程解析失败，保留本地真实 Sheet 内容', error);
+        }
       }
     }
 
-    const sections = mergeReviewSectionsAcrossBatches(allSections);
+    // 远程解析失败时保留本地 Sheet 内容，避免审阅页出现“解析 0 个文件”。
+    const sections = allSections.length
+      ? mergeReviewSectionsAcrossBatches(allSections)
+      : buildLocalSpreadsheetSections(uploadItems).map((section, index) => ({
+        ...section,
+        mergeKey: section.mergeKey || `local:${index}`
+      }));
     deps.reviewSubtitle.textContent = append
       ? `已追加解析 ${sections.length} 个文件，当前共 ${deps.getReviewFiles().length + sections.length} 个文件。`
       : `已解析 ${sections.length} 个文件，请核对还原内容。`;

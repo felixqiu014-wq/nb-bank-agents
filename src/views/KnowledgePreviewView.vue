@@ -2,13 +2,13 @@
   <div class="platform-page knowledge-preview-page">
     <PlatformRail active="operator" />
     <main class="platform-main">
-      <PlatformHeader :title="knowledgeProfile.previewTitle" :subtitle="knowledgeProfile.previewSubtitle" />
       <section class="knowledge-preview-context">
         <RouterLink class="knowledge-preview-back" :to="{ name: 'ai-config', query: { agent: activeKey } }">← 返回 Agent 配置</RouterLink>
         <div class="knowledge-preview-agent"><span class="agent-mark">{{ activeAgent.mark }}</span><div><h2>{{ activeAgent.name }}</h2><p>{{ activeAgent.shortDescription }}</p></div></div>
       </section>
 
-      <div v-if="documents.length" class="knowledge-preview-layout">
+      <MappingKnowledgePreview v-if="isMappingPreview" :agent-key="activeKey" :agent-name="activeAgent.name" :source-name="mappingPreviewSource" />
+      <div v-else-if="documents.length" class="knowledge-preview-layout">
         <section class="knowledge-document-index" aria-label="知识库文档列表">
           <div class="knowledge-preview-section-head"><div><span>业务知识库</span><h2>{{ knowledgeProfile.libraryName }}</h2></div><strong>{{ documents.length }} 份文档</strong></div>
           <div class="knowledge-document-list">
@@ -32,8 +32,8 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { RouterLink, useRoute, useRouter } from 'vue-router';
-import PlatformHeader from '../components/PlatformHeader.vue';
 import PlatformRail from '../components/PlatformRail.vue';
+import MappingKnowledgePreview from '../components/mapping/MappingKnowledgePreview.vue';
 import { allBotConfigs, knowledgeBaseCatalog, loadConfig, normalizeBotConfig } from '../bot/ai-config-data';
 import { catalogKnowledgeDocument, getAgentKnowledgeProfile, knowledgeStatusLabel, loadAgentKnowledgeDocuments, type AgentKnowledgeDocument } from '../domain/agent-knowledge-base';
 import { useAgentPlatform } from '../composables/useAgentPlatform';
@@ -49,13 +49,19 @@ const config = loadConfig();
 const activeAgent = computed(() => agents.value.find(agent => agent.key === activeKey.value) || { key: activeKey.value, name: config.bots[activeKey.value]?.name || '当前 Agent', mark: '智', shortDescription: config.bots[activeKey.value]?.subtitle || '', status: 'published', template: 'chat', route: { name: activeKey.value }, category: '', description: '', version: '', owner: '', capabilities: [], tags: [], requiresUpload: false, needsConfirmation: false });
 const currentBot = computed(() => config.bots[activeKey.value] || normalizeBotConfig(allBotConfigs.home));
 const knowledgeProfile = computed(() => getAgentKnowledgeProfile(activeKey.value, activeAgent.value.name));
+const isMappingPreview = computed(() => route.query.category === 'mapping');
 const businessKnowledgeCatalog = computed(() => knowledgeBaseCatalog.filter(item => item.type === 'business'));
 const uploadedDocuments = ref(loadAgentKnowledgeDocuments());
 const requestedDocumentId = computed(() => typeof route.query.document === 'string' ? route.query.document : '');
 const documents = computed<AgentKnowledgeDocument[]>(() => [
   ...businessKnowledgeCatalog.value.filter(item => currentBot.value.knowledgeBaseIds.includes(item.id) || `catalog-${activeKey.value}-${item.id}` === requestedDocumentId.value).map(item => catalogKnowledgeDocument(activeKey.value, item)),
-  ...uploadedDocuments.value.filter(document => document.agentKey === activeKey.value)
+  ...uploadedDocuments.value.filter(document => document.agentKey === activeKey.value && (document.category || 'business') === 'business')
 ]);
+const mappingPreviewSource = computed(() => {
+  const catalog = knowledgeBaseCatalog.find(item => `catalog-${activeKey.value}-${item.id}` === requestedDocumentId.value);
+  if (catalog) return catalog.label;
+  return uploadedDocuments.value.find(document => document.id === requestedDocumentId.value)?.name || `${activeAgent.value.name}映射知识库`;
+});
 const selectedDocumentId = ref(typeof route.query.document === 'string' ? route.query.document : '');
 const selectedDocument = computed(() => documents.value.find(document => document.id === selectedDocumentId.value) || documents.value[0] || null);
 const previewBlocks = computed(() => selectedDocument.value?.previewText.split(/\n{2,}/).map(block => block.trim()).filter(Boolean).slice(0, 8) || []);

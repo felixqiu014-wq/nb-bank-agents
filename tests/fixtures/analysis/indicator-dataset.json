@@ -1,0 +1,417 @@
+{
+  "version": 3,
+  "fixtureVersion": "1.0.0",
+  "target": "analysis",
+  "confirmedAt": "2026-09-05T02:30:00.000Z",
+  "baselineDate": "2026-08-31",
+  "indicatorModel": {
+    "periods": {
+      "current": { "key": "2026-08", "label": "2026 年 8 月" },
+      "previous": { "key": "2026-07", "label": "2026 年 7 月" },
+      "relation": "环比",
+      "history": ["2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"]
+    },
+    "entities": [
+      { "id": "group", "name": "集团合并口径" },
+      { "id": "a", "name": "A 子公司" },
+      { "id": "b", "name": "B 子公司" },
+      { "id": "c", "name": "C 子公司" }
+    ],
+    "completeness": {
+      "level": "完整",
+      "notes": [
+        "缺少预算 / 目标数据：收入预算达成率不可计算，可手动补录预算值。",
+        "部分资金池调拨流水缺少内部往来标识：内部资金往来净额标记为「待确认分类」。"
+      ]
+    },
+    "modules": [
+      {
+        "key": "finance",
+        "label": "财务指标",
+        "groups": [
+          {
+            "key": "solvency",
+            "label": "偿债与流动性",
+            "metrics": [
+              { "key": "currentRatio", "label": "流动比率", "unit": "", "current": 1.28, "previous": 1.46, "changeText": "-0.18", "trend": "down", "reading": "短期偿债能力下降", "formula": "流动资产 ÷ 流动负债", "substitution": "18,200 万 ÷ 14,200 万", "dataSource": "资产负债表（2026-08 / 2026-07）", "completeness": "ok" },
+              { "key": "quickRatio", "label": "速动比率", "unit": "", "current": 0.91, "previous": 1.08, "changeText": "-0.17", "trend": "down", "reading": "存货及预付款对流动资金占用上升", "formula": "（流动资产 − 存货 − 预付款项）÷ 流动负债", "substitution": "（18,200 − 8,900 − 410）万 ÷ 14,200 万", "dataSource": "资产负债表 + 科目余额表", "completeness": "ok" },
+              { "key": "cashRatio", "label": "现金比率", "unit": "", "current": 0.32, "previous": 0.41, "changeText": "-0.09", "trend": "down", "reading": "可即时动用资金减少", "formula": "货币资金及现金等价物 ÷ 流动负债", "substitution": "4,544 万 ÷ 14,200 万", "dataSource": "资产负债表", "completeness": "ok" },
+              { "key": "debtRatio", "label": "资产负债率", "unit": "%", "current": 58.6, "previous": 55.2, "changeText": "+3.4 个百分点", "trend": "up-bad", "reading": "杠杆水平上升", "formula": "负债总额 ÷ 资产总额 × 100%", "substitution": "18,628 万 ÷ 31,800 万", "dataSource": "资产负债表", "completeness": "ok" },
+              { "key": "interestCover", "label": "利息保障倍数", "unit": "", "current": 3.8, "previous": 5.1, "changeText": "-1.3", "trend": "down", "reading": "利润对利息支出的覆盖能力减弱", "formula": "息税前利润（EBIT）÷ 利息费用", "substitution": "（775 + 238）万 ÷ 238 万", "dataSource": "利润表 + 借款利息明细", "completeness": "ok" }
+            ]
+          },
+          {
+            "key": "efficiency",
+            "label": "营运与资产效率",
+            "metrics": [
+              { "key": "arDays", "label": "应收账款周转天数", "unit": " 天", "current": 76, "previous": 63, "changeText": "+13 天", "trend": "up-bad", "reading": "回款速度变慢", "formula": "平均应收账款余额 ÷ 营业收入 × 365", "substitution": "2,604 万 ÷ 12,500 万 × 365", "dataSource": "资产负债表 + 利润表 + 应收账龄表", "completeness": "ok", "anomalyKey": "ar-days" },
+              { "key": "invDays", "label": "存货周转天数", "unit": " 天", "current": 92, "previous": 84, "changeText": "+8 天", "trend": "up-bad", "reading": "存货占用增加", "formula": "平均存货余额 ÷ 营业成本 × 365", "substitution": "8,600 万 ÷ 9,425 万 × 365", "dataSource": "资产负债表 + 利润表", "completeness": "ok" },
+              { "key": "taTurnover", "label": "总资产周转率", "unit": "", "current": 0.47, "previous": 0.5, "changeText": "-0.03", "trend": "down", "reading": "资产使用效率略有下降", "formula": "营业收入 ÷ 平均资产总额", "substitution": "12,500 万 ÷ 31,300 万", "dataSource": "资产负债表 + 利润表", "completeness": "ok" },
+              { "key": "caTurnover", "label": "流动资产周转率", "unit": "", "current": 0.82, "previous": 0.86, "changeText": "-0.04", "trend": "down", "reading": "营运资金占用上升", "formula": "营业收入 ÷ 平均流动资产余额", "substitution": "12,500 万 ÷ 17,850 万", "dataSource": "资产负债表 + 利润表", "completeness": "ok" },
+              { "key": "faTurnover", "label": "固定资产周转率", "unit": "", "current": 2.9, "previous": 2.95, "changeText": "-0.05", "trend": "flat", "reading": "固定资产利用率基本稳定", "formula": "营业收入 ÷ 平均固定资产净额", "substitution": "12,500 万 ÷ 4,310 万", "dataSource": "资产负债表（固定资产台账缺失，采用报表净额）", "completeness": "approx" }
+            ]
+          },
+          {
+            "key": "returns",
+            "label": "资本回报",
+            "metrics": [
+              { "key": "roe", "label": "净资产收益率 ROE", "unit": "%", "current": 8.6, "previous": 9.8, "changeText": "-1.2 个百分点", "trend": "down", "reading": "股东回报能力下降", "formula": "净利润 ÷ 平均所有者权益 × 100%（年化）", "substitution": "775 万 ÷ 13,975 万 ×（12/8）", "dataSource": "资产负债表 + 利润表", "completeness": "ok" },
+              { "key": "roa", "label": "总资产报酬率 ROA", "unit": "%", "current": 3.7, "previous": 4.3, "changeText": "-0.6 个百分点", "trend": "down", "reading": "资产盈利效率下降", "formula": "净利润 ÷ 平均资产总额 × 100%（年化）", "substitution": "775 万 ÷ 31,300 万 ×（12/8）", "dataSource": "资产负债表 + 利润表", "completeness": "ok" },
+              { "key": "netMargin", "label": "销售净利率", "unit": "%", "current": 6.2, "previous": 7.5, "changeText": "-1.3 个百分点", "trend": "down", "reading": "增收未增利", "formula": "净利润 ÷ 营业收入 × 100%", "substitution": "775 万 ÷ 12,500 万", "dataSource": "利润表", "completeness": "ok" }
+            ]
+          },
+          {
+            "key": "growth",
+            "label": "规模与成长",
+            "metrics": [
+              { "key": "assetGrowth", "label": "总资产增长率", "unit": "%", "current": 4.2, "previous": 3.1, "changeText": "+1.1 个百分点", "trend": "up", "reading": "资产规模扩张，主要来自应收与存货", "formula": "（期末资产总额 − 期初资产总额）÷ 期初资产总额 × 100%", "substitution": "（31,800 − 30,520）万 ÷ 30,520 万", "dataSource": "资产负债表", "completeness": "ok" },
+              { "key": "equityGrowth", "label": "净资产增长率", "unit": "%", "current": 2.8, "previous": 2.5, "changeText": "+0.3 个百分点", "trend": "up", "reading": "净资产稳步积累", "formula": "（期末所有者权益 − 期初所有者权益）÷ 期初所有者权益 × 100%", "substitution": "（13,172 − 12,813）万 ÷ 12,813 万", "dataSource": "资产负债表", "completeness": "ok" },
+              { "key": "workingCapital", "label": "营运资金", "unit": " 万元", "current": 4000, "previous": 5500, "changeText": "-1,500 万", "trend": "down", "reading": "流动资产对流动负债的缓冲变薄", "formula": "流动资产 − 流动负债", "substitution": "18,200 万 − 14,200 万", "dataSource": "资产负债表", "completeness": "ok" }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "revenue",
+        "label": "收入分析",
+        "groups": [
+          {
+            "key": "scale",
+            "label": "收入规模与结构",
+            "metrics": [
+              { "key": "revenue", "label": "营业收入", "unit": " 万元", "current": 12500, "previous": 11800, "changeText": "+5.9%", "trend": "up", "reading": "收入保持增长", "formula": "利润表营业收入，或销售明细按统一收入确认口径汇总", "substitution": "利润表本期发生额 12,500 万", "dataSource": "利润表 + 销售明细", "completeness": "ok" },
+              { "key": "revenueGrowth", "label": "收入环比增长率", "unit": "%", "current": 5.9, "previous": 2.6, "changeText": "+3.3 个百分点", "trend": "up", "reading": "增长动能增强", "formula": "（本期营业收入 − 对比期营业收入）÷ 对比期营业收入 × 100%", "substitution": "（12,500 − 11,800）÷ 11,800", "dataSource": "利润表", "completeness": "ok" },
+              { "key": "budgetRate", "label": "收入预算达成率", "unit": "%", "current": null, "previous": null, "changeText": "--", "trend": "none", "reading": "缺少预算数据，无法计算", "formula": "营业收入 ÷ 预算收入 × 100%", "substitution": "12,500 万 ÷ ？（预算收入缺失）", "dataSource": "预算/目标数据（未上传）", "completeness": "missing", "missingData": "2026 年 8 月收入预算", "manualInput": { "label": "本期预算收入（万元）", "compute": "actualOverBudget" } }
+            ]
+          },
+          {
+            "key": "customer",
+            "label": "客户贡献",
+            "metrics": [
+              { "key": "top5Customer", "label": "Top 5 客户收入占比", "unit": "%", "current": 61.4, "previous": 55.8, "changeText": "+5.6 个百分点", "trend": "up-bad", "reading": "客户集中度提升", "formula": "Top 5 客户收入合计 ÷ 营业收入 × 100%", "substitution": "7,675 万 ÷ 12,500 万", "dataSource": "销售明细", "completeness": "ok" },
+              { "key": "newCustomerRate", "label": "新增客户收入占比", "unit": "%", "current": 6.8, "previous": 4.2, "changeText": "+2.6 个百分点", "trend": "up", "reading": "新增客户贡献上升", "formula": "本期首次发生收入的客户收入 ÷ 本期营业收入 × 100%", "substitution": "850 万 ÷ 12,500 万", "dataSource": "销售明细 + 合同台账", "completeness": "ok" },
+              { "key": "lostCustomerRate", "label": "客户流失率", "unit": "%", "current": 3.1, "previous": 2.4, "changeText": "+0.7 个百分点", "trend": "up-bad", "reading": "小幅上升，需关注", "formula": "流失客户数 ÷ 对比期活跃客户数 × 100%", "substitution": "4 家 ÷ 128 家", "dataSource": "销售明细", "completeness": "ok" }
+            ]
+          },
+          {
+            "key": "quality",
+            "label": "毛利与收入质量",
+            "metrics": [
+              { "key": "grossMargin", "label": "综合毛利率", "unit": "%", "current": 24.6, "previous": 27.3, "changeText": "-2.7 个百分点", "trend": "down", "reading": "增收未同步增利", "formula": "（营业收入 − 营业成本）÷ 营业收入 × 100%", "substitution": "（12,500 − 9,425）万 ÷ 12,500 万", "dataSource": "利润表", "completeness": "ok", "anomalyKey": "margin-down" },
+              { "key": "collectionRate", "label": "销售回款率", "unit": "%", "current": 78.2, "previous": 91.5, "changeText": "-13.3 个百分点", "trend": "down", "reading": "回款弱于收入增长", "formula": "本期销售回款金额 ÷ 本期营业收入 × 100%", "substitution": "9,775 万 ÷ 12,500 万", "dataSource": "银行流水 + 销售明细", "completeness": "ok" },
+              { "key": "overdueArRate", "label": "逾期应收占比", "unit": "%", "current": 18.7, "previous": 12.1, "changeText": "+6.6 个百分点", "trend": "up-bad", "reading": "应收风险增加", "formula": "已逾期应收账款余额 ÷ 应收账款余额 × 100%", "substitution": "590 万 ÷ 3,155 万", "dataSource": "应收账款明细及账龄", "completeness": "ok" }
+            ]
+          },
+          {
+            "key": "arEfficiency",
+            "label": "应收效率",
+            "metrics": [
+              { "key": "arDays2", "label": "应收账款周转天数", "unit": " 天", "current": 76, "previous": 63, "changeText": "+13 天", "trend": "up-bad", "reading": "回款速度变慢", "formula": "平均应收账款余额 ÷ 营业收入 × 365", "substitution": "2,604 万 ÷ 12,500 万 × 365", "dataSource": "应收账龄表 + 利润表", "completeness": "ok", "anomalyKey": "ar-days" },
+              { "key": "over90Rate", "label": "90 天以上应收占比", "unit": "%", "current": 13, "previous": 8, "changeText": "+5 个百分点", "trend": "up-bad", "reading": "长账龄余额上升，集中于 A 子公司两个项目", "formula": "90 天以上应收余额 ÷ 应收账款余额 × 100%", "substitution": "410 万 ÷ 3,155 万", "dataSource": "应收账龄表", "completeness": "ok" },
+              { "key": "cashSaleRate", "label": "销售收现率", "unit": "%", "current": 82.5, "previous": 94.0, "changeText": "-11.5 个百分点", "trend": "down", "reading": "收入现金含量下降", "formula": "销售商品、提供劳务收到的现金 ÷ 营业收入 × 100%", "substitution": "10,313 万 ÷ 12,500 万", "dataSource": "现金流量表", "completeness": "ok" }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "cost",
+        "label": "成本分析",
+        "groups": [
+          {
+            "key": "costMain",
+            "label": "营业成本",
+            "metrics": [
+              { "key": "cogs", "label": "营业成本", "unit": " 万元", "current": 9425, "previous": 8578, "changeText": "+9.9%", "trend": "up-bad", "reading": "增速快于收入", "formula": "利润表营业成本，或成本明细按统一口径汇总", "substitution": "利润表本期发生额 9,425 万", "dataSource": "利润表 + 成本明细账", "completeness": "ok", "anomalyKey": "cost-rate" },
+              { "key": "cogsRate", "label": "营业成本率", "unit": "%", "current": 75.4, "previous": 72.7, "changeText": "+2.7 个百分点", "trend": "up-bad", "reading": "毛利承压", "formula": "营业成本 ÷ 营业收入 × 100%", "substitution": "9,425 万 ÷ 12,500 万", "dataSource": "利润表", "completeness": "ok", "anomalyKey": "cost-rate" },
+              { "key": "purchasePriceDelta", "label": "采购价格变动率", "unit": "%", "current": 11.0, "previous": 2.1, "changeText": "+8.9 个百分点", "trend": "up-bad", "reading": "核心材料单价明显上涨", "formula": "（本期平均采购单价 − 对比期平均采购单价）÷ 对比期平均采购单价 × 100%", "substitution": "（1.22 − 1.10）元/kg ÷ 1.10 元/kg", "dataSource": "采购明细", "completeness": "ok" }
+            ]
+          },
+          {
+            "key": "expense",
+            "label": "期间费用",
+            "metrics": [
+              { "key": "salesExpRate", "label": "销售费用率", "unit": "%", "current": 4.2, "previous": 4.1, "changeText": "+0.1 个百分点", "trend": "flat", "reading": "基本稳定", "formula": "销售费用 ÷ 营业收入 × 100%", "substitution": "525 万 ÷ 12,500 万", "dataSource": "利润表 + 费用明细账", "completeness": "ok" },
+              { "key": "adminExpRate", "label": "管理费用率", "unit": "%", "current": 8.1, "previous": 7.4, "changeText": "+0.7 个百分点", "trend": "up-bad", "reading": "信息化服务费与咨询费增加", "formula": "管理费用 ÷ 营业收入 × 100%", "substitution": "1,013 万 ÷ 12,500 万", "dataSource": "利润表 + 费用明细账", "completeness": "ok" },
+              { "key": "rdExpRate", "label": "研发费用率", "unit": "%", "current": 5.8, "previous": 5.6, "changeText": "+0.2 个百分点", "trend": "flat", "reading": "基本稳定", "formula": "研发费用 ÷ 营业收入 × 100%", "substitution": "725 万 ÷ 12,500 万", "dataSource": "利润表 + 费用明细账", "completeness": "ok" },
+              { "key": "finExpRate", "label": "财务费用率", "unit": "%", "current": 1.9, "previous": 1.3, "changeText": "+0.6 个百分点", "trend": "up-bad", "reading": "短期借款增加、利率上升", "formula": "财务费用 ÷ 营业收入 × 100%", "substitution": "238 万 ÷ 12,500 万", "dataSource": "利润表 + 借款利息明细", "completeness": "ok" }
+            ]
+          },
+          {
+            "key": "procurement",
+            "label": "采购与存货",
+            "metrics": [
+              { "key": "purchaseAmount", "label": "采购金额", "unit": " 万元", "current": 5860, "previous": 5120, "changeText": "+14.5%", "trend": "up-bad", "reading": "新增订单备料前置", "formula": "采购明细按统一口径汇总", "substitution": "本期采购入库合计 5,860 万", "dataSource": "采购明细 + 入库数据", "completeness": "ok" },
+              { "key": "top10Supplier", "label": "Top 10 供应商成本占比", "unit": "%", "current": 47.2, "previous": 42.5, "changeText": "+4.7 个百分点", "trend": "up-bad", "reading": "采购集中度上升", "formula": "Top 10 供应商采购金额 ÷ 总采购金额 × 100%", "substitution": "2,766 万 ÷ 5,860 万", "dataSource": "采购明细", "completeness": "ok" },
+              { "key": "inventory", "label": "存货余额", "unit": " 万元", "current": 8900, "previous": 8300, "changeText": "+7.2%", "trend": "up-bad", "reading": "备料与在产品占用增加", "formula": "资产负债表存货期末余额", "substitution": "期末余额 8,900 万", "dataSource": "资产负债表 + 存货明细", "completeness": "ok" }
+            ]
+          }
+        ]
+      },
+      {
+        "key": "cashflow",
+        "label": "现金流分析",
+        "groups": [
+          {
+            "key": "threeCf",
+            "label": "三类现金流与现金头寸",
+            "metrics": [
+              { "key": "cfo", "label": "经营活动净现金流", "unit": " 万元", "current": -1260, "previous": 480, "changeText": "-1,740 万", "trend": "down", "reading": "经营现金流转负", "formula": "经营活动现金流入 − 经营活动现金流出", "substitution": "10,940 万 − 12,200 万", "dataSource": "现金流量表 + 银行流水", "completeness": "ok", "anomalyKey": "cfo-negative" },
+              { "key": "cfi", "label": "投资活动净现金流", "unit": " 万元", "current": -680, "previous": -320, "changeText": "-360 万", "trend": "down", "reading": "设备购置与信息化投入增加", "formula": "投资活动现金流入 − 投资活动现金流出", "substitution": "20 万 − 700 万", "dataSource": "现金流量表", "completeness": "ok" },
+              { "key": "cff", "label": "筹资活动净现金流", "unit": " 万元", "current": 1950, "previous": 620, "changeText": "+1,330 万", "trend": "up", "reading": "依赖融资补充资金", "formula": "筹资活动现金流入 − 筹资活动现金流出", "substitution": "2,600 万 − 650 万", "dataSource": "现金流量表", "completeness": "ok" },
+              { "key": "cashBalance", "label": "期末现金余额", "unit": " 万元", "current": 4180, "previous": 4560, "changeText": "-380 万", "trend": "down", "reading": "现金储备下降", "formula": "货币资金期末余额", "substitution": "现金流量表期末现金及现金等价物 4,180 万", "dataSource": "现金流量表 + 资产负债表", "completeness": "ok" },
+              { "key": "fcf", "label": "自由现金流", "unit": " 万元", "current": -1940, "previous": 160, "changeText": "-2,100 万", "trend": "down", "reading": "经营与投资资金压力增大", "formula": "经营活动净现金流 − 资本性支出", "substitution": "−1,260 万 − 680 万", "dataSource": "现金流量表", "completeness": "ok" }
+            ]
+          },
+          {
+            "key": "cfQuality",
+            "label": "经营现金质量",
+            "metrics": [
+              { "key": "profitCashRatio", "label": "利润含金量", "unit": "", "current": -0.62, "previous": 0.31, "changeText": "-0.93", "trend": "down", "reading": "利润未有效转化为经营现金", "formula": "经营活动净现金流 ÷ 净利润", "substitution": "−1,260 万 ÷ 775 万（净利润为正的月份口径）", "dataSource": "现金流量表 + 利润表", "completeness": "ok" },
+              { "key": "cashSaleRate2", "label": "销售收现率", "unit": "%", "current": 82.5, "previous": 94.0, "changeText": "-11.5 个百分点", "trend": "down", "reading": "收入现金含量下降", "formula": "销售商品、提供劳务收到的现金 ÷ 营业收入 × 100%", "substitution": "10,313 万 ÷ 12,500 万", "dataSource": "现金流量表", "completeness": "ok" },
+              { "key": "ccc", "label": "现金转换周期", "unit": " 天", "current": 128, "previous": 112, "changeText": "+16 天", "trend": "up-bad", "reading": "营运资金占用周期拉长", "formula": "应收账款周转天数 + 存货周转天数 − 应付账款周转天数", "substitution": "76 + 92 − 40", "dataSource": "资产负债表 + 利润表", "completeness": "ok" }
+            ]
+          },
+          {
+            "key": "groupFunds",
+            "label": "集团资金关系",
+            "metrics": [
+              { "key": "internalNet", "label": "内部资金往来净额", "unit": " 万元", "current": 800, "previous": 350, "changeText": "+450 万", "trend": "flat", "reading": "资金池调入增加，待确认分类", "formula": "内部资金流入 − 内部资金流出（仅统计已标记流水）", "substitution": "1,300 万 − 500 万", "dataSource": "银行流水（部分调拨缺少内部标识）", "completeness": "approx" },
+              { "key": "subNetOut", "label": "子公司净流出合计", "unit": " 万元", "current": -1430, "previous": 90, "changeText": "-1,520 万", "trend": "down", "reading": "A、B 子公司合计贡献集团经营现金流下降约 81%", "formula": "各子公司现金流入 − 现金流出（经营口径）", "substitution": "A 子公司 −780 万 + B 子公司 −650 万", "dataSource": "银行流水按主体拆分", "completeness": "ok" }
+            ]
+          }
+        ]
+      }
+    ],
+    "charts": {
+      "finance": [
+        {
+          "key": "radar", "type": "radar", "title": "营运能力雷达图", "sub": "本期 vs 对比期间",
+          "indicators": ["应收账款周转率", "存货周转率", "流动资产周转率", "总资产周转率", "固定资产周转率"],
+          "series": [
+            { "name": "本期（2026-08）", "values": [4.8, 4.0, 0.82, 0.47, 2.9] },
+            { "name": "对比期（2026-07）", "values": [5.8, 4.3, 0.86, 0.5, 2.95] }
+          ],
+          "insight": "本期应收账款、存货及流动资产周转表现均弱于对比期间，其中应收账款周转下降最明显。固定资产周转率基本稳定，说明营运效率下降主要来自营运资金占用。"
+        },
+        {
+          "key": "structure", "type": "bar", "title": "资产负债结构图", "sub": "单位：万元",
+          "categories": ["流动资产", "非流动资产", "流动负债", "非流动负债", "所有者权益"],
+          "series": [
+            { "name": "本期（2026-08）", "values": [18200, 13600, 14200, 4428, 13172] },
+            { "name": "对比期（2026-07）", "values": [17500, 13300, 12000, 4500, 14300] }
+          ],
+          "insight": "本期流动资产增加主要来自应收账款和存货增长；同期短期借款及应付类负债增加，推动资产负债率上升。整体资本结构仍可维持，但短期债务增长与现金比率下降需重点关注。"
+        },
+        {
+          "key": "effTrend", "type": "line", "title": "营运效率趋势图", "sub": "近 6 期",
+          "categories": ["2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"],
+          "series": [
+            { "name": "应收账款周转天数", "values": [58, 60, 61, 63, 69, 76] },
+            { "name": "存货周转天数", "values": [80, 81, 82, 84, 88, 92] }
+          ],
+          "insight": "近三个月应收账款周转天数持续上升，存货周转天数同步增加，表明营运资金压力并非单月偶发，而是存在连续性特征。"
+        }
+      ],
+      "revenue": [
+        {
+          "key": "revMargin", "type": "barLine", "title": "收入与毛利趋势图", "sub": "柱：收入（万元） · 线：毛利率（%）",
+          "categories": ["2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"],
+          "bar": { "name": "营业收入", "values": [10900, 11200, 11000, 11500, 11800, 12500] },
+          "line": { "name": "综合毛利率", "values": [28.1, 27.8, 27.5, 27.4, 27.3, 24.6] },
+          "insight": "本期收入较对比期增长 5.9%，主要来自工业装备产品线及华东区域项目确认收入增加。但毛利率下降 2.7 个百分点，新增收入的盈利质量低于集团平均水平。"
+        },
+        {
+          "key": "productMix", "type": "bar", "title": "产品线收入结构图", "sub": "单位：万元",
+          "categories": ["工业装备", "技术服务", "新材料", "其他"],
+          "series": [
+            { "name": "本期（2026-08）", "values": [5750, 2750, 2500, 1500] },
+            { "name": "对比期（2026-07）", "values": [4484, 3304, 2596, 1416] }
+          ],
+          "insight": "工业装备产品线收入占比由 38% 提升至 46%，是本期增长的主要来源；其毛利率（16.8%）低于集团平均水平 7.8 个百分点，是综合毛利率下降的重要原因之一。"
+        },
+        {
+          "key": "customerTop", "type": "hbar", "title": "客户贡献 Top 图", "sub": "柱：收入（万元） · 标签：回款率",
+          "categories": ["客户甲", "客户乙", "客户丙", "客户丁", "客户戊"],
+          "series": [{ "name": "本期收入", "values": [2375, 1625, 1125, 1000, 875] }],
+          "extra": { "回款率": ["54%", "92%", "61%", "88%", "95%"] },
+          "insight": "客户甲本期收入贡献最高（占 19%），但回款率仅 54%，显著低于集团平均水平；客户丙收入下降且仍有逾期应收，应纳入重点跟进名单。"
+        },
+        {
+          "key": "arAging", "type": "bar", "title": "应收账龄结构图", "sub": "占比：%",
+          "categories": ["30 天以内", "31-60 天", "61-90 天", "90 天以上"],
+          "series": [
+            { "name": "本期（2026-08）", "values": [58, 17, 12, 13] },
+            { "name": "对比期（2026-07）", "values": [66, 16, 10, 8] }
+          ],
+          "insight": "收入增长与回款增长出现背离：本期收入增加约 700 万，但销售回款减少约 420 万；90 天以上应收占比由 8% 上升至 13%，主要集中于 A 子公司承接的两个项目。"
+        }
+      ],
+      "cost": [
+        {
+          "key": "costStack", "type": "stackBar", "title": "成本与费用结构趋势图", "sub": "单位：万元",
+          "categories": ["2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"],
+          "series": [
+            { "name": "营业成本", "values": [7850, 8060, 8010, 8290, 8578, 9425] },
+            { "name": "销售费用", "values": [470, 480, 465, 490, 484, 525] },
+            { "name": "管理费用", "values": [810, 825, 800, 838, 873, 1013] },
+            { "name": "研发费用", "values": [620, 630, 625, 648, 661, 725] },
+            { "name": "财务费用", "values": [128, 132, 138, 145, 153, 238] }
+          ],
+          "insight": "本期成本费用总额增长明显，其中营业成本增加约 847 万（占总增量 62%）；管理费用增加约 190 万，财务费用增加约 84 万。成本端是利润承压的主要来源。"
+        },
+        {
+          "key": "expenseRate", "type": "bar", "title": "费用率拆解图", "sub": "费用占收入比例：%",
+          "categories": ["销售费用率", "管理费用率", "研发费用率", "财务费用率"],
+          "series": [
+            { "name": "本期（2026-08）", "values": [4.2, 8.1, 5.8, 1.9] },
+            { "name": "对比期（2026-07）", "values": [4.1, 7.4, 5.6, 1.3] }
+          ],
+          "insight": "管理费用率上升主要来自信息化服务费、咨询服务费及办公场地支出；财务费用率提升与短期借款余额增加及融资利率上升有关；研发费用率基本平稳。"
+        },
+        {
+          "key": "supplierTop", "type": "hbar", "title": "供应商成本贡献 Top 图", "sub": "单位：万元",
+          "categories": ["供应商乙", "供应商丙", "供应商甲", "供应商丁", "供应商戊"],
+          "series": [{ "name": "本期采购金额", "values": [1280, 960, 740, 520, 410] }],
+          "insight": "供应商乙、供应商丙采购金额增幅较大，合计贡献本期采购成本增量约 38%。供应商乙对应项目 P-2026-08 核心原材料采购单价较对比期上涨约 11%。"
+        }
+      ],
+      "cashflow": [
+        {
+          "key": "cfoTrend", "type": "line", "title": "经营现金流折线图", "sub": "单位：万元",
+          "categories": ["2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"],
+          "series": [{ "name": "经营活动净现金流", "values": [520, 610, 450, 380, 480, -1260] }],
+          "insight": "经营活动净现金流本期转负，主要原因是销售回款减少、应收增加以及采购付款增加。A、B 子公司合计贡献集团经营现金流下降约 81%。"
+        },
+        {
+          "key": "cfiTrend", "type": "line", "title": "投资现金流折线图", "sub": "单位：万元",
+          "categories": ["2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"],
+          "series": [{ "name": "投资活动净现金流", "values": [-240, -180, -290, -260, -320, -680] }],
+          "insight": "投资活动现金流出较对比期增加，主要由设备购置和信息化项目投入导致，需与经营现金流承压情况联动评估投资节奏。"
+        },
+        {
+          "key": "cffTrend", "type": "line", "title": "筹资现金流折线图", "sub": "单位：万元",
+          "categories": ["2026-03", "2026-04", "2026-05", "2026-06", "2026-07", "2026-08"],
+          "series": [{ "name": "筹资活动净现金流", "values": [300, 180, 420, 260, 620, 1950] }],
+          "insight": "筹资净流入明显增加，主要来自新增短期借款及资金池调入。筹资现金流对经营现金缺口形成补充，但也带来财务费用上升和短期偿债压力。"
+        }
+      ]
+    },
+    "anomalies": [
+      {
+        "key": "ar-days",
+        "module": "finance",
+        "title": "应收账款周转天数增加 13 天",
+        "layers": {
+          "fact": "本期应收账款周转天数由 63 天上升至 76 天，流动比率和现金比率同步承压。",
+          "cause": ["A 子公司对客户甲的项目回款较合同约定延后 18 天", "B 子公司两个新项目处于验收及开票后回款阶段"],
+          "evidence": ["A 子公司客户甲项目涉及应收余额 1,280 万元", "B 子公司新增项目应收增加约 860 万元", "二者合计解释约 72% 的集团应收余额增量"],
+          "pending": ["客户甲项目延期后的正式回款计划尚未取得书面确认"],
+          "action": ["优先跟进大额逾期及即将到期项目", "对客户甲建立专项催收清单，明确责任主体与预计回款时间"]
+        },
+        "contributions": [
+          ["A 子公司", "+1,280 万元应收", "客户甲项目回款延后 18 天"],
+          ["B 子公司", "+860 万元应收", "两个新项目处于验收后回款阶段"],
+          ["其他主体", "+515 万元应收", "常规账期自然增长"]
+        ]
+      },
+      {
+        "key": "margin-down",
+        "module": "revenue",
+        "title": "收入增长 5.9% 但毛利率下降 2.7 个百分点",
+        "layers": {
+          "fact": "本期收入增长 5.9%，综合毛利率由 27.3% 下降至 24.6%。",
+          "cause": ["工业装备产品线新增收入约 1,050 万元，毛利率仅 16.8%，低于集团平均 7.8 个百分点", "项目 P-2026-08 原材料采购价格上涨、外协成本增加"],
+          "evidence": ["产品线收入结构：工业装备占比 38% → 46%", "供应商乙核心材料单价较对比期上涨约 11%", "该项目由 B 子公司执行"],
+          "pending": ["B 子公司该项目报价与预算执行的复核结论未出具"],
+          "action": ["复核低毛利项目报价、采购议价及项目预算执行", "在新签项目中建立采购价格联动机制"]
+        },
+        "contributions": [
+          ["工业装备产品线", "毛利率 16.8%", "低于集团平均 7.8 个百分点"],
+          ["技术服务产品线", "毛利率 34.2%", "收入占比下降，未能对冲"],
+          ["新材料产品线", "毛利率 25.1%", "与集团平均基本持平"]
+        ]
+      },
+      {
+        "key": "cost-rate",
+        "module": "cost",
+        "title": "营业成本率上升 2.7 个百分点",
+        "layers": {
+          "fact": "本期营业成本率由 72.7% 上升至 75.4%，营业成本增速（+9.9%）快于收入增速（+5.9%）。",
+          "cause": ["B 子公司工业装备项目材料及外协成本上涨", "核心材料平均采购单价上涨 11%，外协服务费用增长 18%"],
+          "evidence": ["B 子公司本期收入增长 14%，但营业成本增长 22%，项目毛利率下降 6.4 个百分点", "供应商乙、丙合计贡献采购成本增量约 38%"],
+          "pending": ["替代供应商评估尚未启动"],
+          "action": ["对供应商乙、丙开展价格复核", "评估替代供应商及集中采购空间", "建立项目报价与采购价格联动机制"]
+        },
+        "contributions": [
+          ["B 子公司", "成本 +22%", "材料及外协上涨，毛利率 -6.4 个百分点"],
+          ["供应商乙", "单价 +11%", "项目 P-2026-08 核心原材料"],
+          ["供应商丙", "外协费 +18%", "新增订单交付外协"]
+        ]
+      },
+      {
+        "key": "cfo-negative",
+        "module": "cashflow",
+        "title": "经营现金流由正转负（+480 万 → −1,260 万）",
+        "layers": {
+          "fact": "本期经营活动净现金流由净流入 480 万元转为净流出 1,260 万元，利润含金量转负。",
+          "cause": ["销售回款减少约 420 万元", "应收账款余额增加约 2,140 万元", "采购及外协付款增加约 960 万元"],
+          "evidence": ["A 子公司因客户甲项目回款延后，现金流减少约 780 万元", "B 子公司因新增订单备料付款前置，现金流减少约 650 万元", "集团本期新增短期借款 1,950 万元补足资金缺口"],
+          "pending": ["后续回款与短期借款偿债安排的匹配性需按月复核"],
+          "action": ["按周监控回款、采购付款和资金余额", "形成子公司月度净现金流预警机制", "资本开支按紧迫性分级安排，避免投资流出过于集中"]
+        },
+        "contributions": [
+          ["A 子公司", "-780 万元", "客户甲项目回款延后"],
+          ["B 子公司", "-650 万元", "采购及外协付款前置"],
+          ["集团本级及其他", "-310 万元", "费用支付节奏前移"]
+        ]
+      }
+    ],
+    "conclusions": {
+      "overall": [
+        "本期集团实现收入增长，但盈利质量、营运效率和经营现金流均出现一定压力。收入增长主要来自工业装备产品线及部分重点项目，但新增收入的毛利率偏低，导致综合毛利率下降。与此同时，应收账款和存货周转放缓，营运资金占用增加，经营活动现金流由正转负。",
+        "从集团主体贡献看，A 子公司主要面临大客户回款延后问题；B 子公司主要面临新增订单下采购及外协成本上升、付款节奏前置的问题。集团通过新增短期融资补充流动性，短期内维持了现金头寸，但资产负债率和财务费用上升，需防范融资依赖进一步增加。"
+      ],
+      "suggestions": [
+        { "priority": 1, "text": "优先推进重点项目回款。对客户甲及 90 天以上应收项目建立专项催收清单，明确责任主体、预计回款时间和升级机制，优先改善 A 子公司的经营现金流。" },
+        { "priority": 2, "text": "复核低毛利项目的报价及成本控制。针对 B 子公司工业装备项目，拆分材料、外协及人工成本差异，建立项目报价与采购价格联动机制。" },
+        { "priority": 3, "text": "加强供应商集中度及采购价格管理。对采购增幅较大的供应商乙、供应商丙开展价格复核，评估替代供应商及集中采购空间。" },
+        { "priority": 4, "text": "统筹资本开支与资金安排。在经营现金流承压期间，按项目紧迫性分级安排设备及信息化投入，避免投资现金流出过于集中。" },
+        { "priority": 5, "text": "完善集团资金池识别与子公司现金流监测。对内部资金调拨、对外借款及经营性收付款分别标识，形成子公司月度净现金流预警机制。" }
+      ],
+      "risks": [
+        { "level": "高", "title": "应收回款风险", "fact": "应收周转天数增加 13 天；90 天以上应收占比上升至 13%；客户甲回款偏慢", "action": "建立重点客户回款专项跟踪及预警阈值" },
+        { "level": "高", "title": "经营现金流风险", "fact": "经营现金流由净流入转为净流出 1,260 万元；利润含金量为负", "action": "按周监控回款、采购付款和资金余额" },
+        { "level": "中", "title": "毛利下滑风险", "fact": "收入增长 5.9%，毛利率下降 2.7 个百分点", "action": "复核低毛利项目报价、采购成本及外协成本" },
+        { "level": "中", "title": "融资与偿债压力", "fact": "资产负债率上升；利息保障倍数下降；短期借款增加", "action": "评估债务期限结构及未来三个月偿债资金安排" },
+        { "level": "中", "title": "客户与供应商集中度风险", "fact": "Top 5 客户收入占比提升；Top 10 供应商成本占比提升", "action": "对重点客户和供应商建立集中度监控阈值" },
+        { "level": "待确认", "title": "内部资金流分类风险", "fact": "部分资金池调拨流水缺少内部往来标识", "action": "补充内部资金池及关联方交易标识后重新分类" }
+      ]
+    },
+    "dataCenter": {
+      "current": [
+        { "name": "资产负债表-202608.xlsx", "category": "三大报表与账务", "period": "2026-08", "status": "已确认", "completeness": "完整" },
+        { "name": "利润表-202608.xlsx", "category": "三大报表与账务", "period": "2026-08", "status": "已确认", "completeness": "完整" },
+        { "name": "现金流量表-202608.xlsx", "category": "三大报表与账务", "period": "2026-08", "status": "已确认", "completeness": "完整" },
+        { "name": "科目余额表-202608.xlsx", "category": "三大报表与账务", "period": "2026-08", "status": "已确认", "completeness": "完整" },
+        { "name": "银行流水汇总-202608.xlsx", "category": "资金与业务单据", "period": "2026-08", "status": "已确认", "completeness": "部分：资金池调拨缺内部标识" },
+        { "name": "应收账款账龄表-202608.xlsx", "category": "资金与业务单据", "period": "2026-08", "status": "已确认", "completeness": "完整" },
+        { "name": "销售明细-202608.xlsx", "category": "资金与业务单据", "period": "2026-08", "status": "已确认", "completeness": "完整" },
+        { "name": "采购明细-202608.xlsx", "category": "资金与业务单据", "period": "2026-08", "status": "已确认", "completeness": "完整" },
+        { "name": "费用明细账-202608.xlsx", "category": "三大报表与账务", "period": "2026-08", "status": "已确认", "completeness": "完整" }
+      ],
+      "previous": [
+        { "name": "资产负债表-202607.xlsx", "category": "三大报表与账务", "period": "2026-07", "status": "已确认", "completeness": "完整" },
+        { "name": "利润表-202607.xlsx", "category": "三大报表与账务", "period": "2026-07", "status": "已确认", "completeness": "完整" },
+        { "name": "现金流量表-202607.xlsx", "category": "三大报表与账务", "period": "2026-07", "status": "已确认", "completeness": "完整" },
+        { "name": "银行流水汇总-202607.xlsx", "category": "资金与业务单据", "period": "2026-07", "status": "已确认", "completeness": "完整" },
+        { "name": "应收账龄与销售明细-202607.xlsx", "category": "资金与业务单据", "period": "2026-07", "status": "已确认", "completeness": "完整" }
+      ],
+      "history": [
+        { "name": "报表与流水数据包-202606.zip", "category": "历史资料", "period": "2026-06", "status": "已缓存", "completeness": "可用作对比期间" },
+        { "name": "报表与流水数据包-202605.zip", "category": "历史资料", "period": "2026-05", "status": "已缓存", "completeness": "可用作对比期间" },
+        { "name": "报表与流水数据包-202604.zip", "category": "历史资料", "period": "2026-04", "status": "已缓存", "completeness": "可用作对比期间" },
+        { "name": "报表与流水数据包-202603.zip", "category": "历史资料", "period": "2026-03", "status": "已缓存", "completeness": "可用作对比期间" }
+      ]
+    }
+  }
+}

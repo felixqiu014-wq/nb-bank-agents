@@ -2,9 +2,11 @@
   <div class="upload-review-view" :class="viewClasses">
     <AgentRail active="upload-review" />
 
-    <RouterLink v-if="!viewClasses['is-embedded'] && !viewClasses['is-drawer']" class="upload-page-back back-upload-btn" to="/" aria-label="返回我的 Agent">
-      <span aria-hidden="true">←</span> 返回我的 Agent
-    </RouterLink>
+    <AgentBackButton
+      v-if="!viewClasses['is-embedded'] && !viewClasses['is-drawer']"
+      class="upload-page-back"
+      label="返回 Agent 首页"
+    />
 
     <UploadReviewPanel
       :target="target"
@@ -18,12 +20,14 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { RouterLink, useRoute } from 'vue-router';
+import { useRoute } from 'vue-router';
 import AgentRail from '../components/AgentRail.vue';
+import AgentBackButton from '../components/AgentBackButton.vue';
 import UploadReviewPanel, { type UploadReviewTarget } from '../components/upload-review/UploadReviewPanel.vue';
+import { SUPPORTED_UPLOAD_REVIEW_TARGETS } from '../pages/upload-review/upload-review-targets';
 
 const route = useRoute();
-const supportedTargets: UploadReviewTarget[] = ['forecast', 'financing', 'analysis', 'audit', 'reimburse'];
+const supportedTargets: readonly UploadReviewTarget[] = SUPPORTED_UPLOAD_REVIEW_TARGETS;
 
 const target = computed<UploadReviewTarget>(() => {
   const value = String(route.query.target || '');
@@ -45,28 +49,20 @@ function queryValue(key: string): string {
 
 <style scoped>
 .upload-review-view {
-  position: relative;
   min-height: 100vh;
-  overflow-x: hidden;
 }
 
 .upload-page-back {
   position: fixed;
-  top: 28px;
+  top: 64px;
   left: max(188px, calc(50% - 436px));
   z-index: 20;
-  gap: 7px;
-}
-
-.upload-page-back span {
-  font-size: 16px;
-  line-height: 1;
 }
 
 @media (max-width: 760px) {
   .upload-page-back {
-    top: 18px;
-    left: 82px;
+    top: 52px;
+    left: 78px;
   }
 }
 </style>

@@ -1,10 +1,12 @@
     /* ================= 页面骨架（已上收 page-shell.css） ================= */
+    .forecast-title-stack { gap: 18px; }
     .top-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
     .ctl { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-mute); font-family: var(--mono); font-size: 10px; letter-spacing: .14em; }
+    .forecast-page .info-tip { border: 0; border-radius: 0; }
 
     .workspace {
       display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px;
-      padding: 6px clamp(20px, 3.5vw, 48px) 0; align-items: start;
+      padding: 6px 0 0; align-items: start;
     }
     .main-flow { display: grid; gap: 16px; min-width: 0; }
     .side-column { display: grid; gap: 16px; position: sticky; top: 16px; }
@@ -20,12 +22,6 @@
 
     /* 图表卡 */
     .chart-card { overflow: hidden; }
-    .bi-compact-tooltip {
-      max-width: 240px !important;
-      white-space: normal !important;
-      line-height: 1.55 !important;
-      word-break: break-word;
-    }
     .chart-head {
       display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap;
       padding: 16px 18px 8px;

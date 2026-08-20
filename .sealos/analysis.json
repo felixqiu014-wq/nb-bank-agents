@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-08-18T03:20:00.000Z",
+  "generated_at": "2026-08-18T06:19:28.000Z",
   "project": {
     "github_url": "https://github.com/SNKK2/ningbo-bank-frontend.git",
     "work_dir": "/Users/felixqiu/Documents/nb-bank-agents",
@@ -48,5 +48,5 @@
   },
   "has_dockerfile": true,
   "complexity_tier": "L1",
-  "image_ref": null
+  "image_ref": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260818-141449"
 }

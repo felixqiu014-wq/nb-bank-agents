@@ -12,5 +12,5 @@ import PlatformHeader from '../components/PlatformHeader.vue'; import PlatformRa
 import { useAgentPlatform } from '../composables/useAgentPlatform';
 const { user, agents, policy, toggleDepartmentAgent } = useAgentPlatform();
 const enabledCount = computed(() => policy.value.enabledAgentKeys.length);
-const members = [{ name: '吴跃', title: '财务主管' }, { name: '李娜', title: '资金专员' }, { name: '周宁', title: '核算专员' }];
+const members = [{ name: '李四', title: '财务主管' }, { name: '张三', title: '资金专员' }, { name: '周宁', title: '核算专员' }];
 </script>

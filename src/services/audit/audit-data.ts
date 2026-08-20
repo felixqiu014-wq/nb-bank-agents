@@ -33,6 +33,10 @@ export interface AuditConclusion {
   manual: boolean;
   remarkId?: string;
   ai?: boolean;
+  /** A-05 触发的制度规则名（如《账户管理办法》第五条），点击可查看原文。 */
+  ruleName?: string;
+  /** A-05 规则原文片段（供查看原文弹层展示）。 */
+  ruleRef?: string;
 }
 
 export const SCENARIOS: Record<AuditSceneKey, AuditScenario> = {
@@ -275,6 +279,8 @@ export function buildConclusions(sc: AuditScenario): AuditConclusion[] {
     status: it[0] === 'pass' ? 'pass' : it[0] === 'warn' ? 'warn' : 'fail',
     ref: it[2],
     quote: pickQuote(it[1]),
-    manual: false
+    manual: false,
+    ruleName: (it[2].match(/《(.+?)》/) || [])[1] || '',
+    ruleRef: it[2]
   })));
 }

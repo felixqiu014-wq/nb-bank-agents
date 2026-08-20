@@ -1,29 +1,31 @@
 <template>
   <Teleport to="body">
     <Transition name="urd">
-      <section v-if="open" class="upload-review-drawer" role="dialog" aria-modal="false" :aria-label="title">
-        <header class="upload-review-drawer-head">
-          <div class="upload-review-drawer-title">
-            <strong>{{ title }}</strong>
-            <span>{{ subtitle }}</span>
+      <div v-if="open" class="upload-review-drawer-layer" @pointerdown.self="close">
+        <section class="upload-review-drawer-panel" role="dialog" aria-modal="false" :aria-label="title">
+          <header class="upload-review-drawer-head">
+            <div class="upload-review-drawer-title">
+              <strong>{{ title }}</strong>
+              <span>{{ subtitle }}</span>
+            </div>
+            <div class="upload-review-drawer-actions">
+              <button class="ghost-btn" type="button" @click="close">返回看板</button>
+              <button class="upload-review-drawer-close" type="button" aria-label="关闭上传抽屉" @click="close">×</button>
+            </div>
+          </header>
+          <div class="upload-review-drawer-body">
+            <UploadReviewPanel
+              :target="target"
+              :source="source"
+              :scene="scene"
+              mode="drawer"
+              @ready="$emit('ready')"
+              @confirmed="handleConfirmed"
+              @error="$emit('error', $event)"
+            />
           </div>
-          <div class="upload-review-drawer-actions">
-            <button class="ghost-btn" type="button" @click="close">返回看板</button>
-            <button class="upload-review-drawer-close" type="button" aria-label="关闭上传抽屉" @click="close">×</button>
-          </div>
-        </header>
-        <div class="upload-review-drawer-body">
-          <UploadReviewPanel
-            :target="target"
-            :source="source"
-            :scene="scene"
-            mode="drawer"
-            @ready="$emit('ready')"
-            @confirmed="handleConfirmed"
-            @error="$emit('error', $event)"
-          />
-        </div>
-      </section>
+        </section>
+      </div>
     </Transition>
   </Teleport>
 </template>
@@ -67,27 +69,32 @@ function handleConfirmed(payload: UploadReviewConfirmedPayload): void {
 </script>
 
 <style>
-/* 无蒙版抽屉：只保留右侧内容面板，不阻挡背景交互。 */
+/* 透明全屏点击层负责接收面板外的关闭操作，面板本身保持右侧布局。 */
 .urd-enter-active, .urd-leave-active { transition: transform .38s var(--expo, ease), opacity .3s var(--expo, ease); }
 .urd-enter-from, .urd-leave-to { transform: translateX(56px); opacity: 0; }
-.upload-review-drawer {
+.upload-review-drawer-layer {
   position: fixed;
-  top: 0;
-  right: 0;
+  inset: 0;
   z-index: var(--z-drawer);
+  display: flex;
+  justify-content: flex-end;
+  pointer-events: auto;
+}
+.upload-review-drawer-panel {
+  position: relative;
   /* 阶段式宽度：上传阶段只有上传卡（窄幅）；进入审阅后扩为全幅（见下方 :has 规则） */
   width: min(780px, calc(100vw - 38px));
   height: 100%;
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  /* 仅保留抽屉面板本身，不创建背景蒙版或模糊层。 */
+  /* 透明点击层不改变背景视觉，面板本身保持独立背景。 */
   background: var(--glass-bg-strong, rgba(255, 253, 248, .98));
   border-left: 1px solid var(--line-strong, #d9d6d0);
   box-shadow: -22px 0 60px -34px rgba(42, 36, 28, .55);
   transition: width .45s var(--expo, ease);
 }
-.upload-review-drawer:has(.review-canvas.show) {
+.upload-review-drawer-panel:has(.review-canvas.show) {
   width: min(1180px, calc(100vw - 38px));
 }
 .upload-review-drawer-head {
@@ -143,7 +150,7 @@ function handleConfirmed(payload: UploadReviewConfirmedPayload): void {
   min-height: 100%;
 }
 @media (max-width: 720px) {
-  .upload-review-drawer { width: 100vw; }
+  .upload-review-drawer-panel { width: 100vw; }
   .upload-review-drawer-head { padding: 0 12px; }
   .upload-review-drawer-title strong { font-size: 15px; }
 }

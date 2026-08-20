@@ -7,7 +7,7 @@
         <div class="upload-inner">
           <div class="upload-brief">
             <div>
-              <div class="upload-kicker" id="uploadKicker">Document Package</div>
+              <div class="upload-kicker" id="uploadKicker">资料包</div>
               <h1 id="packageTitle">上传资料包</h1>
               <button
                 v-if="showExampleData"
@@ -32,7 +32,7 @@
             <div><div class="plus" aria-hidden="true"></div></div>
             <div>
               <p class="upload-main" id="uploadMain">选择资料卡或拖拽文件</p>
-              <p class="upload-sub" id="uploadSub">上传任意 1 份文件后，点击「开始解析」进入 Review</p>
+              <p class="upload-sub" id="uploadSub">上传任意 1 份文件后，点击「开始解析」进入审阅</p>
             </div>
             <div class="upload-status-actions">
               <button class="upload-start-btn is-disabled" id="startReviewBtn" type="button" aria-disabled="true">开始解析</button>
@@ -48,10 +48,11 @@
         <div class="review-head">
           <div class="review-head-main">
             <h2>文档解析审阅</h2>
-            <p id="reviewSubtitle">上传完成后，将在此处审阅解析后的 Markdown / 表格内容。</p>
+          <p id="reviewSubtitle">上传完成后，将在此处审阅解析后的文本 / 表格内容。</p>
           </div>
           <div class="review-head-center">
             <button class="review-head-add-file" id="sideAddFile" type="button"><span class="side-add-circle" aria-hidden="true"></span><span>添加文件</span></button>
+            <button class="metadata-toggle-btn" id="metadataToggleBtn" type="button" aria-expanded="false" hidden>查看元数据</button>
           </div>
           <div class="review-actions">
             <button class="primary" type="button" id="oneClickConfirmBtn">确认审阅</button>
@@ -72,10 +73,10 @@
                 <div class="tag-group-add-row" hidden><input id="tagGroupInput" placeholder="添加分组" /><button type="button" id="addTagGroupBtn">分组</button></div>
               </section>
               <section class="document-outline-panel" id="documentOutlinePanel" aria-label="文档目录" hidden>
-                <div class="document-outline-head"><h4>文档目录</h4><span>Section / Block</span></div>
+                <div class="document-outline-head"><h4>文档目录</h4><span>章节 / 内容块</span></div>
                 <nav class="document-outline" id="documentOutline" aria-label="文档章节和内容块"></nav>
               </section>
-              <div class="sr-only"><h3 id="fileInfoTitle">字段映射模板</h3><p id="fileInfoSummary">模板按列位置保存字段映射，可快速应用到相同结构的 Sheet。</p><ul class="warning-list" id="warningList"></ul></div>
+              <div class="sr-only"><h3 id="fileInfoTitle">字段映射模板</h3><p id="fileInfoSummary">模板按列位置保存字段映射，可快速应用到相同结构的工作表。</p><ul class="warning-list" id="warningList"></ul></div>
               <section class="template-section" hidden>
                 <h4>保存模板</h4>
                 <input class="template-input" id="templateNameInput" placeholder="模板名称，例如：贷款合同字段" required />
@@ -96,6 +97,32 @@
         <div class="sheet-tabs" id="sheetTabs"></div>
       </div>
     </section>
+
+    <div class="metadata-review-modal" id="metadataReviewModal" hidden>
+      <div class="metadata-review-backdrop" aria-hidden="true"></div>
+      <section
+        class="metadata-review-modal-panel"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="metadataReviewModalTitle"
+      >
+        <header class="metadata-review-modal-head">
+          <div>
+            <h2 id="metadataReviewModalTitle">元数据</h2>
+            <p>查看当前材料的完整字段提取结果</p>
+          </div>
+          <button
+            class="metadata-review-modal-close"
+            id="metadataReviewCloseBtn"
+            type="button"
+            aria-label="关闭元数据"
+          >
+            <span aria-hidden="true">×</span>
+          </button>
+        </header>
+        <div class="metadata-review-modal-body" id="metadataReviewHost"></div>
+      </section>
+    </div>
 
     <div id="guideRoot" data-bot-key="upload-review"></div>
     <div class="v2-toast" id="v2Toast"></div>
@@ -420,9 +447,9 @@ function alignSummary(value: unknown): string {
   if (value.templateType === 'field_mapping_collection' || columns.length) {
     const applied = typeof value.appliedCount === 'number' ? value.appliedCount : columns.length;
     const review = Array.isArray(value.reviewFields) ? value.reviewFields.length : 0;
-    return `表格字段对齐完成：AI 回填 ${applied} 列，待确认 ${review} 列`;
+    return `表格字段对齐完成：智能回填 ${applied} 列，待确认 ${review} 列`;
   }
-  return 'AI 辅助对齐已完成';
+  return '智能辅助对齐已完成';
 }
 
 function errorMessage(error: unknown): string {
@@ -432,7 +459,7 @@ function errorMessage(error: unknown): string {
 async function runAutoAlign(): Promise<UploadReviewAlignPayload> {
   const operation = window.uploadReviewPageApi?.runAutoAlignForActiveTable;
   if (typeof operation !== 'function') {
-    const result = { ok: false, summary: '审阅页未就绪，无法执行 AI 辅助对齐' };
+    const result = { ok: false, summary: '审阅页未就绪，无法执行智能辅助对齐' };
     emit('align-done', result);
     return result;
   }
@@ -442,7 +469,7 @@ async function runAutoAlign(): Promise<UploadReviewAlignPayload> {
     emit('align-done', result);
     return result;
   } catch (error) {
-    const result = { ok: false, summary: `AI 辅助对齐失败：${errorMessage(error)}` };
+    const result = { ok: false, summary: `智能辅助对齐失败：${errorMessage(error)}` };
     emit('align-done', result);
     return result;
   }

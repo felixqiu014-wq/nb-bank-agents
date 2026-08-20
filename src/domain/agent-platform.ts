@@ -54,6 +54,89 @@ export interface TaskRun {
   departmentId: string;
 }
 
+export const MOCK_TASKS: TaskRun[] = [
+  {
+    taskId: 'mock-task-financing-analysis',
+    agentKey: 'financing',
+    agentName: '融资管理',
+    status: 'running',
+    startedAt: '2026-08-20T09:18:00+08:00',
+    updatedAt: '2026-08-20T09:26:00+08:00',
+    progress: 68,
+    stage: '智能分析',
+    owner: '李四',
+    departmentId: 'finance'
+  },
+  {
+    taskId: 'mock-task-forecast-analysis',
+    agentKey: 'forecast',
+    agentName: '资金预测',
+    status: 'running',
+    startedAt: '2026-08-20T09:05:00+08:00',
+    updatedAt: '2026-08-20T09:23:00+08:00',
+    progress: 42,
+    stage: '现金流建模',
+    owner: '李四',
+    departmentId: 'finance'
+  },
+  {
+    taskId: 'mock-task-audit-analysis',
+    agentKey: 'audit',
+    agentName: '申请辅助审核',
+    status: 'running',
+    startedAt: '2026-08-20T08:52:00+08:00',
+    updatedAt: '2026-08-20T09:21:00+08:00',
+    progress: 85,
+    stage: '风险项复核',
+    owner: '李四',
+    departmentId: 'finance'
+  },
+  {
+    taskId: 'mock-task-financing-confirmation',
+    agentKey: 'financing',
+    agentName: '融资管理',
+    status: 'awaiting_confirmation',
+    startedAt: '2026-08-19T16:42:00+08:00',
+    updatedAt: '2026-08-19T17:08:00+08:00',
+    progress: 100,
+    stage: '等待确认',
+    owner: '李四',
+    departmentId: 'finance',
+    result: {
+      taskId: 'mock-task-financing-confirmation',
+      agentKey: 'financing',
+      status: 'ready',
+      title: '融资管理结果',
+      summary: '融资台账分析已完成，结果等待人工确认。',
+      highlights: ['融资台账已整理', '到期风险已识别'],
+      generatedAt: '2026-08-19T17:08:00+08:00',
+      requiresConfirmation: true
+    }
+  },
+  {
+    taskId: 'mock-task-bill-completed',
+    agentKey: 'bill',
+    agentName: '票据管理',
+    status: 'completed',
+    startedAt: '2026-08-18T10:12:00+08:00',
+    updatedAt: '2026-08-18T10:28:00+08:00',
+    progress: 100,
+    stage: '已完成',
+    owner: '李四',
+    departmentId: 'finance',
+    result: {
+      taskId: 'mock-task-bill-completed',
+      agentKey: 'bill',
+      status: 'confirmed',
+      title: '票据管理结果',
+      summary: '票据台账分析已完成并确认。',
+      highlights: ['到期票据已汇总', '承兑风险已检查'],
+      generatedAt: '2026-08-18T10:28:00+08:00',
+      requiresConfirmation: false
+    }
+  }
+];
+
 export interface PlatformUser {
   userId: string;
   displayName: string;
@@ -99,7 +182,7 @@ export interface DepartmentPolicy {
 
 export const PLATFORM_USER: PlatformUser = {
   userId: 'user-wu-yue',
-  displayName: '吴跃',
+  displayName: '李四',
   departmentId: 'finance',
   departmentName: '财务管理部',
   roles: ['business', 'department_admin']
@@ -113,10 +196,10 @@ export const ROLE_LABELS: Record<PlatformRole, string> = {
 };
 
 export const ROLE_USERS: Record<PlatformRole, PlatformUser> = {
-  business: { ...PLATFORM_USER, userId: 'user-li-na', displayName: '李娜', roles: ['business'] },
+  business: { ...PLATFORM_USER, userId: 'user-li-na', displayName: '张三', roles: ['business'] },
   department_admin: PLATFORM_USER,
-  operator: { ...PLATFORM_USER, userId: 'user-chen-wei', displayName: '陈玮', roles: ['operator'] },
-  super_admin: { ...PLATFORM_USER, userId: 'user-zhao-min', displayName: '赵敏', departmentId: 'platform', departmentName: '平台管理组', roles: ['super_admin', 'business'] }
+  operator: { ...PLATFORM_USER, userId: 'user-chen-wei', displayName: '王五', roles: ['operator'] },
+  super_admin: { ...PLATFORM_USER, userId: 'user-zhao-min', displayName: '陈六', departmentId: 'platform', departmentName: '平台管理组', roles: ['super_admin', 'business'] }
 };
 
 export const PLATFORM_DEPARTMENTS: PlatformDepartment[] = [
@@ -128,10 +211,10 @@ export const PLATFORM_DEPARTMENTS: PlatformDepartment[] = [
 ];
 
 export const DIRECTORY_USERS: DirectoryUser[] = [
-  { userId: 'user-zhao-min', displayName: '赵敏', account: 'zhao.min', title: '平台管理员', departmentId: 'platform', roles: ['super_admin', 'business'], status: 'active' },
-  { userId: 'user-wu-yue', displayName: '吴跃', account: 'wu.yue', title: '财务主管', departmentId: 'finance', roles: ['department_admin', 'business'], status: 'active' },
-  { userId: 'user-li-na', displayName: '李娜', account: 'li.na', title: '资金专员', departmentId: 'finance', roles: ['business'], status: 'active' },
-  { userId: 'user-chen-wei', displayName: '陈玮', account: 'chen.wei', title: 'Agent 运维负责人', departmentId: 'platform', roles: ['operator'], status: 'active' },
+  { userId: 'user-zhao-min', displayName: '陈六', account: 'zhao.min', title: '平台管理员', departmentId: 'platform', roles: ['super_admin', 'business'], status: 'active' },
+  { userId: 'user-wu-yue', displayName: '李四', account: 'wu.yue', title: '财务主管', departmentId: 'finance', roles: ['department_admin', 'business'], status: 'active' },
+  { userId: 'user-li-na', displayName: '张三', account: 'li.na', title: '资金专员', departmentId: 'finance', roles: ['business'], status: 'active' },
+  { userId: 'user-chen-wei', displayName: '王五', account: 'chen.wei', title: 'Agent 运维负责人', departmentId: 'platform', roles: ['operator'], status: 'active' },
   { userId: 'user-zhou-ning', displayName: '周宁', account: 'zhou.ning', title: '核算专员', departmentId: 'finance', roles: ['business'], status: 'active' },
   { userId: 'user-wang-shan', displayName: '王珊', account: 'wang.shan', title: '资金管理部负责人', departmentId: 'treasury', roles: ['department_admin', 'business'], status: 'active' },
   { userId: 'user-liu-yuan', displayName: '刘源', account: 'liu.yuan', title: '经营分析负责人', departmentId: 'operations', roles: ['department_admin', 'business'], status: 'active' }
@@ -139,19 +222,23 @@ export const DIRECTORY_USERS: DirectoryUser[] = [
 
 export const AGENT_MANIFESTS: AgentManifest[] = [
   {
-    key: 'financing', name: '融资管理', shortDescription: '统一处理融资台账、利率风险、还款计划和报告。', description: '上传融资资料后，形成融资结构、到期安排和风险提示。', category: '资金管理', mark: '融', template: 'dashboard', route: { name: 'upload-review', query: { target: 'financing' } }, status: 'published', version: 'v1.2', owner: '财务数字化组', tags: ['融资台账', '利率风险'], requiresUpload: true, needsConfirmation: true,
+    key: 'financing', name: '融资管理', shortDescription: '统一处理融资台账、利率风险、还款计划和报告。', description: '上传融资资料后，形成融资结构、到期安排和风险提示。', category: '资金管理', mark: '融', template: 'dashboard', route: { name: 'financing', query: { demo: '1' } }, status: 'published', version: 'v1.2', owner: '财务数字化组', tags: ['融资台账', '利率风险'], requiresUpload: true, needsConfirmation: true,
     capabilities: [{ key: 'ledger', name: '融资台账', description: '归集合同、授信和还款数据' }, { key: 'report', name: '分析报告', description: '生成可复核的融资分析报告' }]
   },
   {
-    key: 'forecast', name: '资金预测', shortDescription: '滚动预测现金水位，支持沙盘推演和风险预警。', description: '基于资金底表预测未来水位，辅助每日资金安排。', category: '资金管理', mark: '测', template: 'dashboard', route: { name: 'upload-review', query: { target: 'forecast' } }, status: 'published', version: 'v1.1', owner: '资金管理组', tags: ['现金流', '沙盘推演'], requiresUpload: true, needsConfirmation: false,
+    key: 'forecast', name: '资金预测', shortDescription: '滚动预测现金水位，支持沙盘推演和风险预警。', description: '基于资金底表预测未来水位，辅助每日资金安排。', category: '资金管理', mark: '测', template: 'dashboard', route: { name: 'forecast', query: { demo: '1' } }, status: 'published', version: 'v1.1', owner: '资金管理组', tags: ['现金流', '沙盘推演'], requiresUpload: true, needsConfirmation: false,
     capabilities: [{ key: 'forecast', name: '滚动预测', description: '形成未来周期的现金水位' }, { key: 'scenario', name: '沙盘推演', description: '比较提款、延期等情景影响' }]
   },
   {
-    key: 'analysis', name: '经营分析', shortDescription: '从成本、利润和现金流看板定位经营变化。', description: '上传经营报表后，查看关键变化、归因和预警。', category: '经营分析', mark: '析', template: 'dashboard', route: { name: 'upload-review', query: { target: 'analysis' } }, status: 'published', version: 'v1.0', owner: '经营分析组', tags: ['成本归因', '利润分析'], requiresUpload: true, needsConfirmation: false,
+    key: 'analysis', name: '经营分析', shortDescription: '从成本、利润和现金流看板定位经营变化。', description: '进入看板查看关键变化、归因和预警；正式数据仍通过上传审阅进入。', category: '经营分析', mark: '析', template: 'dashboard', route: { name: 'analysis', query: { demo: '1' } }, status: 'published', version: 'v1.0', owner: '经营分析组', tags: ['成本归因', '利润分析'], requiresUpload: true, needsConfirmation: false,
     capabilities: [{ key: 'cost', name: '成本分析', description: '查看成本结构和异常变化' }, { key: 'profit', name: '利润分析', description: '定位利润变化和业财差异' }]
   },
   {
-    key: 'audit', name: '申请辅助审核', shortDescription: '校验申请材料并生成可复核的审批意见。', description: '接收申请材料，完成要素校验、规则比对和意见生成。', category: '内控审核', mark: '审', template: 'review', route: { name: 'audit' }, status: 'published', version: 'v1.3', owner: '内控管理组', tags: ['材料校验', '审批意见'], requiresUpload: true, needsConfirmation: true,
+    key: 'bill', name: '票据管理', shortDescription: '查看票据台账、到期预警和承兑风险。', description: '进入票据看板查看台账结构、到期分布和风险提示；正式数据仍通过上传审阅进入。', category: '资金管理', mark: '据', template: 'dashboard', route: { name: 'bill', query: { demo: '1' } }, status: 'published', version: 'v1.0', owner: '资金管理组', tags: ['票据台账', '到期预警'], requiresUpload: true, needsConfirmation: false,
+    capabilities: [{ key: 'ledger', name: '票据台账', description: '查看票据余额与状态流转' }, { key: 'warning', name: '到期预警', description: '定位即将到期和逾期票据' }]
+  },
+  {
+    key: 'audit', name: '申请辅助审核', shortDescription: '校验申请材料并生成可复核的审批意见。', description: '接收申请材料，完成要素校验、规则比对和意见生成。', category: '内控审核', mark: '审', template: 'review', route: { name: 'audit', query: { demo: '1' } }, status: 'published', version: 'v1.3', owner: '内控管理组', tags: ['材料校验', '审批意见'], requiresUpload: true, needsConfirmation: true,
     capabilities: [{ key: 'check', name: '材料校验', description: '识别缺失材料和关键要素' }, { key: 'opinion', name: '审批意见', description: '形成带依据的审核意见' }]
   },
   {
@@ -162,7 +249,7 @@ export const AGENT_MANIFESTS: AgentManifest[] = [
 
 export const DEFAULT_DEPARTMENT_POLICY: DepartmentPolicy = {
   departmentId: 'finance',
-  enabledAgentKeys: ['financing', 'forecast', 'analysis', 'audit']
+  enabledAgentKeys: ['financing', 'forecast', 'analysis', 'audit', 'bill']
 };
 
 export const AGENT_DEPARTMENT_BINDINGS: AgentDepartmentBinding[] = [
@@ -170,7 +257,8 @@ export const AGENT_DEPARTMENT_BINDINGS: AgentDepartmentBinding[] = [
   { agentKey: 'forecast', departmentId: 'treasury', role: 'development' },
   { agentKey: 'analysis', departmentId: 'operations', role: 'development' },
   { agentKey: 'audit', departmentId: 'risk', role: 'development' },
-  { agentKey: 'reimburse', departmentId: 'finance', role: 'development' }
+  { agentKey: 'reimburse', departmentId: 'finance', role: 'development' },
+  { agentKey: 'bill', departmentId: 'finance', role: 'development' }
 ];
 
 export const PLATFORM_STORAGE_KEYS = {
@@ -236,7 +324,17 @@ export function saveAgentRegistry(agents: AgentManifest[]): void {
 
 export function loadDirectoryUsers(): DirectoryUser[] {
   const saved = localStorage.getItem(PLATFORM_STORAGE_KEYS.directoryUsers);
-  return saved === null ? DIRECTORY_USERS.map(user => ({ ...user, roles: [...user.roles] })) : JSON.parse(saved) as DirectoryUser[];
+  const users = saved === null ? DIRECTORY_USERS : JSON.parse(saved) as DirectoryUser[];
+  const renamedUsers: Record<string, { from: string; to: string }> = {
+    'user-li-na': { from: '李娜', to: '张三' },
+    'user-wu-yue': { from: '吴跃', to: '李四' },
+    'user-chen-wei': { from: '陈玮', to: '王五' },
+    'user-zhao-min': { from: '赵敏', to: '陈六' }
+  };
+  return users.map(user => {
+    const rename = renamedUsers[user.userId];
+    return { ...user, displayName: rename?.from === user.displayName ? rename.to : user.displayName, roles: [...user.roles] };
+  });
 }
 
 export function saveDirectoryUsers(users: DirectoryUser[]): void {

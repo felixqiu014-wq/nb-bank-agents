@@ -31,6 +31,7 @@ const UploadReviewPanelStub = defineComponent({
   setup(_props, { emit, expose }) {
     onMounted(() => emit('ready'));
     expose({
+      loadFiles: vi.fn(),
       getDocumentSections: () => ({
         ready: true,
         documentId: 'doc-audit-1',
@@ -47,6 +48,25 @@ const UploadReviewPanelStub = defineComponent({
     return () => h('div', { class: 'upload-review-panel-stub' });
   }
 });
+
+/** 模拟统一上传入口确认后的审核材料（review-dataset-store 持久化结构）。 */
+function seedAuditDataset(): void {
+  localStorage.setItem('bon_review_confirmed_dataset_v2_audit', JSON.stringify({
+    version: 3,
+    metadataVersion: '1',
+    target: 'audit',
+    confirmedAt: new Date().toISOString(),
+    files: [],
+    tables: [],
+    documents: [{
+      documentId: 'doc-audit-1',
+      fileName: '申请材料.docx',
+      fileType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      rawMarkdown: '借款主体：甲公司。申请金额：1000万元。'
+    }],
+    extractions: { schemaVersion: '', fields: [], errors: [] }
+  }));
+}
 
 describe('AuditView 申请辅助审核纵向切片', () => {
   beforeEach(() => {
@@ -72,21 +92,30 @@ describe('AuditView 申请辅助审核纵向切片', () => {
 
   afterEach(() => localStorage.clear());
 
-  it('AI 结论必须先人工确认，确认后才能进入报告导出', async () => {
+  it('AI 结论必须先人工确认，确认后导出才可用', async () => {
+    seedAuditDataset();
     const { default: AuditView } = await import('./AuditView.vue');
     const wrapper = mount(AuditView, {
       global: {
         stubs: {
           AgentRail: true,
           ToastNotice: true,
+          RouterLink: { template: '<a><slot /></a>' },
           UploadReviewPanel: UploadReviewPanelStub
         }
       }
     });
 
-    await new Promise(resolve => setTimeout(resolve, 20));
-    await wrapper.findAll('section.panel').at(0)?.find('button.primary-btn').trigger('click');
+    await new Promise(resolve => setTimeout(resolve, 30));
     await wrapper.vm.$nextTick();
+
+    // 统一入口确认后的材料已读回，审批界面直接可用（无本地上传步骤）。
+    expect(wrapper.text()).toContain('审批意见');
+
+    // 导出按钮在确认前禁用
+    const exportWordButton = () => wrapper.findAll('button').find(button => button.text().includes('导出 Word'));
+    expect(exportWordButton()?.element.disabled).toBe(true);
+
     await wrapper.get('button.soft-btn[title*="合同审批审核工作流"]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 300));
     await wrapper.vm.$nextTick();
@@ -98,10 +127,6 @@ describe('AuditView 申请辅助审核纵向切片', () => {
     expect(wrapper.text()).not.toContain('原文映射');
     expect(wrapper.text()).toContain('AI 已完成 · 待人工确认');
 
-    const stepTwoNext = wrapper.findAll('section.panel').at(1)?.find('button.primary-btn');
-    await stepTwoNext?.trigger('click');
-    expect(wrapper.find('.report-preview').element.innerHTML).toBe('');
-
     const confirmButton = wrapper.findAll('button').find(button => button.text().includes('确认审核结论'));
     expect(confirmButton).toBeTruthy();
     expect(confirmButton?.element.disabled).toBe(false);
@@ -111,9 +136,9 @@ describe('AuditView 申请辅助审核纵向切片', () => {
     expect(wrapper.text()).toContain('审核已确认 · 可导出');
     expect(localStorage.getItem('bon_audit_review_confirmation_v1')).toContain('doc-audit-1');
 
-    await stepTwoNext?.trigger('click');
-    await wrapper.vm.$nextTick();
-    expect(wrapper.find('.report-preview').element.innerHTML).toContain('银行账户开户审批意见报告');
+    // 确认后导出按钮解禁
+    expect(exportWordButton()?.element.disabled).toBe(false);
+
     expect(mocks.streamAuditReview).toHaveBeenCalledWith(expect.objectContaining({
       documentId: 'doc-audit-1',
       filename: '申请材料.docx',
@@ -129,12 +154,12 @@ describe('AuditView 申请辅助审核纵向切片', () => {
         stubs: {
           AgentRail: true,
           ToastNotice: true,
+          RouterLink: { template: '<a><slot /></a>' },
           UploadReviewPanel: UploadReviewPanelStub
         }
       }
     });
-    await new Promise(resolve => setTimeout(resolve, 20));
-    await restored.findAll('section.panel').at(0)?.find('button.primary-btn').trigger('click');
+    await new Promise(resolve => setTimeout(resolve, 30));
     await restored.get('button.soft-btn[title*="合同审批审核工作流"]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 20));
     expect(mocks.toast.mock.calls.at(-1)?.[0]).toContain('已恢复当前场景上次确认的审核结果');
@@ -143,6 +168,7 @@ describe('AuditView 申请辅助审核纵向切片', () => {
   });
 
   it('切换审核场景会取消未完成的 AI 审批，不能留下迟到结论', async () => {
+    seedAuditDataset();
     let requestSignal: AbortSignal | undefined;
     mocks.streamAuditReview.mockImplementation((_payload, _onDelta, signal) => {
       requestSignal = signal;
@@ -156,13 +182,13 @@ describe('AuditView 申请辅助审核纵向切片', () => {
         stubs: {
           AgentRail: true,
           ToastNotice: true,
+          RouterLink: { template: '<a><slot /></a>' },
           UploadReviewPanel: UploadReviewPanelStub
         }
       }
     });
 
-    await new Promise(resolve => setTimeout(resolve, 20));
-    await wrapper.findAll('section.panel').at(0)?.find('button.primary-btn').trigger('click');
+    await new Promise(resolve => setTimeout(resolve, 30));
     await wrapper.get('button.soft-btn[title*="合同审批审核工作流"]').trigger('click');
     await new Promise(resolve => setTimeout(resolve, 20));
     await wrapper.findAll('.mode-segment button').at(1)?.trigger('click');

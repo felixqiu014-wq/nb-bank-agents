@@ -24,7 +24,13 @@ function createScope(): HTMLElement {
     <button id="addTagGroupBtn"></button>
     <button id="confirmReviewBtn"></button>
     <button id="nextStepBtn"></button>
+    <button id="metadataToggleBtn"></button>
+    <div id="metadataReviewModal">
+      <button id="metadataReviewCloseBtn"></button>
+      <div class="metadata-review-backdrop"></div>
+    </div>
     <div id="reviewContent"></div>
+    <div id="metadataReviewHost"></div>
     <div id="reviewSide"></div>
     <div id="documentOutline"></div>
     <div id="documentRemarkPanel"></div>
@@ -44,7 +50,9 @@ describe('upload-review-controller', () => {
     const outside = createScope();
     const scope = createScope();
     const openFileDialog = vi.fn();
-    window.uploadReviewPageApi = { openFileDialog };
+    const toggleMetadataReview = vi.fn();
+    const closeMetadataReview = vi.fn();
+    window.uploadReviewPageApi = { openFileDialog, toggleMetadataReview, closeMetadataReview };
 
     const dispose = mountUploadReviewController({ scope });
     (outside.querySelector('#uploadBox') as HTMLElement).click();
@@ -52,6 +60,12 @@ describe('upload-review-controller', () => {
 
     (scope.querySelector('#uploadBox') as HTMLElement).click();
     expect(openFileDialog).toHaveBeenCalledTimes(1);
+    (scope.querySelector('#metadataToggleBtn') as HTMLElement).click();
+    expect(toggleMetadataReview).toHaveBeenCalledTimes(1);
+    (scope.querySelector('#metadataReviewCloseBtn') as HTMLElement).click();
+    expect(closeMetadataReview).toHaveBeenCalledTimes(1);
+    (scope.querySelector('.metadata-review-backdrop') as HTMLElement).click();
+    expect(closeMetadataReview).toHaveBeenCalledTimes(2);
     expect(mocks.mountBot).toHaveBeenCalledWith(
       'upload-review',
       scope.querySelector('#guideRoot'),

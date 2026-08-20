@@ -13,6 +13,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/ai-config', name: 'ai-config', component: () => import('../views/AiConfigView.vue') },
   { path: '/knowledge-preview', name: 'knowledge-preview', component: () => import('../views/KnowledgePreviewView.vue') },
   { path: '/financing', name: 'financing', component: () => import('../views/FinancingView.vue') },
+  { path: '/bill', name: 'bill', component: () => import('../views/BillView.vue') },
   { path: '/forecast', name: 'forecast', component: () => import('../views/ForecastView.vue') },
   { path: '/analysis', name: 'analysis', component: () => import('../views/AnalysisView.vue') },
   { path: '/audit', name: 'audit', component: () => import('../views/AuditView.vue') },
@@ -33,7 +34,8 @@ const AGENT_ROUTES: Record<string, AgentKey> = {
   forecast: 'forecast',
   analysis: 'analysis',
   audit: 'audit',
-  reimburse: 'reimburse'
+  reimburse: 'reimburse',
+  bill: 'bill'
 };
 
 const router = createRouter({
@@ -42,7 +44,7 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 })
 });
 
-const BUSINESS_ROUTE_NAMES = new Set(['home', 'tasks', 'department', 'platform', 'ai-config', 'knowledge-preview', 'financing', 'forecast', 'analysis', 'audit', 'reimburse', 'upload-review']);
+const BUSINESS_ROUTE_NAMES = new Set(['home', 'tasks', 'department', 'platform', 'ai-config', 'knowledge-preview', 'financing', 'bill', 'forecast', 'analysis', 'audit', 'reimburse', 'upload-review']);
 
 function currentPlatformRole(): PlatformRole {
   const value = window.localStorage.getItem(PLATFORM_STORAGE_KEYS.role);

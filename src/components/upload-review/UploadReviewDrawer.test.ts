@@ -48,4 +48,15 @@ describe('UploadReviewDrawer', () => {
     ]]);
     wrapper.unmount();
   });
+
+  it('点击抽屉外的空白区域时关闭抽屉', async () => {
+    const wrapper = mount(UploadReviewDrawer, {
+      props: { open: true, target: 'financing', source: 'sheet' },
+      global: { stubs: { Teleport: true } }
+    });
+
+    await wrapper.get('.upload-review-drawer-layer').trigger('pointerdown');
+    expect(wrapper.emitted('update:open')).toEqual([[false]]);
+    wrapper.unmount();
+  });
 });

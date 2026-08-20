@@ -76,7 +76,7 @@
         </div>
       </section>
 
-      <section v-else class="platform-section platform-admin-section">
+      <section v-else-if="activeTab === 'agent-departments'" class="platform-section platform-admin-section">
         <div class="platform-section-head">
           <div><h2>Agent 归属管理</h2><p>指定每个 Agent 的归属部门，用于后续配置、测试和发布责任追踪。</p></div>
           <span class="ops-badge">{{ assignedAgentCount }}/{{ agents.length }} 已归属</span>
@@ -94,6 +94,47 @@
               </tr>
             </tbody>
           </table>
+        </div>
+      </section>
+
+      <section v-else class="platform-section platform-admin-section platform-customization-section">
+        <div class="platform-section-head">
+          <div><h2>个性化配置</h2><p>统一维护平台标志、机器人标志和工作台主题色。</p></div>
+          <div class="platform-toolbar-actions">
+            <UiButton @click="resetAppearanceDraft">恢复默认</UiButton>
+            <UiButton variant="primary" :disabled="!appearanceDirty" @click="saveAppearanceConfig">保存配置</UiButton>
+          </div>
+        </div>
+
+        <div class="platform-customization-grid">
+          <section class="platform-customization-panel">
+            <div class="platform-customization-panel-head"><div><span class="platform-customization-kicker">BRAND ASSETS</span><h3>品牌标志</h3></div><span>PNG / JPG · 2 MB 内</span></div>
+            <div class="platform-logo-fields">
+              <article class="platform-logo-field">
+                <div class="platform-logo-preview platform-logo-preview-platform"><img :src="appearanceDraft.platformLogo" alt="平台标志预览" /></div>
+                <div class="platform-logo-copy"><strong>平台 logo</strong><p>用于左侧导航和平台入口。</p><label class="platform-upload-button"><input class="sr-only" type="file" accept="image/png,image/jpeg,image/webp" @change="handleLogoUpload('platformLogo', $event)" />选择图片</label></div>
+              </article>
+              <article class="platform-logo-field">
+                <div class="platform-logo-preview"><img :src="appearanceDraft.robotLogo" alt="机器人标志预览" /></div>
+                <div class="platform-logo-copy"><strong>机器人 logo</strong><p>用于业务 Agent 对话窗口和悬浮入口。</p><label class="platform-upload-button"><input class="sr-only" type="file" accept="image/png,image/jpeg,image/webp" @change="handleLogoUpload('robotLogo', $event)" />选择图片</label></div>
+              </article>
+            </div>
+          </section>
+
+          <section class="platform-customization-panel">
+            <div class="platform-customization-panel-head"><div><span class="platform-customization-kicker">COLOR SYSTEM</span><h3>主题色调</h3></div><span>选择后保存生效</span></div>
+            <div class="platform-theme-options" role="radiogroup" aria-label="主题色调">
+              <button v-for="theme in appearanceThemes" :key="theme.key" type="button" class="platform-theme-option" :class="{ active: appearanceDraft.theme === theme.key }" :aria-checked="appearanceDraft.theme === theme.key" role="radio" @click="appearanceDraft.theme = theme.key">
+                <span class="platform-theme-swatch" :style="{ background: theme.color }" aria-hidden="true"></span>
+                <span class="platform-theme-copy"><strong>{{ theme.label }}</strong><small>{{ theme.description }}</small></span>
+                <span class="platform-theme-check" aria-hidden="true">{{ appearanceDraft.theme === theme.key ? '✓' : '' }}</span>
+              </button>
+            </div>
+            <div class="platform-theme-preview" :style="themePreviewStyle">
+              <div><span>主题预览</span><strong>平台工作台</strong></div>
+              <span class="platform-theme-preview-button">主操作</span>
+            </div>
+          </section>
         </div>
       </section>
     </main>
@@ -140,14 +181,17 @@ import UiButton from '../components/ui/UiButton.vue';
 import UiSelect from '../components/ui/UiSelect.vue';
 import { useToast } from '../composables/useToast';
 import { useAgentPlatform } from '../composables/useAgentPlatform';
+import { usePlatformAppearance } from '../composables/usePlatformAppearance';
+import { APPEARANCE_THEMES, appearanceTheme, DEFAULT_PLATFORM_APPEARANCE, type PlatformAppearance } from '../domain/platform-appearance';
 import type { AgentStatus, DirectoryUser, DirectoryUserStatus, DepartmentStatus, PlatformDepartment, PlatformRole } from '../domain/agent-platform';
 
-type AdminTab = 'users' | 'departments' | 'agent-departments';
+type AdminTab = 'users' | 'departments' | 'agent-departments' | 'appearance';
 type ModalKind = 'user' | 'department' | null;
 type UserForm = Pick<DirectoryUser, 'displayName' | 'account' | 'title' | 'departmentId' | 'roles'>;
 type DepartmentForm = Pick<PlatformDepartment, 'name' | 'code' | 'managerUserId' | 'description'>;
 
 const { agents, directoryUsers, departments, agentDepartmentBindings, upsertDirectoryUser, setDirectoryUserStatus, upsertDepartment, setDepartmentStatus, setAgentDevelopmentDepartment } = useAgentPlatform();
+const { appearance, setAppearance } = usePlatformAppearance();
 const toast = useToast();
 const activeTab = ref<AdminTab>('users');
 const userQuery = ref('');
@@ -156,12 +200,20 @@ const editingUser = ref<DirectoryUser | null>(null);
 const editingDepartment = ref<PlatformDepartment | null>(null);
 const userForm = reactive<UserForm>(emptyUserForm());
 const departmentForm = reactive<DepartmentForm>(emptyDepartmentForm());
+const appearanceDraft = reactive<PlatformAppearance>({ ...appearance.value });
 
 const tabs: Array<{ key: AdminTab; index: string; label: string }> = [
   { key: 'users', index: '01', label: '用户维护' },
   { key: 'departments', index: '02', label: '部门信息' },
-  { key: 'agent-departments', index: '03', label: 'Agent 归属管理' }
+  { key: 'agent-departments', index: '03', label: 'Agent 归属管理' },
+  { key: 'appearance', index: '04', label: '个性化配置' }
 ];
+const appearanceThemes = APPEARANCE_THEMES;
+const appearanceDirty = computed(() => appearanceDraft.platformLogo !== appearance.value.platformLogo || appearanceDraft.robotLogo !== appearance.value.robotLogo || appearanceDraft.theme !== appearance.value.theme);
+const themePreviewStyle = computed(() => {
+  const theme = appearanceTheme(appearanceDraft.theme);
+  return { '--preview-brand': theme.color, '--preview-brand-faint': `${theme.color}16`, '--preview-brand-deep': theme.deep };
+});
 const roleOptions: Array<{ value: PlatformRole; label: string }> = [
   { value: 'business', label: '业务人员' }, { value: 'department_admin', label: '部门管理员' }, { value: 'operator', label: '运维人员' }, { value: 'super_admin', label: '超级管理员' }
 ];
@@ -225,6 +277,27 @@ function userStatusLabel(status: DirectoryUserStatus): string { return status ==
 function departmentStatusLabel(status: DepartmentStatus): string { return status === 'active' ? '正常' : '已停用'; }
 function statusLabel(status: AgentStatus): string { return ({ draft: '草稿', testing: '测试中', 'pending-release': '待发布', published: '已发布', disabled: '已停用' } as Record<AgentStatus, string>)[status]; }
 function statusClass(status: AgentStatus): string { return status === 'published' ? '' : status === 'disabled' ? 'is-muted' : 'is-pending'; }
+function saveAppearanceConfig(): void {
+  setAppearance({ ...appearanceDraft });
+  toast.show('个性化配置已保存');
+}
+function resetAppearanceDraft(): void {
+  Object.assign(appearanceDraft, { ...DEFAULT_PLATFORM_APPEARANCE });
+}
+function handleLogoUpload(field: 'platformLogo' | 'robotLogo', event: Event): void {
+  const input = event.target as HTMLInputElement;
+  const file = input.files?.[0];
+  input.value = '';
+  if (!file) return;
+  if (!file.type.startsWith('image/')) { toast.show('请选择图片文件'); return; }
+  if (file.size > 2 * 1024 * 1024) { toast.show('图片大小不能超过 2 MB'); return; }
+  const reader = new FileReader();
+  reader.addEventListener('load', () => {
+    if (typeof reader.result !== 'string') return;
+    appearanceDraft[field] = reader.result;
+  }, { once: true });
+  reader.readAsDataURL(file);
+}
 function handleKeydown(event: KeyboardEvent): void { if (event.key === 'Escape' && modal.value) closeModal(); }
 onMounted(() => window.addEventListener('keydown', handleKeydown));
 onBeforeUnmount(() => window.removeEventListener('keydown', handleKeydown));

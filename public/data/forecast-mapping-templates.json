@@ -1,0 +1,73 @@
+{
+  "version": 1,
+  "target": "forecast",
+  "description": "资金预测客户示例数据的字段映射模板。读取优先级高于 localStorage 草稿缓存。tables[tableId][sheetName] = [{columnIndex, key, label}]",
+  "tables": {
+    "bankBalance": {
+      "科目余额表": [
+        { "columnIndex": 0, "key": "balanceDate", "label": "会计期间" },
+        { "columnIndex": 2, "key": "accountName", "label": "科目名称" },
+        { "columnIndex": 6, "key": "bookBalance", "label": "期末余额" }
+      ]
+    },
+    "receivablePlan": {
+      "应收账款账龄明细表": [
+        { "columnIndex": 0, "key": "customerName", "label": "客户名称" },
+        { "columnIndex": 1, "key": "businessNo", "label": "单据编号" },
+        { "columnIndex": 5, "key": "receivableAmount", "label": "应收金额" },
+        { "columnIndex": 9, "key": "expectedReceiveDate", "label": "预计回款日" },
+        { "columnIndex": 10, "key": "receivableStatus", "label": "回款状态" }
+      ]
+    },
+    "payablePlan": {
+      "应付账款账龄明细表": [
+        { "columnIndex": 0, "key": "vendorName", "label": "供应商名称" },
+        { "columnIndex": 1, "key": "businessNo", "label": "单据编号" },
+        { "columnIndex": 5, "key": "payableAmount", "label": "应付金额" },
+        { "columnIndex": 9, "key": "plannedPayDate", "label": "计划付款日" },
+        { "columnIndex": 10, "key": "payableStatus", "label": "付款状态" },
+        { "columnIndex": 11, "key": "payPriority", "label": "付款优先级" }
+      ]
+    },
+    "billAsset": {
+      "应收票据备查簿": [
+        { "columnIndex": 0, "key": "billNo", "label": "票据编号" },
+        { "columnIndex": 1, "key": "billType", "label": "票据类型" },
+        { "columnIndex": 4, "key": "billAmount", "label": "票面金额" },
+        { "columnIndex": 5, "key": "issueDate", "label": "出票日" },
+        { "columnIndex": 6, "key": "billMaturity", "label": "到期日" },
+        { "columnIndex": 7, "key": "endorseStatus", "label": "当前状态" }
+      ]
+    },
+    "forecastCredit": {
+      "银行授信额度明细台账": [
+        { "columnIndex": 0, "key": "creditBank", "label": "授信银行" },
+        { "columnIndex": 2, "key": "creditLimit", "label": "授信总额度" },
+        { "columnIndex": 3, "key": "creditUsed", "label": "已提用金额" },
+        { "columnIndex": 4, "key": "approvedUndrawn", "label": "可用额度" },
+        { "columnIndex": 5, "key": "creditStart", "label": "授信起始日" },
+        { "columnIndex": 6, "key": "creditEnd", "label": "授信到期日" }
+      ]
+    },
+    "cashflowEvent": {
+      "各部门费用预算汇总表": [
+        { "columnIndex": 1, "key": "detailItem", "label": "费用项目" },
+        { "columnIndex": 2, "key": "flowType", "label": "费用类别" },
+        { "columnIndex": 3, "key": "amount", "label": "预算金额" },
+        { "columnIndex": 4, "key": "occurrenceMonth", "label": "预算期间" },
+        { "columnIndex": 5, "key": "expectedDate", "label": "预计发生日期" }
+      ],
+      "理财未到期明细台账": [
+        { "columnIndex": 3, "key": "amount", "label": "购买金额" },
+        { "columnIndex": 4, "key": "expectedDate", "label": "到期日" }
+      ],
+      "现金流事件汇总": [
+        { "columnIndex": 0, "key": "date", "label": "日期" },
+        { "columnIndex": 2, "key": "flowType", "label": "现金流类别" },
+        { "columnIndex": 3, "key": "detailItem", "label": "项目/对象" },
+        { "columnIndex": 4, "key": "amount", "label": "金额" },
+        { "columnIndex": 6, "key": "sourceNo", "label": "来源编号" }
+      ]
+    }
+  }
+}

@@ -6,7 +6,6 @@
 
       <section class="platform-toolbar">
         <div><h2>Agent 列表</h2><p>运维人员可维护全部 Agent</p></div>
-        <UiButton variant="primary" @click="openCreate">新建 Agent</UiButton>
       </section>
 
       <table class="platform-table">
@@ -48,24 +47,7 @@
           <button class="ops-modal-close" type="button" aria-label="关闭弹窗" @click="closeModal">×</button>
         </header>
 
-        <form v-if="modal === 'create'" class="ops-modal-body ops-agent-form" @submit.prevent="saveAgent">
-          <div class="ops-form-grid">
-            <label class="ops-field ops-field-wide"><span>Agent 名称</span><input v-model.trim="form.name" required placeholder="例如：合同要素抽取" /></label>
-            <label class="ops-field"><span>业务分类</span><input v-model.trim="form.category" required placeholder="例如：内控审核" /></label>
-            <label class="ops-field"><span>负责人</span><input v-model.trim="form.owner" required placeholder="负责人或团队" /></label>
-            <label class="ops-field"><span>版本号</span><input v-model.trim="form.version" required placeholder="v1.0" /></label>
-            <div class="ops-field"><span>模板类型</span><UiSelect v-model="form.template" :width="260" :options="templateOptions" /></div>
-            <div class="ops-field"><span>业务入口</span><UiSelect v-model="form.entry" :width="260" :options="entryOptions" /></div>
-            <label class="ops-field ops-field-wide"><span>描述</span><textarea v-model.trim="form.shortDescription" required rows="3" placeholder="说明这个 Agent 解决什么问题" /></label>
-          </div>
-          <div class="ops-check-grid">
-            <label><input v-model="form.requiresUpload" type="checkbox" />需要上传资料</label>
-            <label><input v-model="form.needsConfirmation" type="checkbox" />结果需要人工确认</label>
-          </div>
-          <footer class="ops-modal-foot"><UiButton type="button" @click="closeModal">取消</UiButton><UiButton variant="primary" type="submit">创建 Agent</UiButton></footer>
-        </form>
-
-        <div v-else-if="modal === 'test' && selectedAgent" class="ops-modal-body">
+        <div v-if="modal === 'test' && selectedAgent" class="ops-modal-body">
           <div class="ops-result-intro"><div><strong>{{ selectedAgent.name }}</strong><span>脱敏样例 · 不产生正式业务任务</span></div><span class="ops-result-status" :class="{ 'is-failed': !samplePassed }">{{ samplePassed ? '通过' : '未通过' }}</span></div>
           <p class="ops-modal-copy">已使用平台维护的标准样例运行 {{ selectedAgent.name }}，以下为本次检查结果。</p>
           <div class="ops-check-list">
@@ -89,26 +71,23 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import PlatformHeader from '../components/PlatformHeader.vue';
 import PlatformRail from '../components/PlatformRail.vue';
 import UiButton from '../components/ui/UiButton.vue';
-import UiSelect from '../components/ui/UiSelect.vue';
 import { loadAgentTemplateOverrides } from '../domain/agent-platform';
 import type { AgentManifest, AgentStatus, AgentTemplate } from '../domain/agent-platform';
 import { allBotConfigs, loadConfig, normalizeBotConfig } from '../bot/ai-config-data';
 import { mappingTemplateStats, mappingTemplatesForAgent } from '../domain/agent-mapping-config';
 import { useAgentPlatform } from '../composables/useAgentPlatform';
 
-type ModalKind = 'create' | 'test' | 'logs' | null;
-type AgentEntry = 'forecast' | 'financing' | 'analysis' | 'audit' | 'reimburse';
-type AgentForm = Pick<AgentManifest, 'name' | 'shortDescription' | 'category' | 'template' | 'version' | 'owner' | 'requiresUpload' | 'needsConfirmation'> & { entry: AgentEntry };
+type ModalKind = 'test' | 'logs' | null;
 interface RecentTest { id: string; name: string; agent: string; time: string; status: string }
 interface SampleCheck { name: string; detail: string; passed: boolean }
 interface LogEntry { id: string; time: string; level: 'INFO' | 'WARN'; message: string }
 
-const { agents, upsertAgent, setAgentStatus } = useAgentPlatform();
+const { agents, setAgentStatus } = useAgentPlatform();
 const router = useRouter();
 const operatorAgents = computed(() => agents.value.map(agent => ({ ...cloneAgent(agent), template: loadAgentTemplateOverrides()[agent.key] || agent.template })));
 const modal = ref<ModalKind>(null);
@@ -118,19 +97,12 @@ const toastText = ref('');
 const sampleCompletedAt = ref('');
 let toastTimer: number | undefined;
 
-const templateOptions: Array<{ value: AgentTemplate; label: string }> = [
-  { value: 'task', label: '任务型' }, { value: 'review', label: '审核型' }, { value: 'dashboard', label: '看板型' }, { value: 'chat', label: '对话型' }
-];
-const entryOptions: Array<{ value: AgentEntry; label: string }> = [
-  { value: 'forecast', label: '资金预测上传' }, { value: 'financing', label: '融资管理上传' }, { value: 'analysis', label: '经营分析上传' }, { value: 'audit', label: '申请辅助审核' }, { value: 'reimburse', label: '发票报销' }
-];
-const form = reactive<AgentForm>(emptyForm());
 const recentTests = ref<RecentTest[]>([
   { id: 'recent-financing', name: '融资资料主流程', agent: '融资管理 v1.2', time: '今天 09:42', status: '通过' },
   { id: 'recent-audit', name: '审核意见输出', agent: '申请辅助审核 v1.3', time: '昨天 16:18', status: '通过' }
 ]);
 const selectedAgent = computed(() => operatorAgents.value.find(agent => agent.key === selectedAgentKey.value) || null);
-const modalTitle = computed(() => modal.value === 'create' ? '新建 Agent' : modal.value === 'test' ? `测试结果 · ${selectedAgent.value?.name || ''}` : `运行日志 · ${selectedAgent.value?.name || ''}`);
+const modalTitle = computed(() => modal.value === 'test' ? `测试结果 · ${selectedAgent.value?.name || ''}` : `运行日志 · ${selectedAgent.value?.name || ''}`);
 function checksForAgent(agent: AgentManifest | null): SampleCheck[] {
   if (!agent) return [];
   const savedConfig = loadConfig().bots[agent.key] || normalizeBotConfig(allBotConfigs[agent.key] || allBotConfigs.home);
@@ -154,31 +126,12 @@ const logEntries = computed<LogEntry[]>(() => selectedAgent.value ? [
   { id: `${selectedAgent.value.key}-4`, time: '10:31:47', level: 'WARN', message: '最近一次配置变更尚未发布到生产环境' }
 ] : []);
 
-function emptyForm(): AgentForm {
-  return { name: '', shortDescription: '', category: '业务分析', template: 'task', version: 'v0.1', owner: '财务数字化组', requiresUpload: true, needsConfirmation: true, entry: 'forecast' };
-}
 function cloneAgent(agent: AgentManifest): AgentManifest {
   return { ...agent, capabilities: agent.capabilities.map(item => ({ ...item })), tags: [...agent.tags] };
 }
 function templateLabel(value: AgentTemplate): string { return ({ task: '任务型', review: '审核型', dashboard: '看板型', chat: '对话型' } as Record<AgentTemplate, string>)[value]; }
 function statusLabel(value: AgentStatus): string { return ({ draft: '草稿', testing: '测试中', 'pending-release': '待发布', published: '已发布', disabled: '已停用' } as Record<AgentStatus, string>)[value]; }
-function openCreate(): void { Object.assign(form, emptyForm()); selectedAgentKey.value = ''; modal.value = 'create'; }
 function openConfig(agent: AgentManifest): void { router.push({ name: 'ai-config', query: { agent: agent.key } }); }
-function saveAgent(): void {
-  if (!form.name.trim() || !form.shortDescription.trim()) return;
-  const key = `custom-${Date.now()}`;
-  const routes: Record<AgentEntry, AgentManifest['route']> = {
-    forecast: { name: 'upload-review', query: { target: 'forecast' } },
-    financing: { name: 'upload-review', query: { target: 'financing' } },
-    analysis: { name: 'upload-review', query: { target: 'analysis' } },
-    audit: { name: 'audit' },
-    reimburse: { name: 'reimburse' }
-  };
-  const created: AgentManifest = { ...form, key, status: 'draft', mark: '新', description: form.shortDescription, capabilities: [], tags: [], route: routes[form.entry] };
-  upsertAgent(created);
-  showToast(`${form.name} 已创建为草稿，请先完成配置和测试`);
-  closeModal();
-}
 function runSample(agent: AgentManifest): void {
   selectedAgentKey.value = agent.key;
   sampleCompletedAt.value = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -216,16 +169,6 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', handleKeydown); wi
 .ops-modal-close { border: 0; background: transparent; color: var(--ink-mute); font-size: 24px; line-height: 1; cursor: pointer; }
 .ops-modal-close:hover { color: var(--risk); }
 .ops-modal-body { padding: 22px 24px 24px; }
-.ops-form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-.ops-field { display: grid; gap: 7px; color: var(--ink-mute); font-size: 11px; }
-.ops-field-wide { grid-column: 1 / -1; }
-.ops-field input, .ops-field select, .ops-field textarea { width: 100%; box-sizing: border-box; border: 1px solid var(--line); border-radius: var(--r-ctrl); background: var(--paper); color: var(--ink); font: inherit; font-size: 12px; outline: none; }
-.ops-field input, .ops-field select { height: 36px; padding: 0 10px; }
-.ops-field textarea { min-height: 76px; padding: 10px; resize: vertical; line-height: 1.6; }
-.ops-field input:focus, .ops-field select:focus, .ops-field textarea:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-faint); }
-.ops-check-grid { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--line); }
-.ops-check-grid label { display: inline-flex; align-items: center; gap: 7px; color: var(--ink-soft); font-size: 12px; cursor: pointer; }
-.ops-check-grid input { accent-color: var(--brand); }
 .ops-modal-foot { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 24px; padding-top: 16px; border-top: 1px solid var(--line); }
 .ops-result-intro, .ops-log-summary { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 14px; border: 1px solid var(--line-gold); border-radius: var(--r-ctrl); background: var(--brand-faint); }
 .ops-result-intro strong, .ops-log-summary strong { display: block; font-size: 14px; }
@@ -235,12 +178,12 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', handleKeydown); wi
 .ops-modal-copy { margin: 18px 0 12px; color: var(--ink-mute); font-size: 12px; line-height: 1.7; }
 .ops-check-list { display: grid; gap: 8px; }
 .ops-check-row { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 0 12px; border: 1px solid var(--line); border-radius: var(--r-ctrl); }
-.ops-check-icon { display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: rgba(14, 122, 79, .12); color: var(--up); font-size: 12px; }
+.ops-check-icon { display: inline-flex; align-items: center; justify-content: center; box-sizing: border-box; width: 20px; height: 20px; flex: 0 0 20px; padding: 0; border-radius: 50%; background: rgba(14, 122, 79, .12); color: var(--up); font-size: 12px; line-height: 1; text-align: center; }
 .ops-check-icon.is-failed { background: rgba(180, 58, 42, .1); color: var(--risk); }
 .ops-check-row div { min-width: 0; flex: 1; }
-.ops-check-row strong, .ops-check-row span { display: block; }
+.ops-check-row strong, .ops-check-row > div > span { display: block; }
 .ops-check-row strong { color: var(--ink-soft); font-size: 12px; }
-.ops-check-row span { margin-top: 4px; color: var(--ink-mute); font-size: 11px; }
+.ops-check-row > div > span { margin-top: 4px; color: var(--ink-mute); font-size: 11px; }
 .ops-check-row em { color: var(--up); font-size: 11px; font-style: normal; }
 .ops-run-time { margin-right: auto; color: var(--ink-mute); font-size: 11px; }
 .ops-log-list { display: grid; gap: 0; margin-top: 16px; border: 1px solid var(--line); border-radius: var(--r-ctrl); overflow: hidden; }
@@ -256,8 +199,6 @@ onBeforeUnmount(() => { window.removeEventListener('keydown', handleKeydown); wi
   .ops-modal-layer { align-items: flex-start; padding: 16px; overflow-y: auto; }
   .ops-modal { max-height: calc(100vh - 32px); }
   .ops-modal-head, .ops-modal-body { padding-inline: 18px; }
-  .ops-form-grid { grid-template-columns: 1fr; }
-  .ops-field-wide { grid-column: auto; }
   .ops-modal-foot { flex-wrap: wrap; }
   .ops-run-time { width: 100%; margin-right: 0; }
   .ops-log-row { grid-template-columns: 64px 46px minmax(0, 1fr); gap: 7px; }

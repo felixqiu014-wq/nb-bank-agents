@@ -86,6 +86,77 @@ export interface BotConfig {
   intents?: BotIntent[];
 }
 
+/** 从制度文档解析出的单条规则。 */
+export interface BotRuleItem {
+  id: string;
+  article: string;
+  text: string;
+  group: string;
+  enabled: boolean;
+  confirmed?: boolean;
+}
+
+/** 可由平台管理员维护的提示词条目。 */
+export interface BotPromptItem {
+  id: string;
+  title: string;
+  content: string;
+  enabled: boolean;
+}
+
+/** 字段映射条目：源表列名到归一目标字段。 */
+export interface BotMappingItem {
+  id: string;
+  sheet: string;
+  source: string;
+  target: string;
+  enabled: boolean;
+}
+
+export type KnowledgeCheckStatus = 'pass' | 'warn' | 'fail';
+
+export interface KnowledgeCheckItem {
+  status: KnowledgeCheckStatus;
+  text: string;
+  ref: string;
+}
+
+export interface BotKnowledgeReview {
+  category: string;
+  rows: number;
+  fields: string[];
+  period: string;
+  checks: KnowledgeCheckItem[];
+}
+
+export interface BotKnowledgeDoc {
+  id: string;
+  fileName: string;
+  size: number;
+  uploadedAt: string;
+  status: 'parsing' | 'done';
+  review?: BotKnowledgeReview;
+}
+
+export interface BotRuleDocument {
+  id: string;
+  fileName: string;
+  docName: string;
+  size: number;
+  uploadedAt: string;
+  status: 'parsing' | 'done';
+  rules: BotRuleItem[];
+}
+
+export interface BotMappingDoc {
+  id: string;
+  fileName: string;
+  size: number;
+  uploadedAt: string;
+  status: 'parsing' | 'done';
+  mappings: BotMappingItem[];
+}
+
 export interface BotBasicProfile {
   detail: string;
 }

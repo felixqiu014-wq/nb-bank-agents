@@ -1,11 +1,32 @@
 import { afterEach, describe, expect, it } from 'vitest';
 import {
   AGENT_MANIFESTS, DEFAULT_DEPARTMENT_POLICY, PLATFORM_STORAGE_KEYS, PLATFORM_USER, ROLE_USERS, canUseAgent, createDemoTask,
-  loadAgentRegistry, saveAgentRegistry
+  loadAgentRegistry, loadDirectoryUsers, saveAgentRegistry
 } from './agent-platform';
 
 describe('agent platform domain', () => {
-  afterEach(() => localStorage.removeItem(PLATFORM_STORAGE_KEYS.agents));
+  afterEach(() => {
+    localStorage.removeItem(PLATFORM_STORAGE_KEYS.agents);
+    localStorage.removeItem(PLATFORM_STORAGE_KEYS.directoryUsers);
+  });
+
+  it('uses generic display names for role demo users', () => {
+    expect(Object.fromEntries(Object.entries(ROLE_USERS).map(([role, user]) => [role, user.displayName]))).toEqual({
+      business: '张三',
+      department_admin: '李四',
+      operator: '王五',
+      super_admin: '陈六'
+    });
+  });
+
+  it('migrates only unchanged legacy display names from local storage', () => {
+    localStorage.setItem(PLATFORM_STORAGE_KEYS.directoryUsers, JSON.stringify([
+      { userId: 'user-li-na', displayName: '李娜', account: 'li.na', title: '资金专员', departmentId: 'finance', roles: ['business'], status: 'active' },
+      { userId: 'user-wu-yue', displayName: '自定义姓名', account: 'wu.yue', title: '财务主管', departmentId: 'finance', roles: ['department_admin'], status: 'active' }
+    ]));
+
+    expect(loadDirectoryUsers().map(user => user.displayName)).toEqual(['张三', '自定义姓名']);
+  });
 
   it('only exposes published agents enabled for the users department', () => {
     const financing = AGENT_MANIFESTS.find(agent => agent.key === 'financing')!;

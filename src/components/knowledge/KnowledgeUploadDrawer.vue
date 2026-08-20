@@ -2,18 +2,18 @@
   <div v-if="open" class="knowledge-drawer-layer" @click.self="close">
     <aside class="knowledge-drawer" role="dialog" aria-modal="true" aria-labelledby="knowledge-upload-title">
       <header class="knowledge-drawer-head">
-        <div><span>业务知识库</span><h2 id="knowledge-upload-title">上传知识库</h2><p>上传到 {{ libraryName }}，仅供当前 Agent 使用</p></div>
+        <div><span>{{ categoryMeta.label }}</span><h2 id="knowledge-upload-title">{{ categoryMeta.title }}</h2><p>上传到 {{ libraryName }}，仅供当前 Agent 使用</p></div>
         <button class="knowledge-close" type="button" aria-label="关闭上传面板" @click="close">×</button>
       </header>
 
       <form class="knowledge-drawer-body" @submit.prevent="submit">
         <label class="knowledge-file-picker" :class="{ 'has-file': selectedFile }">
-          <input ref="fileInput" type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.md,.txt" @change="handleFileChange" />
-          <strong>{{ selectedFile ? selectedFile.name : '选择业务知识文档' }}</strong>
-          <span>{{ selectedFile ? `${fileType} · ${fileSize}` : '支持 PDF、Word、Excel、CSV、Markdown 和 TXT' }}</span>
+          <input ref="fileInput" type="file" :accept="categoryMeta.accept" @change="handleFileChange" />
+          <strong>{{ selectedFile ? selectedFile.name : categoryMeta.fileLabel }}</strong>
+          <span>{{ selectedFile ? `${fileType} · ${fileSize}` : categoryMeta.fileHint }}</span>
         </label>
         <p v-if="errorMessage" class="knowledge-form-error">{{ errorMessage }}</p>
-        <label class="knowledge-form-field"><span>文档说明</span><textarea v-model="description" rows="3" placeholder="说明这份资料适用于哪些业务口径" /></label>
+        <label class="knowledge-form-field"><span>文档说明</span><textarea v-model="description" rows="3" :placeholder="categoryMeta.descriptionPlaceholder" /></label>
         <div class="knowledge-upload-note"><strong>当前归属</strong><span>{{ agentName }} · {{ libraryName }}</span><small>上传完成后可在预览页查看文件信息和内容片段。</small></div>
       </form>
 
@@ -26,12 +26,18 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 import UiButton from '../ui/UiButton.vue';
-import { createUploadedKnowledgeDocument, fileExtension, formatFileSize, type AgentKnowledgeDocument } from '../../domain/agent-knowledge-base';
+import { createUploadedKnowledgeDocument, fileExtension, formatFileSize, type AgentKnowledgeDocument, type KnowledgeDocumentCategory } from '../../domain/agent-knowledge-base';
 
-const props = defineProps<{ open: boolean; agentKey: string; agentName: string; libraryName: string }>();
+const props = withDefaults(defineProps<{ open: boolean; agentKey: string; agentName: string; libraryName: string; category?: KnowledgeDocumentCategory }>(), { category: 'business' });
 const emit = defineEmits<{ close: []; uploaded: [document: AgentKnowledgeDocument] }>();
+const categoryMetaMap: Record<KnowledgeDocumentCategory, { label: string; title: string; accept: string; extensions: string[]; fileLabel: string; fileHint: string; descriptionPlaceholder: string }> = {
+  business: { label: '业务知识库', title: '上传业务数据', accept: '.pdf,.doc,.docx,.xls,.xlsx,.csv,.md,.txt', extensions: ['pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'md', 'txt'], fileLabel: '选择业务数据文件', fileHint: '支持 Excel、CSV、PDF、Word、Markdown 和 TXT', descriptionPlaceholder: '说明这份数据适用于哪些业务口径' },
+  rule: { label: '规则知识库', title: '上传制度文档', accept: '.pdf,.doc,.docx,.md,.txt', extensions: ['pdf', 'doc', 'docx', 'md', 'txt'], fileLabel: '选择制度规则文档', fileHint: '支持 PDF、Word、Markdown 和 TXT', descriptionPlaceholder: '说明这份制度资料适用于哪些审核边界' },
+  mapping: { label: '映射知识库', title: '上传映射文件', accept: '.xlsx,.xls,.csv,.json,.txt,.md', extensions: ['xlsx', 'xls', 'csv', 'json', 'txt', 'md'], fileLabel: '选择字段映射文件', fileHint: '支持 Excel、CSV、JSON、Markdown 和 TXT', descriptionPlaceholder: '说明这份映射资料适用于哪些字段关系' }
+};
+const categoryMeta = computed(() => categoryMetaMap[props.category]);
 const fileInput = ref<HTMLInputElement | null>(null);
 const selectedFile = ref<File | null>(null);
 const description = ref('');
@@ -59,8 +65,8 @@ async function handleFileChange(event: Event): Promise<void> {
   const file = input.files?.[0];
   if (!file) return;
   const extension = file.name.split('.').pop()?.toLowerCase() || '';
-  if (!['pdf', 'doc', 'docx', 'xls', 'xlsx', 'csv', 'md', 'txt'].includes(extension)) {
-    errorMessage.value = '暂不支持该文件格式，请选择业务知识文档。';
+  if (!categoryMeta.value.extensions.includes(extension)) {
+    errorMessage.value = `暂不支持该文件格式，请选择${categoryMeta.value.fileLabel}。`;
     return;
   }
   selectedFile.value = file;
@@ -77,7 +83,7 @@ async function handleFileChange(event: Event): Promise<void> {
 
 function submit(): void {
   if (!selectedFile.value || reading.value) return;
-  emit('uploaded', createUploadedKnowledgeDocument(props.agentKey, selectedFile.value, description.value, previewText.value));
+  emit('uploaded', createUploadedKnowledgeDocument(props.agentKey, selectedFile.value, description.value, previewText.value, props.category));
   emit('close');
 }
 

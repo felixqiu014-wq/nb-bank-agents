@@ -5127,6 +5127,58 @@
           "kind": "rule-output"
         }
       ]
+    },
+    "bill": {
+      "label": "票据管理",
+      "page": "票据管理.html",
+      "uploadSlots": [
+        {
+          "id": "bill-ledger",
+          "label": "历史票据台账",
+          "primaryTableId": "billLedger",
+          "relatedTableIds": []
+        },
+        {
+          "id": "bill-image",
+          "label": "票据影像",
+          "primaryTableId": null,
+          "relatedTableIds": ["billLedger"]
+        },
+        {
+          "id": "bill-supplement",
+          "label": "补充说明",
+          "primaryTableId": null,
+          "relatedTableIds": ["billLedger"]
+        }
+      ],
+      "tables": [
+        {
+          "id": "billLedger",
+          "label": "票据台账",
+          "templateSheet": "票据台账",
+          "acceptedSources": ["Excel", "CSV"],
+          "fields": [
+            { "order": 1, "label": "持票主体", "key": "holder", "aliases": ["主体", "公司名称"], "type": "string", "requirement": "required" },
+            { "order": 2, "label": "票据类型", "key": "billType", "aliases": ["票据品种", "银承/商承"], "type": "enum", "requirement": "required" },
+            { "order": 3, "label": "票据号码", "key": "billNo", "aliases": ["票据编号", "票号"], "type": "string", "requirement": "required" },
+            { "order": 4, "label": "票面金额(元)", "key": "amount", "aliases": ["票面金额", "票据金额", "金额"], "type": "amount", "requirement": "required" },
+            { "order": 5, "label": "出票日期", "key": "issueDate", "aliases": ["出票日", "签发日"], "type": "date", "requirement": "required" },
+            { "order": 6, "label": "到期日期", "key": "dueDate", "aliases": ["到期日", "承兑到期日"], "type": "date", "requirement": "required" },
+            { "order": 7, "label": "出票人全称", "key": "drawerName", "aliases": ["出票人", "出票单位"], "type": "string", "requirement": "optional" },
+            { "order": 8, "label": "出票人账号", "key": "drawerAccount", "type": "string", "requirement": "optional" },
+            { "order": 9, "label": "出票人开户银行", "key": "drawerBank", "type": "string", "requirement": "optional" },
+            { "order": 10, "label": "收款人全称", "key": "payeeName", "aliases": ["收款人"], "type": "string", "requirement": "optional" },
+            { "order": 11, "label": "收款人账号", "key": "payeeAccount", "type": "string", "requirement": "optional" },
+            { "order": 12, "label": "承兑人", "key": "acceptorName", "aliases": ["承兑银行"], "type": "string", "requirement": "optional" },
+            { "order": 13, "label": "承兑人开户行", "key": "acceptorBank", "type": "string", "requirement": "optional" },
+            { "order": 14, "label": "收票日期", "key": "receiveDate", "aliases": ["收票日"], "type": "date", "requirement": "optional" },
+            { "order": 15, "label": "关联业务单号", "key": "bizOrderNo", "aliases": ["业务单号"], "type": "string", "requirement": "optional" },
+            { "order": 16, "label": "票据状态", "key": "status", "aliases": ["状态"], "type": "enum", "requirement": "required" },
+            { "order": 17, "label": "处理方式", "key": "handleMethod", "type": "string", "requirement": "optional" },
+            { "order": 18, "label": "备注", "key": "remark", "type": "string", "requirement": "optional" }
+          ]
+        }
+      ]
     }
   }
 }

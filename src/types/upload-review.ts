@@ -9,6 +9,7 @@ export type UploadReviewTarget =
   | 'analysis'
   | 'audit'
   | 'reimburse'
+  | 'bill'
   | 'unknown';
 
 export type UploadReviewMode = 'page' | 'drawer' | 'inline';
@@ -116,6 +117,8 @@ export interface UploadReviewPageApi {
   handleTagGroupInputKeydown?: (event: KeyboardEvent) => unknown;
   confirmReviewAction?: (event?: Event) => unknown;
   nextStepAction?: (event: Event) => unknown;
+  closeMetadataReview?: (event?: Event) => unknown;
+  toggleMetadataReview?: (event?: Event) => unknown;
   handleReviewContentClick?: (event: MouseEvent) => unknown;
   handleReviewContentMouseUp?: (event: MouseEvent) => unknown;
   handleReviewContentKeyUp?: (event: KeyboardEvent) => unknown;

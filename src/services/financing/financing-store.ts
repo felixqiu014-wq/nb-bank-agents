@@ -4,7 +4,10 @@ import { localFinancingRepository, financingSnapshotId } from './local-financing
 import type { FinancingRepository } from './financing-repository';
 import type {
   FinancingAlerts,
+  FinancingAlertDetail,
+  FinancingBankBalance,
   FinancingBankExposure,
+  FinancingCard,
   FinancingColumn,
   FinancingCreditSummary,
   FinancingDomainModel,
@@ -13,8 +16,13 @@ import type {
   FinancingKpis,
   FinancingLedger,
   FinancingLedgerConfig,
+  FinancingLiborCurrent,
   FinancingLprCurrent,
   FinancingLprState,
+  FinancingMaturityDistribution,
+  FinancingMaturityPoint,
+  FinancingProductLedger,
+  FinancingProductsResult,
   FinancingRow,
   FinancingStore,
   FinancingStoreEvent,
@@ -40,7 +48,7 @@ interface FinancingOverrides {
   reportDraft?: string;
 }
 
-const OVERRIDE_KEY = 'bon_financing_overrides_v1';
+const OVERRIDE_KEY = 'bon_financing_overrides_v3';
 const DAY_MS = 24 * 60 * 60 * 1000;
 const CORE_FIELDS: Record<string, string[]> = {
   loans: ['seq', 'unit', 'bank', 'category', 'balance', 'rate', 'nextPrincipalDate', 'nextPrincipal', 'status'],
@@ -202,7 +210,14 @@ function modelRows(
       interest: item.interest,
       total: item.total,
       type: text(item.type, '其他'),
-      loanId: text(item.loanId || item.id),
+      // 关联键：优先取业务单号（与贷款行 contractNo/financingBusinessNo 匹配），
+      // 缺失时退回 item.loanId / item.id。
+      loanId: text(
+        item.sourceRecord?.financingBusinessNo
+        ?? item.loanId
+        ?? item.sourceRecord?.contractNo
+        ?? item.id
+      ),
       sourceRecord: clone(item.sourceRecord || {})
     }));
   }
@@ -298,9 +313,20 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
         y1: initialLpr?.current?.y1 || '',
         y5: initialLpr?.current?.y5 || ''
       },
-      history: clone(initialLpr?.history || [])
+      history: clone(initialLpr?.history || []),
+      libor: {
+        current: {
+          date: initialLpr?.libor?.current?.date || '',
+          on1m: initialLpr?.libor?.current?.on1m || '',
+          on3m: initialLpr?.libor?.current?.on3m || '',
+          on6m: initialLpr?.libor?.current?.on6m || '',
+          on12m: initialLpr?.libor?.current?.on12m || ''
+        },
+        history: clone(initialLpr?.libor?.history || [])
+      }
     },
-    reportDraft: ''
+    reportDraft: '',
+    entityFilter: []
   };
 
   const overrides = state.source.type === 'review-dataset'
@@ -364,7 +390,7 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
       fileName: current.fileName,
       columns: columnsFor(ledger, view),
       allColumns: current.columns,
-      rows: current.rows
+      rows: current.rows.filter(entityAllowed)
     };
   }
 
@@ -453,6 +479,35 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
     notify({ type: 'lpr-history-update', index });
   }
 
+  /* ---------- F-12 LIBOR 外币利率 ---------- */
+  function setLiborCurrent(patch: Partial<FinancingLiborCurrent>): void {
+    state.lpr.libor.current = { ...state.lpr.libor.current, ...patch };
+    persist();
+    notify({ type: 'libor-update' });
+  }
+
+  function replaceLibor(current: FinancingLiborCurrent, history: string[][]): void {
+    state.lpr.libor.current = {
+      date: text(current.date),
+      on1m: text(current.on1m),
+      on3m: text(current.on3m),
+      on6m: text(current.on6m),
+      on12m: text(current.on12m)
+    };
+    state.lpr.libor.history = (history || [])
+      .filter(Array.isArray)
+      .map(row => row.map(item => text(item)));
+    persist();
+    notify({ type: 'libor-update' });
+  }
+
+  function updateLiborHistory(index: number, row: unknown[]): void {
+    if (!state.lpr.libor.history[index]) return;
+    state.lpr.libor.history[index] = [0, 1, 2, 3, 4, 5].map(position => text(row[position]));
+    persist();
+    notify({ type: 'libor-history-update', index });
+  }
+
   function getReportDraft(): string {
     return state.reportDraft;
   }
@@ -461,6 +516,42 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
     state.reportDraft = String(value || '');
     persist(true);
     notify({ type: 'report-draft-update' });
+  }
+
+  /* ---------- F-01 主体筛选 ---------- */
+  /** 判断某行是否属于当前选中的主体范围。
+   *  - 常规行：直接取 entity/unit/issuer/creditEntity
+   *  - 还款计划行：无主体字段，通过 loanId 关联到贷款行取主体（数据联动关键）
+   */
+  function rowEntity(row: FinancingRow): string {
+    return text(row.entity ?? row.unit ?? row.issuer ?? row.creditEntity);
+  }
+
+  function entityAllowed(row: FinancingRow): boolean {
+    if (!state.entityFilter.length) return true;
+    let entity = rowEntity(row);
+    // 还款计划：通过 loanId/contractNo 关联贷款行取主体
+    if (!entity && row.loanId != null) {
+      const loan = (state.ledgers.loans?.rows || []).find(item =>
+        text(item.__id) === text(row.loanId)
+        || text(item.contractNo) === text(row.loanId)
+        || text(item.id) === text(row.loanId)
+        || text(item.sourceRecord?.financingBusinessNo) === text(row.loanId)
+        || text(item.sourceRecord?.contractNo) === text(row.loanId)
+      );
+      if (loan) entity = rowEntity(loan);
+    }
+    return state.entityFilter.includes(entity);
+  }
+
+  function setEntityFilter(ids: string[]): void {
+    state.entityFilter = Array.isArray(ids) ? ids.filter(Boolean) : [];
+    notify({ type: 'entity-filter', ids: state.entityFilter });
+  }
+
+  /** F-04 台账手动调整后点「刷新」：通知所有派生视图（图表/卡片）同步重算。 */
+  function refreshDerived(): void {
+    notify({ type: 'refresh' });
   }
 
   function getToday(): Date {
@@ -482,11 +573,11 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
   }
 
   function getKpis(): FinancingKpis {
-    const loans = state.ledgers.loans?.rows || [];
-    const credits = state.ledgers.credit?.rows || [];
-    const repayments = state.ledgers.repayment?.rows || [];
-    const others = state.ledgers.others?.rows || [];
-    const bonds = state.ledgers.bonds?.rows || [];
+    const loans = (state.ledgers.loans?.rows || []).filter(entityAllowed);
+    const credits = (state.ledgers.credit?.rows || []).filter(entityAllowed);
+    const repayments = (state.ledgers.repayment?.rows || []).filter(entityAllowed);
+    const others = (state.ledgers.others?.rows || []).filter(entityAllowed);
+    const bonds = (state.ledgers.bonds?.rows || []).filter(entityAllowed);
     const totalOutstanding = loans.reduce((sum, row) => sum + loanBalance(row), 0);
     const weightedCostRate = totalOutstanding
       ? loans.reduce((sum, row) => sum + loanBalance(row) * percent(row.rate), 0) / totalOutstanding
@@ -529,9 +620,9 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
   }
 
   function getAlerts(): FinancingAlerts {
-    const repayments = state.ledgers.repayment?.rows || [];
-    const others = state.ledgers.others?.rows || [];
-    const bonds = state.ledgers.bonds?.rows || [];
+    const repayments = (state.ledgers.repayment?.rows || []).filter(entityAllowed);
+    const others = (state.ledgers.others?.rows || []).filter(entityAllowed);
+    const bonds = (state.ledgers.bonds?.rows || []).filter(entityAllowed);
     const today = getToday();
     const validRepayments = repayments.filter(row => /^\d{4}-\d{2}-\d{2}$/.test(dateKey(row.repaymentDate)));
     const upcoming = validRepayments.filter(row => new Date(String(row.repaymentDate)) >= today);
@@ -575,6 +666,434 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
     };
   }
 
+  /* ---------- F-02 统计卡片（8 卡） ---------- */
+  /** 生成相对当前月份偏移 offset 个月的 yyyy-MM 键。 */
+  function monthKey(offset: number): string {
+    const today = getToday();
+    const date = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+    const pad = (item: number): string => String(item).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}`;
+  }
+
+  function cardDetail(title: string, sub: string, rows: string[][]): FinancingAlertDetail {
+    return { title, sub, rows };
+  }
+
+  /** 贷款/债券/票据的融资余额合计（含信用证、国际证、国内证）。 */
+  function totalFinancingBalance(): number {
+    const loans = (state.ledgers.loans?.rows || []).filter(entityAllowed);
+    const bonds = (state.ledgers.bonds?.rows || []).filter(entityAllowed);
+    const others = (state.ledgers.others?.rows || []).filter(entityAllowed);
+    return loans.reduce((sum, row) => sum + loanBalance(row), 0)
+      + bonds.reduce((sum, row) => sum + numberValue(row.balance || row.amount), 0)
+      + others.reduce((sum, row) => sum + numberValue(row.amount || row.exposure), 0);
+  }
+
+  function getFinanceCards(): FinancingCard[] {
+    const loans = (state.ledgers.loans?.rows || []).filter(entityAllowed);
+    const others = (state.ledgers.others?.rows || []).filter(entityAllowed);
+    const repayments = (state.ledgers.repayment?.rows || []).filter(entityAllowed);
+    const credits = (state.ledgers.credit?.rows || []).filter(entityAllowed);
+    const thisMonth = monthKey(0);
+    const nextMonth = monthKey(1);
+
+    // 融资余额 = 贷款余额 + 债券余额 + 票据/信用证等
+    const balance = totalFinancingBalance();
+    // 可用余额 = 授信总额 - 融资余额
+    const creditTotal = credits.reduce((sum, row) => sum + numberValue(row.creditLimit), 0);
+    const available = Math.max(0, creditTotal - balance);
+
+    // 本月 / 下月应付利息（来自还款计划中的利息行）
+    const interestRows = (month: string): FinancingRow[] => repayments
+      .filter(row => dateKey(row.repaymentDate).startsWith(month))
+      .filter(row => numberValue(row.interest) > 0 || /利息|付息/.test(text(row.type)));
+    const interestThisRows = interestRows(thisMonth);
+    const interestNextRows = interestRows(nextMonth);
+    const interestThis = interestThisRows.reduce((sum, row) => sum + numberValue(row.interest), 0);
+    const interestNext = interestNextRows.reduce((sum, row) => sum + numberValue(row.interest), 0);
+
+    // 本月 / 下月到期贷款（按下次还本日期，缺省退回实际到期日）
+    const loanDueRows = (month: string): FinancingRow[] => loans
+      .filter(row => {
+        const nextKey = dateKey(row.nextPrincipalDate);
+        const dueKey = dateKey(row.dueDate);
+        const key = nextKey && nextKey !== '--' ? nextKey : dueKey;
+        return key && key.startsWith(month);
+      });
+    const loanThisRows = loanDueRows(thisMonth);
+    const loanNextRows = loanDueRows(nextMonth);
+    const loanDueThis = loanThisRows.reduce((sum, row) => sum + loanBalance(row), 0);
+    const loanDueNext = loanNextRows.reduce((sum, row) => sum + loanBalance(row), 0);
+
+    // 本月 / 下月应付票据（票据/信用证到期）
+    const billDueRows = (month: string): FinancingRow[] => others
+      .filter(row => dateKey(row.dueDate).startsWith(month));
+    const billThisRows = billDueRows(thisMonth);
+    const billNextRows = billDueRows(nextMonth);
+    const billDueThis = billThisRows.reduce((sum, row) => sum + numberValue(row.amount), 0);
+    const billDueNext = billNextRows.reduce((sum, row) => sum + numberValue(row.amount), 0);
+
+    // 明细行格式：[主体, 银行/机构, 类型, 金额(万), 到期日]
+    const detailOf = (rows: FinancingRow[], kind: 'loan' | 'bill' | 'interest'): string[][] =>
+      rows.slice(0, 30).map(row => ({
+        loan: [
+          text(row.unit || row.entity, '--'),
+          text(row.bank, '--'),
+          text(row.category, '贷款'),
+          formatNumber(loanBalance(row)),
+          text(row.dueDate, '--')
+        ],
+        bill: [
+          text(row.unit || row.entity, '--'),
+          text(row.creditor || row.bank, '--'),
+          text(row.category, '票据/信用证'),
+          formatNumber(numberValue(row.amount)),
+          text(row.dueDate, '--')
+        ],
+        interest: [
+          text(row.unit || row.entity || '--'),
+          text(row.bank || row.creditor, '--'),
+          text(row.type || '利息', '利息'),
+          formatNumber(numberValue(row.interest)),
+          text(row.repaymentDate, '--')
+        ]
+      }[kind]));
+
+    /** 构建透视图分组：按维度聚合 + 分组内明细（下钻）。 */
+    const buildPivot = (
+      dimension: string,
+      rows: FinancingRow[],
+      getGroup: (row: FinancingRow) => string,
+      getAmount: (row: FinancingRow) => number,
+      toRow: (row: FinancingRow) => string[]
+    ): FinancingCard['pivot'] => {
+      const groups = new Map<string, { name: string; value: number; rows: string[][] }>();
+      rows.forEach(row => {
+        const name = text(getGroup(row), '--');
+        const amount = getAmount(row);
+        const group = groups.get(name) || { name, value: 0, rows: [] };
+        group.value += amount;
+        group.rows.push(toRow(row));
+        groups.set(name, group);
+      });
+      const total = [...groups.values()].reduce((sum, group) => sum + group.value, 0);
+      return {
+        dimension,
+        groups: [...groups.values()]
+          .sort((left, right) => right.value - left.value)
+          .map(group => ({
+            ...group,
+            percent: total ? Number(((group.value / total) * 100).toFixed(1)) : 0
+          }))
+      };
+    };
+
+    return [
+      {
+        key: 'balance',
+        title: '融资余额（总欠款金额）',
+        value: balance,
+        unit: '万元',
+        tip: '所有融资的当前余额总和（含未偿付的信用证、国际证、国内证等）',
+        detail: cardDetail(
+          '融资余额 · 明细',
+          `当前融资余额合计 ${formatNumber(balance)} 万元，点击穿透到各子公司/板块明细`,
+          detailOf([...loans, ...others], 'loan')
+        ),
+        pivot: buildPivot(
+          '按业务单位',
+          [...loans, ...others],
+          row => text(row.unit || row.entity, '--'),
+          row => loanBalance(row),
+          row => ({
+            loan: [
+              text(row.unit || row.entity, '--'),
+              text(row.bank, '--'),
+              text(row.category, '贷款'),
+              formatNumber(loanBalance(row)),
+              text(row.dueDate, '--')
+            ],
+            bill: [
+              text(row.unit || row.entity, '--'),
+              text(row.creditor || row.bank, '--'),
+              text(row.category, '票据/信用证'),
+              formatNumber(numberValue(row.amount)),
+              text(row.dueDate, '--')
+            ]
+          }[row.__id?.startsWith('instrument') || /票据|信用证|承兑/.test(text(row.category)) ? 'bill' : 'loan'])
+        )
+      },
+      {
+        key: 'interestMonth',
+        title: '本月应付利息总额',
+        value: interestThis,
+        unit: '万元',
+        hint: '如已支付请忽略',
+        detail: cardDetail('本月应付利息 · 明细', `本月应付利息合计 ${formatNumber(interestThis)} 万元`, detailOf(interestThisRows, 'interest')),
+        pivot: buildPivot(
+          '按业务单位',
+          interestThisRows,
+          row => text(row.unit || row.entity, '--'),
+          row => numberValue(row.interest),
+          row => [
+            text(row.unit || row.entity, '--'),
+            text(row.bank || row.creditor, '--'),
+            text(row.type || '利息', '利息'),
+            formatNumber(numberValue(row.interest)),
+            text(row.repaymentDate, '--')
+          ]
+        )
+      },
+      {
+        key: 'loanDueMonth',
+        title: '本月到期贷款明细',
+        value: loanDueThis,
+        unit: '万元',
+        hint: '如已兑付请忽略',
+        detail: cardDetail('本月到期贷款 · 明细', `本月到期贷款合计 ${formatNumber(loanDueThis)} 万元`, detailOf(loanThisRows, 'loan')),
+        pivot: buildPivot(
+          '按业务单位',
+          loanThisRows,
+          row => text(row.unit || row.entity, '--'),
+          row => loanBalance(row),
+          row => [
+            text(row.unit || row.entity, '--'),
+            text(row.bank, '--'),
+            text(row.category, '贷款'),
+            formatNumber(loanBalance(row)),
+            text(row.dueDate, '--')
+          ]
+        )
+      },
+      {
+        key: 'billDueMonth',
+        title: '本月应付票证明细',
+        value: billDueThis,
+        unit: '万元',
+        hint: '如已兑付请忽略',
+        detail: cardDetail('本月应付票据 · 明细', `本月到期票据合计 ${formatNumber(billDueThis)} 万元`, detailOf(billThisRows, 'bill')),
+        pivot: buildPivot(
+          '按票据类型',
+          billThisRows,
+          row => text(row.category, '票据/信用证'),
+          row => numberValue(row.amount),
+          row => [
+            text(row.unit || row.entity, '--'),
+            text(row.creditor || row.bank, '--'),
+            text(row.category, '票据/信用证'),
+            formatNumber(numberValue(row.amount)),
+            text(row.dueDate, '--')
+          ]
+        )
+      },
+      {
+        key: 'available',
+        title: '可用余额',
+        value: available,
+        unit: '万元',
+        tip: '授信总额 - 融资余额',
+        detail: cardDetail('可用余额 · 明细', `授信总额 ${formatNumber(creditTotal)} 万元 - 融资余额 ${formatNumber(balance)} 万元`, [
+          ['授信总额', '--', '--', formatNumber(creditTotal), '--'],
+          ['融资余额', '--', '--', formatNumber(balance), '--'],
+          ['可用余额', '--', '--', formatNumber(available), '--']
+        ])
+      },
+      {
+        key: 'interestNext',
+        title: '下个月应付利息总额',
+        value: interestNext,
+        unit: '万元',
+        hint: '如已支付请忽略',
+        detail: cardDetail('下月应付利息 · 明细', `下月应付利息合计 ${formatNumber(interestNext)} 万元`, detailOf(interestNextRows, 'interest')),
+        pivot: buildPivot(
+          '按业务单位',
+          interestNextRows,
+          row => text(row.unit || row.entity, '--'),
+          row => numberValue(row.interest),
+          row => [
+            text(row.unit || row.entity, '--'),
+            text(row.bank || row.creditor, '--'),
+            text(row.type || '利息', '利息'),
+            formatNumber(numberValue(row.interest)),
+            text(row.repaymentDate, '--')
+          ]
+        )
+      },
+      {
+        key: 'loanDueNext',
+        title: '下月到期贷款明细',
+        value: loanDueNext,
+        unit: '万元',
+        hint: '如已兑付请忽略',
+        detail: cardDetail('下月到期贷款 · 明细', `下月到期贷款合计 ${formatNumber(loanDueNext)} 万元`, detailOf(loanNextRows, 'loan')),
+        pivot: buildPivot(
+          '按业务单位',
+          loanNextRows,
+          row => text(row.unit || row.entity, '--'),
+          row => loanBalance(row),
+          row => [
+            text(row.unit || row.entity, '--'),
+            text(row.bank, '--'),
+            text(row.category, '贷款'),
+            formatNumber(loanBalance(row)),
+            text(row.dueDate, '--')
+          ]
+        )
+      },
+      {
+        key: 'billDueNext',
+        title: '下月到期票证明细',
+        value: billDueNext,
+        unit: '万元',
+        hint: '如已兑付请忽略',
+        detail: cardDetail('下月到期票据 · 明细', `下月到期票据合计 ${formatNumber(billDueNext)} 万元`, detailOf(billNextRows, 'bill')),
+        pivot: buildPivot(
+          '按票据类型',
+          billNextRows,
+          row => text(row.category, '票据/信用证'),
+          row => numberValue(row.amount),
+          row => [
+            text(row.unit || row.entity, '--'),
+            text(row.creditor || row.bank, '--'),
+            text(row.category, '票据/信用证'),
+            formatNumber(numberValue(row.amount)),
+            text(row.dueDate, '--')
+          ]
+        )
+      }
+    ];
+  }
+
+  /* ---------- F-07 未来半年融资到期分布 ---------- */
+  /** 产品类型归一化：映射到修改意见的展示口径（本币/外币）。 */
+  function normalizeProductType(category: string, ccy: string): string {
+    const value = text(category);
+    const isLocal = ccy === '人民币' || ccy === 'CNY' || ccy === 'RMB';
+    if (/流动|流贷|短贷|经营贷/i.test(value)) return '流动贷款';
+    if (/项目|项目贷|基建/i.test(value)) return '项目贷款';
+    if (/承兑|银承|商票|承兑汇票/i.test(value)) return '银行承兑汇票';
+    if (/国内证|国内信用证/i.test(value)) return '国内证';
+    if (/保函|融资性保函|履约保函/i.test(value)) return '融资性保函';
+    if (/国际证|国际信用证|远期证/i.test(value)) return '国际证';
+    if (/押汇|出口押汇|进口押汇/i.test(value)) return '押汇';
+    if (/外币贷款|外汇贷款/i.test(value)) return '外币贷款';
+    if (/票据|商承|财司票/i.test(value)) return '银行承兑汇票';
+    if (/债券/i.test(value)) return '债券';
+    if (/信用证|信用证项下/i.test(value)) return isLocal ? '国内证' : '国际证';
+    return isLocal ? '流动贷款' : '外币贷款';
+  }
+
+  function isLocalCcy(ccy: unknown): boolean {
+    const value = text(ccy);
+    return value === '人民币' || value === 'CNY' || value === 'RMB' || value === '';
+  }
+
+  function getMaturityDistribution(): FinancingMaturityDistribution {
+    const today = getToday();
+    const months: FinancingMaturityPoint[] = [];
+    for (let offset = 1; offset <= 6; offset += 1) {
+      const date = new Date(today.getFullYear(), today.getMonth() + offset, 1);
+      const pad = (item: number): string => String(item).padStart(2, '0');
+      months.push({
+        month: `${date.getFullYear()}-${pad(date.getMonth() + 1)}`,
+        label: `${date.getMonth() + 1}月`,
+        local: 0,
+        foreign: 0,
+        localByType: {},
+        foreignByType: {}
+      });
+    }
+    const localTypes = new Set<string>();
+    const foreignTypes = new Set<string>();
+
+    const addDue = (row: FinancingRow, monthKey: string, amount: number): void => {
+      const point = months.find(item => item.month === monthKey);
+      if (!point || amount <= 0) return;
+      const ccy = text(row.ccy);
+      const type = normalizeProductType(text(row.category), ccy);
+      if (isLocalCcy(ccy)) {
+        point.local += amount;
+        point.localByType[type] = (point.localByType[type] || 0) + amount;
+        localTypes.add(type);
+      } else {
+        point.foreign += amount;
+        point.foreignByType[type] = (point.foreignByType[type] || 0) + amount;
+        foreignTypes.add(type);
+      }
+    };
+
+    (state.ledgers.loans?.rows || []).filter(entityAllowed).forEach(row => {
+      // 到期分布优先看「下次还本日期」（近期应还），缺失时退回实际到期日。
+      const nextKey = dateKey(row.nextPrincipalDate);
+      const dueKey = dateKey(row.dueDate);
+      const key = (nextKey && nextKey !== '--' ? nextKey : dueKey);
+      if (!key || key === '--') return;
+      addDue(row, key.slice(0, 7), loanBalance(row));
+    });
+    (state.ledgers.bonds?.rows || []).filter(entityAllowed).forEach(row => {
+      const key = dateKey(row.dueDate);
+      if (!key || key === '--') return;
+      addDue(row, key.slice(0, 7), numberValue(row.balance || row.amount));
+    });
+    (state.ledgers.others?.rows || []).filter(entityAllowed).forEach(row => {
+      const key = dateKey(row.dueDate);
+      if (!key || key === '--') return;
+      addDue(row, key.slice(0, 7), numberValue(row.amount));
+    });
+
+    return {
+      points: months,
+      localTypes: [...localTypes],
+      foreignTypes: [...foreignTypes]
+    };
+  }
+
+  /* ---------- F-03 产品分类台账（本币/外币上下双区） ---------- */
+  function buildProductLedger(ccy: 'local' | 'foreign'): FinancingProductLedger {
+    const byType = new Map<string, FinancingRow[]>();
+    const addRow = (row: FinancingRow): void => {
+      const rowCcy = text(row.ccy);
+      const local = isLocalCcy(rowCcy);
+      if ((ccy === 'local' && !local) || (ccy === 'foreign' && local)) return;
+      const type = normalizeProductType(text(row.category), rowCcy);
+      const list = byType.get(type) || [];
+      list.push(row);
+      byType.set(type, list);
+    };
+
+    (state.ledgers.loans?.rows || []).filter(entityAllowed).forEach(addRow);
+    (state.ledgers.bonds?.rows || []).filter(entityAllowed).forEach(addRow);
+    (state.ledgers.others?.rows || []).filter(entityAllowed).forEach(addRow);
+
+    // 按修改意见的产品顺序排列：本币 流动贷款/项目贷款/银承/国内证/保函，外币 外币贷款/押汇/国际证
+    const localOrder = ['流动贷款', '项目贷款', '银行承兑汇票', '国内证', '融资性保函'];
+    const foreignOrder = ['外币贷款', '押汇', '国际证'];
+    const order = ccy === 'local' ? localOrder : foreignOrder;
+    const types = order
+      .filter(type => byType.has(type))
+      .map(type => {
+        const rows = byType.get(type) || [];
+        const total = rows.reduce((sum, row) => sum + (
+          numberValue(row.balance != null ? row.balance : row.amount)
+        ), 0);
+        return { type, rows, total };
+      });
+
+    return {
+      ccy,
+      label: ccy === 'local' ? '本币明细' : '外币明细',
+      visible: types.length > 0,
+      types
+    };
+  }
+
+  function getFinancingProducts(): FinancingProductsResult {
+    return {
+      local: buildProductLedger('local'),
+      foreign: buildProductLedger('foreign')
+    };
+  }
+
   function validInstitution(value: unknown): boolean {
     const institution = text(value);
     return Boolean(institution) && !['--', '未识别银行', '未识别机构', '未提供'].includes(institution);
@@ -590,8 +1109,26 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
     return validInstitution(row.creditBank) || hasDate || hasAmount;
   }
 
+  function getBankBalanceDistribution(): FinancingBankBalance[] {
+    const result = new Map<string, number>();
+    (state.ledgers.loans?.rows || []).filter(entityAllowed).forEach(row => {
+      const bank = text(row.bank, '--');
+      if (bank === '--') return;
+      result.set(bank, (result.get(bank) || 0) + loanBalance(row));
+    });
+    (state.ledgers.others?.rows || []).filter(entityAllowed).forEach(row => {
+      const bank = text(row.creditor || row.bank, '--');
+      if (bank === '--') return;
+      result.set(bank, (result.get(bank) || 0) + numberValue(row.amount));
+    });
+    return [...result.entries()]
+      .map(([bank, balance]) => ({ bank, balance }))
+      .sort((left, right) => right.balance - left.balance);
+  }
+
   function getBankExposure(): FinancingBankExposure[] {
     const credits = (state.ledgers.credit?.rows || [])
+      .filter(entityAllowed)
       .filter(row => hasMeaningfulCreditRow(row) && validInstitution(row.creditBank));
     const result = new Map<string, FinancingBankExposure>();
     credits.forEach(row => {
@@ -610,11 +1147,11 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
 
   function getEntityDistribution(): FinancingEntityDistribution[] {
     const result = new Map<string, number>();
-    (state.ledgers.loans?.rows || []).forEach(row => {
+    (state.ledgers.loans?.rows || []).filter(entityAllowed).forEach(row => {
       const entity = text(row.unit, '--');
       result.set(entity, (result.get(entity) || 0) + loanBalance(row));
     });
-    (state.ledgers.bonds?.rows || []).forEach(row => {
+    (state.ledgers.bonds?.rows || []).filter(entityAllowed).forEach(row => {
       const entity = text(row.issuer, '--');
       result.set(entity, (result.get(entity) || 0) + numberValue(row.balance || row.amount));
     });
@@ -634,6 +1171,7 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
     } as Record<string, string[]>)[period] || [];
     const bankValues: Record<string, number> = {};
     (state.ledgers.loans?.rows || [])
+      .filter(entityAllowed)
       .filter(row => validInstitution(row.bank) && loanBalance(row) !== 0)
       .forEach(row => {
         const bank = text(row.bank);
@@ -657,7 +1195,9 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
   }
 
   function getCreditSummary(): FinancingCreditSummary {
-    const rows = (state.ledgers.credit?.rows || []).filter(hasMeaningfulCreditRow);
+    const rows = (state.ledgers.credit?.rows || [])
+      .filter(entityAllowed)
+      .filter(hasMeaningfulCreditRow);
     const total = rows.reduce((sum, row) => sum + numberValue(row.creditLimit), 0);
     const used = rows.reduce((sum, row) => sum + numberValue(row.creditUsed), 0);
     const remain = rows.reduce((sum, row) => sum + (
@@ -697,6 +1237,7 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
     };
     if (nextLpr?.current) state.lpr.current = clone(nextLpr.current);
     if (nextLpr?.history) state.lpr.history = clone(nextLpr.history);
+    if (nextLpr?.libor) state.lpr.libor = clone(nextLpr.libor);
     state.reportDraft = '';
     // 同一次确认数据的手动覆盖（台账修改、LPR 修改、报告草稿）继续生效。
     applyOverrides(state, nextSourceType === 'review-dataset'
@@ -717,9 +1258,13 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
     getLedger,
     getKpis,
     getAlerts,
+    getFinanceCards,
     getBankExposure,
+    getBankBalanceDistribution,
     getEntityDistribution,
     getInterest,
+    getMaturityDistribution,
+    getFinancingProducts,
     getCreditSummary,
     getLpr: () => state.lpr,
     formatCell,
@@ -730,8 +1275,13 @@ export function createFinancingStore(options: CreateFinancingStoreOptions = {}):
     setLprCurrent,
     updateLprCurrent,
     updateLprHistory,
+    setLiborCurrent,
+    replaceLibor,
+    updateLiborHistory,
     getReportDraft,
     setReportDraft,
+    setEntityFilter,
+    refreshDerived,
     refreshFromModel,
     subscribe,
     storageKey: OVERRIDE_KEY,
@@ -779,6 +1329,12 @@ function applyOverrides(state: FinancingStoreState, overrides: FinancingOverride
     state.lpr.current = { ...state.lpr.current, ...overrides.lpr.current };
   }
   if (overrides.lpr?.history) state.lpr.history = clone(overrides.lpr.history);
+  if (overrides.lpr?.libor) {
+    if (overrides.lpr.libor.current) {
+      state.lpr.libor.current = { ...state.lpr.libor.current, ...overrides.lpr.libor.current };
+    }
+    if (overrides.lpr.libor.history) state.lpr.libor.history = clone(overrides.lpr.libor.history);
+  }
   if (typeof overrides.reportDraft === 'string') state.reportDraft = overrides.reportDraft;
 }
 
@@ -806,6 +1362,27 @@ function normalizeOverrideLpr(value: unknown): Partial<FinancingLprState> | unde
     result.history = value.history
       .filter(Array.isArray)
       .map(row => row.map(item => text(item)));
+  }
+  // F-12 LIBOR 外币利率
+  if (isRecord(value.libor)) {
+    const libor: FinancingLprState['libor'] = { current: {
+      date: '', on1m: '', on3m: '', on6m: '', on12m: ''
+    }, history: [] };
+    if (isRecord(value.libor.current)) {
+      libor.current = {
+        date: text(value.libor.current.date),
+        on1m: text(value.libor.current.on1m),
+        on3m: text(value.libor.current.on3m),
+        on6m: text(value.libor.current.on6m),
+        on12m: text(value.libor.current.on12m)
+      };
+    }
+    if (Array.isArray(value.libor.history)) {
+      libor.history = value.libor.history
+        .filter(Array.isArray)
+        .map(row => row.map(item => text(item)));
+    }
+    result.libor = libor;
   }
   return result;
 }

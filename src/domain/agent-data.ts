@@ -53,8 +53,8 @@ interface BankExposureRow {
   limit: number;
 }
 
-const LEGACY_DATASET_KEY = 'bon_review_confirmed_dataset_v1';
-const DATASET_KEY_PREFIX = 'bon_review_confirmed_dataset_v2_';
+const LEGACY_DATASET_KEY = 'bon_review_confirmed_dataset_v3';
+const DATASET_KEY_PREFIX = 'bon_review_confirmed_dataset_v3_';
 
 function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? value as T[] : [];
@@ -82,6 +82,18 @@ function toWan(value: unknown, fallback = 0): number {
   return number;
 }
 
+// 内部计算/存储统一以“元”为单位（forecast 链路专用）：显式万元/亿元会换算成元；无单位按元处理。
+// 供 buildForecastModel 及资金预测链路使用，避免污染既有 toWan 的“万元”语义。
+function toYuan(value: unknown, fallback = 0): number {
+  const text = String(value ?? '').trim();
+  const number = toNumber(text, fallback);
+  if (/亿元?/.test(text)) return number * 1e8;
+  if (/万元?/.test(text)) return number * 1e4;
+  if (/元/.test(text)) return number;
+  // 无单位：视为元
+  return number;
+}
+
 // 标准 percentage 字段在页面模型中使用百分数，例如 3.45 表示 3.45%。
 function toPercent(value: unknown, fallback = 0): number {
   const text = String(value ?? '').trim();
@@ -96,7 +108,7 @@ function dateKey(value: unknown): string {
   const date = value instanceof Date
     ? new Date(value)
     : new Date(String(value).replace(/[./年]/g, '-').replace(/月/g, '-').replace(/日/g, ''));
-  if (Number.isNaN(date.getTime())) return String(value).slice(0, 10);
+  if (Number.isNaN(date.getTime())) return '';
   const pad = (number: number): string => String(number).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
@@ -411,15 +423,65 @@ function buildFinancingModel(dataset: unknown, options: AgentDataBuildOptions = 
   };
 }
 
-function flowMeta(flowType: unknown = ''): { category: ForecastEvent['category']; sign: 1 | -1 } {
-  const text = String(flowType);
-  const incoming = /流入|收入|回款|收款|融资提款/.test(text);
-  const category: ForecastEvent['category'] = /投资/.test(text)
-    ? 'investing'
-    : /筹资|融资/.test(text)
-      ? 'financing'
-      : 'operating';
-  return { category, sign: incoming ? 1 : -1 };
+// 字段兼容：优先读语义 key；无映射的客户数据（field_N）按既定列位回退取值。
+// fieldIndexes 为“该语义字段在客户表里对应的 field_N 位置”，columnIndex 从 1 开始。
+function fieldOf(
+  record: Record<string, unknown>,
+  semanticKey: string,
+  fieldIndex?: number
+): unknown {
+  const direct = record[semanticKey];
+  if (direct !== undefined && direct !== null && String(direct).trim() !== '') return direct;
+  if (fieldIndex) {
+    const fallback = record[`field_${fieldIndex}`];
+    if (fallback !== undefined && fallback !== null && String(fallback).trim() !== '') return fallback;
+  }
+  return '';
+}
+
+// 现金流事件的“类别/方向”判定：优先 flowType 语义，否则按客户“现金流事件汇总”列位（field_3=类别，field_2=方向，field_5=金额）推断。
+function cashflowCategory(record: Record<string, unknown>): ForecastEvent['category'] {
+  const flowType = String(fieldOf(record, 'flowType', 3));
+  if (/投资/.test(flowType)) return 'investing';
+  if (/筹资|融资/.test(flowType)) return 'financing';
+  const direction = String(fieldOf(record, 'flowDirection', 2));
+  const isInvest = /投资/.test(direction) || /投资/.test(flowType);
+  const isFinance = /筹资|融资/.test(direction) || /筹资|融资/.test(flowType);
+  if (isInvest) return 'investing';
+  if (isFinance) return 'financing';
+  return 'operating';
+}
+
+function cashflowSign(record: Record<string, unknown>): 1 | -1 {
+  const direction = String(fieldOf(record, 'flowDirection', 2));
+  if (/流入|收入|回款|收款/.test(direction)) return 1;
+  if (/流出|支出|付款|还本|还息/.test(direction)) return -1;
+  const amount = Number(String(record.amount ?? record.field_5 ?? '').replace(/[^\d.+-]/g, ''));
+  return Number.isFinite(amount) && amount < 0 ? -1 : 1;
+}
+
+// 读取客户在“13周水位测算/测试说明”表里写死的键值对配置（field_1=中文键、field_2=值）。
+// 这些是客户预设的验收基准（起始可用资金/安全线/预测起始日），必须原样采用，不计算也不伪造。
+function parseForecastConfig(cashflow: DataRecord[]): {
+  openingCash: number;
+  safeLine: number;
+  startDate: string;
+  availableCredit: number;
+  billAssets: number;
+} {
+  const result = { openingCash: 0, safeLine: 0, startDate: '', availableCredit: 0, billAssets: 0 };
+  (cashflow || []).forEach(record => {
+    // 键值对表：第 1 列是“键”，可能是 field_1（未映射）或 entityName/date 等（已被映射）；第 2 列统一是值（field_2 或 value）。
+    const key = textValue(record.field_1 ?? record.entityName ?? record.date ?? record.key ?? '');
+    const value = textValue(record.field_2 ?? record.value ?? '');
+    if (!/^[\u4e00-\u9fa5]+$/.test(key)) return;
+    if (key === '起始可用资金') result.openingCash = toYuan(value);
+    if (key === '安全线') result.safeLine = toYuan(value);
+    if (key === '已批未提授信') result.availableCredit = toYuan(value);
+    if (key === '票据资产存量') result.billAssets = toYuan(value);
+    if (key === '预测起始日' || key === '起始日') result.startDate = dateKey(value);
+  });
+  return result;
 }
 
 function buildForecastModel(dataset: unknown, options: AgentDataBuildOptions = {}) {
@@ -434,63 +496,90 @@ function buildForecastModel(dataset: unknown, options: AgentDataBuildOptions = {
   const credits = tableRecords(dataset, 'forecastCredit');
   const cashflow = tableRecords(dataset, 'cashflowEvent');
 
+  // 读取客户在“13周水位测算 / 测试说明”表里写死的场景配置（键值对）。这些是验收基准，不伪造。
+  const config = parseForecastConfig(cashflow);
+
   const latestBalanceDate = balances.map(record => dateKey(record.balanceDate)).filter(Boolean).sort().pop() || '';
   const latestBalances = latestBalanceDate
     ? balances.filter(record => dateKey(record.balanceDate) === latestBalanceDate)
     : balances;
-  const bankBalance = latestBalances.reduce((total, record) => {
-    if (record.availableBalance !== '' && record.availableBalance != null) return total + toWan(record.availableBalance);
-    return total + Math.max(0, toWan(record.bookBalance) - toWan(record.restrictedFund));
-  }, 0);
-  const availableCredit = credits.reduce((total, record) => {
-    if (record.approvedUndrawn !== '' && record.approvedUndrawn != null) return total + toWan(record.approvedUndrawn);
-    return total + Math.max(0, toWan(record.creditLimit) - toWan(record.creditUsed));
-  }, 0);
-  const billAssets = bills.reduce((total, record) => total + toWan(record.discountableBalance || record.billAmount), 0);
+  // 起始可用资金：优先用客户配置，否则退化为现金类科目账面余额口径。
+  let bankBalance = 0;
+  if (config.openingCash) {
+    bankBalance = config.openingCash;
+  } else {
+    bankBalance = latestBalances.reduce((total, record) => {
+      const name = String(record.accountName || '');
+      const usage = String(record.usageMark ?? record.remark ?? '');
+      if (record.availableBalance !== '' && record.availableBalance != null) {
+        if (/受限|保证金|冻结/.test(usage)) return total;
+        return total + toYuan(record.availableBalance);
+      }
+      if (/受限|保证金|冻结/.test(usage)) return total;
+      if (/其他货币资金|受限/.test(name)) return total;
+      const isCashSubject = /^(银行存款|库存现金|现金|货币资金)/.test(name);
+      if (!isCashSubject) return total;
+      return total + Math.max(0, toYuan(record.bookBalance) - toYuan(record.restrictedFund));
+    }, 0);
+  }
+
+  // 授信可用（已批未提）：优先客户配置（测试说明/13周水位“已批未提授信”），否则授信表算。
+  const availableCredit = config.availableCredit
+    || credits.reduce((total, record) => {
+      const approved = String(fieldOf(record, 'approvedUndrawn', 5) ?? '').trim();
+      if (/^[\d.]+$/.test(approved) && !approved.includes('可用额度')) return total + toYuan(approved);
+      const limitRaw = String(fieldOf(record, 'creditLimit', 3) ?? '').trim();
+      if (!/^[\d.]+$/.test(limitRaw) || limitRaw.includes('授信总额度')) return total;
+      const limit = toYuan(limitRaw);
+      const usedRaw = String(fieldOf(record, 'creditUsed', 4) ?? '').trim();
+      const used = /^[\d.]+$/.test(usedRaw) ? toYuan(usedRaw) : 0;
+      return total + Math.max(0, limit - used);
+    }, 0);
+  // 票据资产：优先客户配置（“票据资产存量”），否则票据表 field_5 票面金额累加。
+  const billAssets = config.billAssets
+    || bills.reduce((total, record) => {
+      const face = String(fieldOf(record, 'billAmount', 5) ?? '').trim();
+      const amountRaw = /^[\d.]+$/.test(face) ? face : String(fieldOf(record, 'discountableBalance', 13) ?? '').trim();
+      if (!/^[\d.]+$/.test(amountRaw) || amountRaw.includes('票面金额')) return total;
+      return total + toYuan(amountRaw);
+    }, 0);
 
   const events: ForecastEvent[] = [];
-  receivables.forEach((record, index) => {
-    const amount = toWan(record.receivableAmount) * (record.receiveProbability === '' || record.receiveProbability == null ? 1 : toPercent(record.receiveProbability) / 100);
-    events.push({
-      id: textValue(record.businessNo) || `AR-${index + 1}`,
-      date: dateKey(record.expectedReceiveDate),
-      category: 'operating',
-      type: '经营流入',
-      name: textValue(record.receivableItem) || `${textValue(record.customerName) || '客户'}回款`,
-      amount,
-      source: textValue(record.businessNo || record.customerName) || '应收计划'
-    });
+  // 现金流事件以“现金流事件汇总”为权威源（客户数据中该表已是完整的 经营/投资/筹资 现金流，
+  // 并与 13 周水位表的每日净额一一对应）。应收/应付台账仅作底表，不应作为独立事件源重复计入。
+  // 现金流数据源只取真正的“现金流/活动”表（field_2=方向、field_3=经营/投资/筹资活动），
+  // 排除费用预算、理财未到期、13周水位等被归入 cashflowEvent 但非现金流事件源的子表。
+  const cashflowEvents = cashflow.filter(record => {
+    const cat = String(fieldOf(record, 'flowType', 3));
+    const dir = String(fieldOf(record, 'flowDirection', 2));
+    // 只能识别出“经营/投资/筹资 …活动”类别，或“流入/流出”方向的行才算现金流事件
+    return /活动/.test(cat) || /流入|流出/.test(dir);
   });
-  payables.forEach((record, index) => {
+  cashflowEvents.forEach((record, index) => {
+    // 兼容 field_N：类别(3)、方向(2)、金额(5)、事项(4)、日期(1)、来源编号(7)、依据(6)
+    const flowText = String(fieldOf(record, 'flowType', 3));
+    const dateRaw = fieldOf(record, 'expectedDate', 1) || fieldOf(record, 'date', 1);
+    const amountRaw = fieldOf(record, 'amount', 5);
+    const sign = cashflowSign(record);
+    const category = cashflowCategory(record);
     events.push({
-      id: textValue(record.businessNo) || `AP-${index + 1}`,
-      date: dateKey(record.plannedPayDate),
-      category: 'operating',
-      type: '经营流出',
-      name: textValue(record.payableItem) || `${textValue(record.vendorName) || '供应商'}付款`,
-      amount: -Math.abs(toWan(record.payableAmount)),
-      source: textValue(record.businessNo || record.vendorName) || '应付计划',
-      priority: textValue(record.payPriority)
-    });
-  });
-  cashflow.forEach((record, index) => {
-    const meta = flowMeta(record.flowType);
-    events.push({
-      id: textValue(record.sourceNo) || `FLOW-${index + 1}`,
-      date: dateKey(record.expectedDate || record.date),
-      category: meta.category,
-      type: textValue(record.flowType) || (meta.sign > 0 ? '经营流入' : '经营流出'),
-      name: textValue(record.detailItem) || '预测事项',
-      amount: meta.sign * Math.abs(toWan(record.amount)),
-      source: textValue(record.evidence || record.sourceNo) || '预测底表'
+      id: textValue(fieldOf(record, 'sourceNo', 7)) || `FLOW-${index + 1}`,
+      date: dateKey(dateRaw),
+      category,
+      type: textValue(flowText) || (sign > 0 ? '经营流入' : '经营流出'),
+      name: textValue(fieldOf(record, 'detailItem', 4)) || '预测事项',
+      amount: sign * Math.abs(toYuan(amountRaw)),
+      source: textValue(fieldOf(record, 'evidence', 6)) || textValue(fieldOf(record, 'sourceNo', 7)) || '预测底表'
     });
   });
 
-  const referenceDate = latestBalanceDate ? new Date(`${latestBalanceDate}T00:00:00`) : today;
+  // “当月” = 预测起始日所在月（数据基准月），而非科目余额最新日。客户 13 周水位表预测起始日=2026-08-13。
+  const forecastStart = config.startDate || (latestBalanceDate || '');
+  const referenceDate = forecastStart ? new Date(`${forecastStart}T00:00:00`) : today;
   const currentMonth = `${referenceDate.getFullYear()}-${String(referenceDate.getMonth() + 1).padStart(2, '0')}`;
   const monthlyReceivable = receivables
-    .filter(record => dateKey(record.expectedReceiveDate).startsWith(currentMonth))
-    .reduce((total, record) => total + toWan(record.receivableAmount), 0);
+    .filter(record => dateKey(fieldOf(record, 'expectedReceiveDate', 10)).startsWith(currentMonth))
+    .reduce((total, record) => total + toYuan(fieldOf(record, 'receivableAmount', 6)), 0);
   const totalLiquidity = bankBalance + availableCredit + billAssets;
   const bankBalanceShare = totalLiquidity > 0 ? bankBalance / totalLiquidity : null;
   const creditShare = totalLiquidity > 0 ? availableCredit / totalLiquidity : null;
@@ -506,7 +595,7 @@ function buildForecastModel(dataset: unknown, options: AgentDataBuildOptions = {
     totalLiquidity,
     bankBalanceShare,
     creditShare,
-    safeLine: bankBalance > 0 ? Math.max(1000, Math.round(bankBalance * 0.1)) : 0,
+    safeLine: config.safeLine || (bankBalance > 0 ? Math.max(1000, Math.round(bankBalance * 0.1)) : 0),
     events: events.filter(event => event.date && Number.isFinite(event.amount)),
     counts: {
       bankAccounts: latestBalances.length,

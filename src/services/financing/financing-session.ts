@@ -9,7 +9,11 @@ import type { FinancingDomainModel, FinancingLprState } from '../../types/financ
 
 export const EMPTY_LPR: FinancingLprState = {
   current: { date: '', y1: '', y5: '' },
-  history: []
+  history: [],
+  libor: {
+    current: { date: '', on1m: '', on3m: '', on6m: '', on12m: '' },
+    history: []
+  }
 };
 
 export type FinancingDataSource = 'uploaded' | 'empty';
@@ -46,23 +50,45 @@ function formatRate(value: number | null): string {
   return value == null ? '' : `${value.toFixed(2)}%`;
 }
 
-/** 从已确认的 LPR 辅助资料生成当前值和历史值；未上传时保持空态。 */
-export function buildUploadedLprState(base: FinancingLprState = EMPTY_LPR): FinancingLprState {
+/** 从确认数据集的 lprHistory 表提取 LPR 记录（demo 重灌后 auxiliary 为空时的兜底）。 */
+function tableRecordsForLpr(dataset: unknown): Array<Record<string, unknown>> {
+  if (!dataset || typeof dataset !== 'object') return [];
+  const record = dataset as Record<string, unknown>;
+  const tables = Array.isArray(record.tables) ? record.tables : [];
+  const lprTable = tables.find((t: unknown) => {
+    const table = t as Record<string, unknown>;
+    return table?.tableId === 'lprHistory' || table?.businessTableId === 'lprHistory';
+  });
+  const rows = (lprTable as Record<string, unknown> | undefined)?.records;
+  return Array.isArray(rows) ? rows.filter((r): r is Record<string, unknown> => Boolean(r) && typeof r === 'object') : [];
+}
+
+/** 从已确认的 LPR 辅助资料生成当前值和历史值；未上传时回退从确认数据集 lprHistory 表读取。 */
+export function buildUploadedLprState(
+  base: FinancingLprState = EMPTY_LPR,
+  dataset?: unknown
+): FinancingLprState {
   const rows = readFinancingAuxiliary('lpr')?.rows || [];
-  if (!rows.length) return structuredClone(base);
+  // 兜底：标准数据集重灌后 auxiliary 为空，从 lprHistory 表提取。
+  const fallbackRows = !rows.length && dataset
+    ? (tableRecordsForLpr(dataset) || [])
+    : [];
+  const sourceRows = rows.length ? rows : fallbackRows;
+  if (!sourceRows.length) return structuredClone(base);
 
   const grouped = new Map<string, { date: string; y1: number | null; y5: number | null }>();
-  rows.forEach(row => {
-    const date = normalizeUploadDate(row.effectiveDate);
+  sourceRows.forEach((rawRow: Record<string, unknown>) => {
+    // auxiliary 与数据集字段归一化：effectiveDate / lprTerm+lprValue / term+value
+    const date = normalizeUploadDate(rawRow.effectiveDate ?? rawRow.date);
     if (!date) return;
     if (!grouped.has(date)) grouped.set(date, { date, y1: null, y5: null });
     const item = grouped.get(date);
     if (!item) return;
-    const value = Number.isFinite(Number(row.value))
-      ? Number(row.value)
-      : parseRate(row.valueText);
+    const value = Number.isFinite(Number(rawRow.value))
+      ? Number(rawRow.value)
+      : parseRate(String(rawRow.lprValue ?? rawRow.valueText ?? ''));
     if (value == null) return;
-    const term = String(row.term || '').replace(/\s/g, '').toLowerCase();
+    const term = String(rawRow.term ?? rawRow.lprTerm ?? '').replace(/\s/g, '').toLowerCase();
     if (/1年|一年|1y/.test(term)) item.y1 = value;
     else if (/5年|五年|5y/.test(term)) item.y5 = value;
     else if (item.y1 == null) item.y1 = value;
@@ -86,7 +112,8 @@ export function buildUploadedLprState(base: FinancingLprState = EMPTY_LPR): Fina
 
   return {
     current: { date: latest.date, y1: formatRate(y1), y5: formatRate(y5) },
-    history
+    history,
+    libor: base.libor ?? EMPTY_LPR.libor
   };
 }
 
@@ -103,7 +130,7 @@ export function loadFinancingSession(
     snapshotId: snapshot?.snapshotId || '',
     dataset,
     model,
-    lpr: buildUploadedLprState(),
+    lpr: buildUploadedLprState(EMPTY_LPR, dataset),
     source,
     sourceType: source === 'uploaded' ? 'review-dataset' : 'empty'
   };

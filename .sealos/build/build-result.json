@@ -1,13 +1,13 @@
 {
-  "outcome": "failed",
+  "outcome": "success",
   "registry": "ghcr",
   "build": {
-    "image_name": "ningbo-bank-frontend",
-    "started_at": "2026-08-18T03:32:00.462Z"
+    "image_name": "nb-bank-agents",
+    "started_at": "2026-08-20T07:57:34.981Z"
   },
   "push": {
-    "remote_image": "ghcr.io/felixqiu014-wq/ningbo-bank-frontend:20260818-113200"
+    "remote_image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260820-155734",
+    "pushed_at": "2026-08-20T07:58:07.250Z"
   },
-  "error": "#0 building with \"desktop-linux\" instance using docker driver\n\n#1 [internal] load build definition from Dockerfile\n#1 transferring dockerfile: 341B done\n#1 DONE 0.0s\n\n#2 [internal] load metadata for docker.io/library/node:22-alpine\n#2 ...\n\n#3 [internal] load metadata for docker.io/library/nginx:1.27-alpine\n#3 ERROR: failed to copy: httpReadSeeker: failed open: failed to do request: Get \"https://registry-1.docker.io/v2/library/nginx/manifests/sha256:62223d644fa234c3a1cc785ee14242ec47a77364226f1c811d2f669f96dc2ac8\": context deadline exceeded\n\n#2 [internal] load metadata for docker.io/library/node:22-alpine\n#2 ERROR: failed to copy: httpReadSeeker: failed open: failed to do request: Get \"https://registry-1.docker.io/v2/library/node/manifests/sha256:757ec364de4d37cedf30871be2988927660834e656e9aa52aad9ac194814c30c\": context deadline exceeded\n------\n > [internal] load metadata for docker.io/library/nginx:1.27-alpine:\n------\n------\n > [internal] load metadata for docker.io/library/node:22-alpine:\n------\nDockerfile:1\n--------------------\n   1 | >>> FROM node:22-alpine AS build\n   2 |     \n   3 |     WORKDIR /app\n--------------------\nERROR: failed to build: failed to solve: DeadlineExceeded: node:22-alpine: failed to resolve source metadata for docker.io/library/node:22-alpine: failed to copy: httpReadSeeker: failed open: failed to do request: Get \"https://registry-1.docker.io/v2/library/node/manifests/sha256:757ec364de4d37cedf30871be2988927660834e656e9aa52aad9ac194814c30c\": context deadline exceeded\n",
-  "finished_at": "2026-08-18T03:36:08.273Z"
+  "finished_at": "2026-08-20T07:58:07.250Z"
 }

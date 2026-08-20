@@ -49,7 +49,8 @@ export const botLabels: Record<string, string> = {
   forecast: '资金预测助手',
   financing: '融资管理助手',
   analysis: '经营分析助手',
-  audit: '审核助手'
+  audit: '审核助手',
+  bill: '票据助手'
 };
 
 // 配置页展示知识库的挂载关系，数据来源对应旧版配置页的字段映射库和业务知识库目录。
@@ -77,7 +78,8 @@ const promptDefaults: Record<string, { system: string; userExample: string }> = 
   financing: { system: '你是融资管理助手，优先引用融资台账、授信和还款计划中的已确认数据。', userExample: '请说明未来三个月的还款压力，并提示利率风险。' },
   analysis: { system: '你是经营分析助手，回答需绑定当前图表锚点，并给出指标口径。', userExample: '请解释本月毛利率下降的主要原因，并给出下一步建议。' },
   audit: { system: '你是审核助手，只依据当前场景的材料清单、制度规则和白名单回答。', userExample: '开户申请缺少一项材料时，审核意见应该如何表达？' },
-  reimburse: { system: '你是报销复核助手，只依据费用制度、发票校验规则与当前单据事实回答。', userExample: '这张发票为什么被打回？' }
+  reimburse: { system: '你是报销复核助手，只依据费用制度、发票校验规则与当前单据事实回答。', userExample: '这张发票为什么被打回？' },
+  bill: { system: '你是票据管理助手，只依据当前票据台账和已确认的业务事实回答。', userExample: '请列出未来 30 天内到期的票据，并按承兑人汇总。' }
 };
 
 const knowledgeDefaults: Record<string, string[]> = {
@@ -87,7 +89,8 @@ const knowledgeDefaults: Record<string, string[]> = {
   financing: ['financing-rules', 'lpr-rules', 'metadata-rules'],
   analysis: ['analysis-rules', 'financial-mapping', 'metadata-rules'],
   audit: ['audit-rules', 'materials', 'bank-whitelist'],
-  reimburse: ['expense-policy', 'invoice-rules']
+  reimburse: ['expense-policy', 'invoice-rules'],
+  bill: ['metadata-rules']
 };
 
 const runtimeDefaults: Record<string, { temperature: number; contextWindow: number; maxTokens: number }> = {
@@ -97,7 +100,8 @@ const runtimeDefaults: Record<string, { temperature: number; contextWindow: numb
   financing: { temperature: 0.2, contextWindow: 8192, maxTokens: 2048 },
   analysis: { temperature: 0.15, contextWindow: 8192, maxTokens: 2048 },
   audit: { temperature: 0.1, contextWindow: 6144, maxTokens: 1536 },
-  reimburse: { temperature: 0.1, contextWindow: 6144, maxTokens: 1536 }
+  reimburse: { temperature: 0.1, contextWindow: 6144, maxTokens: 1536 },
+  bill: { temperature: 0.15, contextWindow: 8192, maxTokens: 2048 }
 };
 
 const basicProfileDefaults: Record<string, BotBasicProfile> = {
@@ -107,7 +111,8 @@ const basicProfileDefaults: Record<string, BotBasicProfile> = {
   forecast: { detail: '生成滚动现金水位、沙盘推演和风险预警。' },
   analysis: { detail: '从成本、利润和现金流看板定位经营变化。' },
   audit: { detail: '校验申请材料和制度规则，生成可复核的审批意见。' },
-  reimburse: { detail: '核对发票、支付记录和报销事项，输出异常清单。' }
+  reimburse: { detail: '核对发票、支付记录和报销事项，输出异常清单。' },
+  bill: { detail: '查看票据台账、到期安排和承兑风险。' }
 };
 
 export const STORAGE_KEY = 'bon_ai_config_page_v1';

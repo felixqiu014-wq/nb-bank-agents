@@ -4,26 +4,35 @@
     <AgentRail active="financing" />
 
     <main class="stage">
-      <header class="stage-top" data-reveal :class="{ in: revealed }" style="--i:0">
-        <p class="eyebrow">Financing Management · 融资监测</p>
-        <span class="stage-pill">台账看板 · {{ dataSourceLabel }}</span>
-      </header>
-
       <div class="title-band" data-reveal :class="{ in: revealed }" style="--i:1">
-        <div>
-          <h1 class="display">融资管理智能体</h1>
+        <div class="agent-title-stack financing-title-stack">
+          <div class="agent-heading-row">
+            <AgentBackButton />
+            <h1 class="display">融资管理智能体</h1>
+          </div>
+          <!-- F-01 主体筛选：标题下方，切换后全页图表与卡片联动 -->
+          <EntityFilter
+            :entities="businessEntities"
+            v-model="selectedEntities"
+            label="业务单位"
+            entity-label="单位"
+            placement="right"
+            @change="onEntityFilterChange"
+          />
         </div>
-        <button class="back-upload-btn" type="button" @click="openFinancingUpload('sheet')">＋ 智能上传台账</button>
+        <div class="title-actions">
+          <button class="back-upload-btn" type="button" @click="openFinancingUpload('sheet')">＋ 智能上传台账</button>
+        </div>
       </div>
 
       <DataStateNotice :source="dataSource" target="financing" />
 
       <section v-if="dataSource !== 'empty'" class="layout" data-reveal :class="{ in: revealed }" style="--i:2">
         <div class="main-flow">
-          <!-- ① KPI、到期预警和风险分析 -->
+          <!-- ① 统计卡片（8 卡）+ 预警分析 -->
           <FinancingOverviewPanel
             :store="financingStore"
-            @alert-detail="openAlertDetail"
+            @alert-detail="openCardDetail"
           />
 
           <!-- ② 融资管理台账 -->
@@ -40,8 +49,19 @@
 
         <!-- 右侧栏 -->
         <aside class="side-column" aria-label="数据维护与报告">
-          <!-- 综合授信明细 -->
-          <FinancingCreditPanel :store="financingStore" :toast="toast" />
+          <!-- F-10 综合授信明细（可收起） -->
+          <CollapsiblePanel title="授信明细" class="side-card">
+            <FinancingCreditPanel :store="financingStore" :toast="toast" />
+          </CollapsiblePanel>
+
+          <!-- F-11 还款计划明细（可收起）：上传还本台账 / 合同自动生成 -->
+          <CollapsiblePanel title="还款计划明细" class="side-card" :default-collapsed="true">
+            <FinancingRepaymentPanel
+              :store="financingStore"
+              :toast="toast"
+              @upload="openFinancingUpload('sheet')"
+            />
+          </CollapsiblePanel>
 
           <!-- LPR 利率数据 -->
           <FinancingLprPanel
@@ -82,21 +102,56 @@
       </section>
     </main>
 
-    <!-- 到期明细模态 -->
-    <div v-if="modalOpen.detailModal" class="modal-layer">
-      <section class="modal" role="dialog" aria-modal="false">
+    <!-- 到期明细模态（透视图：维度分组 + 下钻，半透明，点击外部自动消失） -->
+    <div v-if="modalOpen.detailModal" ref="pivotModalEl" class="modal-layer" @pointerdown.self="closeModal('detailModal')">
+      <section class="modal financing-pivot-modal" role="dialog" aria-modal="false">
         <div class="modal-head">
           <div>
-            <h2 ref="detailTitle">到期明细</h2>
-            <p ref="detailSub">--</p>
+            <h2>{{ detailTitleText }}</h2>
+            <p>{{ detailSubText }}</p>
           </div>
           <button class="close-btn" type="button" aria-label="关闭" @click="closeModal('detailModal')">×</button>
         </div>
-        <div class="modal-body ledger-wrap">
-          <table class="ledger-table">
-            <thead><tr><th style="text-align:center">融资主体</th><th style="text-align:center">银行/机构</th><th style="text-align:center">类型</th><th style="text-align:right">金额(万)</th><th style="text-align:center">到期日</th></tr></thead>
-            <tbody ref="detailBody"></tbody>
-          </table>
+        <div class="modal-body">
+          <!-- 透视图：维度分组（下钻入口） -->
+          <div v-if="pivotGroups.length" class="pivot-view">
+            <div class="pivot-dim">透视维度：{{ pivotDimension }}</div>
+            <div
+              v-for="group in pivotGroups"
+              :key="group.name"
+              class="pivot-group"
+              :class="{ 'is-open': expandedGroup === group.name }"
+            >
+              <button class="pivot-group-head" type="button" @click="toggleGroup(group.name)">
+                <span class="pg-name">{{ group.name }}</span>
+                <span class="pg-bar"><i :style="{ width: group.percent + '%' }"></i></span>
+                <span class="pg-value">{{ group.value.toLocaleString('zh-CN') }}万</span>
+                <span class="pg-percent">{{ group.percent }}%</span>
+                <span class="pg-caret">{{ expandedGroup === group.name ? '▴' : '▾' }}</span>
+              </button>
+              <div v-if="expandedGroup === group.name" class="pivot-group-body">
+                <table class="ledger-table">
+                  <thead><tr><th style="text-align:center">融资主体</th><th style="text-align:center">银行/机构</th><th style="text-align:center">类型</th><th style="text-align:right">金额(万)</th><th style="text-align:center">日期</th></tr></thead>
+                  <tbody>
+                    <tr v-for="(row, idx) in group.rows" :key="idx">
+                      <td class="cell-center">{{ row[0] }}</td><td class="cell-center">{{ row[1] }}</td><td class="cell-center">{{ row[2] }}</td><td class="cell-num">{{ row[3] }}</td><td class="cell-center">{{ row[4] }}</td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+          <!-- 无透视图时平铺明细（兜底） -->
+          <div v-else class="ledger-wrap">
+            <table class="ledger-table">
+              <thead><tr><th style="text-align:center">融资主体</th><th style="text-align:center">银行/机构</th><th style="text-align:center">类型</th><th style="text-align:right">金额(万)</th><th style="text-align:center">到期日</th></tr></thead>
+              <tbody>
+                <tr v-for="(row, idx) in detailRows" :key="idx">
+                  <td class="cell-center">{{ row[0] }}</td><td class="cell-center">{{ row[1] }}</td><td class="cell-center">{{ row[2] }}</td><td class="cell-num">{{ row[3] }}</td><td class="cell-center">{{ row[4] }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
         </div>
         <div class="modal-foot">
           <button class="soft-btn" type="button" @click="downloadAlertDetail">下载明细</button>
@@ -153,6 +208,9 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, nextTick, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import AgentRail from '../components/AgentRail.vue';
+import AgentBackButton from '../components/AgentBackButton.vue';
+import EntityFilter from '../components/common/EntityFilter.vue';
+import CollapsiblePanel from '../components/common/CollapsiblePanel.vue';
 import type { UploadReviewConfirmedPayload } from '../components/upload-review/UploadReviewPanel.vue';
 import FinancingLedgerPanel from '../components/financing/FinancingLedgerPanel.vue';
 import FinancingOverviewPanel from '../components/financing/FinancingOverviewPanel.vue';
@@ -167,6 +225,7 @@ import FinancingChartsPanel from '../components/financing/FinancingChartsPanel.v
 import FinancingReportModal from '../components/financing/FinancingReportModal.vue';
 import FinancingCreditPanel from '../components/financing/FinancingCreditPanel.vue';
 import FinancingLprPanel from '../components/financing/FinancingLprPanel.vue';
+import FinancingRepaymentPanel from '../components/financing/FinancingRepaymentPanel.vue';
 import { createFinancingStore } from '../services/financing/financing-store';
 import { v2BotConfigs } from '../bot/v2-bot-configs';
 import {
@@ -185,7 +244,6 @@ import {
 } from '../services/financing/financing-use-cases';
 import type {
   FinancingAlertKey,
-  FinancingAlerts,
   FinancingLedgerKey,
   FinancingModalKey,
   FinancingStore,
@@ -193,8 +251,6 @@ import type {
   FinancingUploadSource
 } from '../types/financing';
 import type { BotIntent, BotIntentHelpers, BotRuntimeLike } from '../types/bot';
-import { sanitizeTableSectionHtml } from '../utils/html';
-import { escapeHtml } from '../utils/text';
 import { exportTableExcel } from '../utils/table-export';
 import '../styles/financing.css';
 import { LEDGER_TABS } from './financing-data';
@@ -207,9 +263,34 @@ const toastController = useToast();
 const toastVisible = computed<boolean>(() => Boolean(toastController.visible.value));
 const toastText = computed<string>(() => String(toastController.text.value || ''));
 const toast = toastController.show;
-const cellText = (value: unknown): string => escapeHtml(value == null ? '' : String(value));
 
 /* ---------- Store 创建与上传会话装配 ---------- */
+/* 演示数据装配：仅在 URL 带 demo=1 时同步拉取标准数据集并写入 localStorage，
+ * 任意浏览器（含未开 CDP 的默认 Chrome）访问 #/financing?demo=1 即可看到完整演示。
+ * 用同步 XHR 保证 loadFinancingSession 能立即读到，避免异步时序导致空态。 */
+const DEMO_DATASET_URL = '/tests/fixtures/financing/standard-dataset.json';
+const DEMO_KEY = 'bon_review_confirmed_dataset_v2_financing';
+const isDemoRequested = () => new URLSearchParams(window.location.hash.split('?')[1] || '').get('demo') === '1';
+
+function ensureDemoDataSync(): void {
+  if (!isDemoRequested()) return;
+  // demo=1 明确表示查看演示数据，允许重灌本地演示快照，确保用户看到最新演示。
+  try {
+    const request = new XMLHttpRequest();
+    request.open('GET', DEMO_DATASET_URL, false); // 同步：确保写入后再装配
+    request.send();
+    if (request.status !== 200) return;
+    localStorage.setItem(DEMO_KEY, request.responseText);
+    localStorage.removeItem('bon_financing_snapshot_v3');
+    localStorage.removeItem('bon_financing_revision_v3');
+    localStorage.removeItem('bon_financing_overrides_v3');
+    localStorage.removeItem('bon_review_confirmed_dataset_v3');
+  } catch (error) {
+    console.error('[FinancingView] 演示数据加载失败：', error);
+  }
+}
+
+ensureDemoDataSync();
 const initialFinancingInputs = loadFinancingSession();
 const financingStore: FinancingStore = createFinancingStore({
   model: initialFinancingInputs.model || null,
@@ -221,8 +302,6 @@ const financingStore: FinancingStore = createFinancingStore({
   today: new Date()
 });
 const dataSource = ref<FinancingDataSource>(initialFinancingInputs.source);
-const dataSourceLabel = computed(() => dataSource.value === 'uploaded' ? '业务数据' : '待上传');
-const currentAlerts = (): FinancingAlerts => financingStore.getAlerts();
 let unsubscribeFinancingStore: (() => void) | null = null;
 let dashboardInited = false;
 let dashboardInitEpoch = 0;
@@ -232,9 +311,6 @@ let unifiedAgentChatId: string | null = null;
 let pendingFinancingInteraction: (Record<string, unknown> & { originalUtterance?: string }) | null = null;
 
 /* ---------- DOM refs（与 v2 id 一一对应） ---------- */
-const detailTitle = ref<HTMLElement | null>(null);
-const detailSub = ref<HTMLElement | null>(null);
-const detailBody = ref<HTMLElement | null>(null);
 const activeUploadSource = ref<FinancingUploadSource>('sheet');
 const uploadDrawerTitleText = ref('上传融资资料');
 const uploadDrawerSubtitleText = ref('解析、字段映射与确认均在此完成，完成后返回当前看板');
@@ -244,20 +320,61 @@ const modalOpen = reactive<Record<FinancingModalKey, boolean>>({ detailModal: fa
 const uploadDrawerOpen = ref(false);
 const revealed = ref(false);
 
+/** 数据联动层：store 非响应式对象，computed（业务单位清单等）依赖此 ref 随 store 事件重算。 */
+const storeTick = ref(0);
+
+/* ---------- F-01 主体筛选（业务单位） ---------- */
+/** 从融资台账中提取业务单位清单（去重，忽略未识别主体）。 */
+const businessEntities = computed(() => {
+  void storeTick.value;
+  const seen = new Set<string>();
+  const items: Array<{ id: string; name: string }> = [];
+  const UNKNOWN = new Set(['未识别主体', '未识别银行', '--', '']);
+  const ledgers = financingStore.getState().ledgers;
+  Object.values(ledgers).forEach(ledger => {
+    (ledger.rows || []).forEach(row => {
+      const name = String(row.unit ?? row.entity ?? row.issuer ?? row.creditEntity ?? '').trim();
+      if (name && !UNKNOWN.has(name) && !seen.has(name)) {
+        seen.add(name);
+        items.push({ id: name, name });
+      }
+    });
+  });
+  return items;
+});
+/** 当前选中的业务单位集合；空数组表示全选。 */
+const selectedEntities = ref<string[]>([]);
+
+function onEntityFilterChange(ids: string[]): void {
+  selectedEntities.value = ids;
+  financingStore.setEntityFilter(ids);
+  refreshDerivedViews();
+  toast(ids.length === businessEntities.value.length || ids.length === 0
+    ? '已切换为全部业务单位，全页数据已联动刷新'
+    : `已按 ${ids.length} 个业务单位过滤，全页数据已联动刷新`);
+}
+
 function openModal(key: FinancingModalKey): void {
   modalOpen[key] = true;
+  if (key === 'detailModal') {
+    // 打开后 rAF 再挂监听，避免把本次打开点击误判为外部点击。
+    requestAnimationFrame(() => document.addEventListener('pointerdown', onPivotOutsidePointerDown, true));
+  }
 }
 
 function closeModal(key: FinancingModalKey): void {
   if (key === 'reportModal') cancelReportEdit();
   modalOpen[key] = false;
+  if (key === 'detailModal') {
+    document.removeEventListener('pointerdown', onPivotOutsidePointerDown, true);
+  }
 }
 
 /* ---------- 台账 ---------- */
 const activeLedger = ref<FinancingLedgerKey>('loans');
 
 function handleActiveLedgerChange(ledger: string): void {
-  if (['loans', 'bonds', 'others', 'credit', 'repayment'].includes(ledger)) {
+  if (['loans', 'bonds', 'others', 'credit', 'repayment', 'products'].includes(ledger)) {
     activeLedger.value = ledger as FinancingLedgerKey;
   }
 }
@@ -280,30 +397,52 @@ const {
   refreshAfterDataChange
 } = financingReport;
 
-/* ---------- 到期小卡 → 明细模态 ---------- */
+/* ---------- F-02 统计卡片 → 明细模态（透视图） ---------- */
 let currentAlertKey: FinancingAlertKey = 'nextDate';
+const detailTitleText = ref('明细');
+const detailSubText = ref('--');
+/** 无透视图时平铺明细行 */
+const detailRows = ref<string[][]>([]);
+const pivotGroups = ref<Array<{ name: string; value: number; percent: number; rows: string[][] }>>([]);
+const pivotDimension = ref('');
+const expandedGroup = ref('');
+const pivotModalEl = ref<HTMLElement | null>(null);
 
-function openAlertDetail(key: string): void {
-  if (!['nextDate', 'principal', 'interest', 'other'].includes(key)) return;
-  currentAlertKey = key as FinancingAlertKey;
-  const data = currentAlerts()[currentAlertKey];
-  if (!detailTitle.value || !detailSub.value || !detailBody.value) return;
-  detailTitle.value.textContent = data.title;
-  detailSub.value.textContent = data.sub;
-  detailBody.value.innerHTML = sanitizeTableSectionHtml(data.rows.map(row =>
-    `<tr>${row.map((cell, cellIndex) => `<td class="${cellIndex === 3 ? 'cell-num' : 'cell-center'}">${cellText(cell)}</td>`).join('')}</tr>`
-  ).join(''), 'tbody');
+/** 点击弹窗外部（页面其他区域）自动关闭。 */
+function onPivotOutsidePointerDown(event: PointerEvent): void {
+  if (!modalOpen.detailModal) return;
+  const target = event.target as Node | null;
+  const root = pivotModalEl.value;
+  if (root && target && !root.contains(target)) {
+    closeModal('detailModal');
+  }
+}
+
+function toggleGroup(name: string): void {
+  expandedGroup.value = expandedGroup.value === name ? '' : name;
+}
+
+function openCardDetail(key: FinancingAlertKey): void {
+  currentAlertKey = key;
+  const data = financingStore.getAlerts()[key];
+  // 响应式状态：弹窗 v-if 渲染后由模板绑定展示（不再依赖 ref DOM 赋值）。
+  detailTitleText.value = data.title;
+  detailSubText.value = data.sub;
+  pivotGroups.value = [];
+  pivotDimension.value = '';
+  expandedGroup.value = '';
+  detailRows.value = data.rows;
   openModal('detailModal');
 }
 
 function downloadAlertDetail(): void {
-  const data = currentAlerts()[currentAlertKey];
+  const data = financingStore.getAlerts()[currentAlertKey];
   exportTableExcel(
     `${data.title.replace(/[\s·]+/g, '')}.xls`,
     ['融资主体', '银行/机构', '类型', '金额(万)', '到期日'],
     data.rows
   );
-  toast('到期明细已导出 Excel');
+  toast('明细已导出 Excel');
 }
 
 /* ---------- 上传抽屉 ---------- */
@@ -313,8 +452,8 @@ function closeFinancingUpload(): void {
 
 const uploadLabels: Record<FinancingUploadSource, [string, string]> = {
   sheet: ['智能上传融资台账', '自动识别 Excel / CSV 的工作表，按模板匹配并增量合并'],
-  contract: ['智能上传贷款合同', 'AI 抽取合同字段，确认后新增或更新贷款明细'],
-  other: ['智能上传其他文件', 'AI 解析并归档，默认不写入融资台账'],
+  contract: ['智能上传贷款合同', '智能抽取合同字段，确认后新增或更新贷款明细'],
+  other: ['智能上传其他文件', '智能解析并归档，默认不写入融资台账'],
   lpr: ['智能上传 LPR 文件', '识别 LPR 期限、利率和生效日期，独立更新利率数据'],
   'report-template': ['智能上传报告模板', '解析并归档本公司模板，不写入融资业务台账']
 };
@@ -632,6 +771,7 @@ async function initDashboard(): Promise<void> {
       financingAgentRevision += 1;
       pendingFinancingInteraction = null;
       if (event.type === 'lpr-history-update' || event.type === 'report-draft-update') return;
+      storeTick.value += 1;
       refreshDerivedViews();
     });
   }
@@ -665,6 +805,10 @@ async function refreshFinancingData() {
 
 onMounted(async () => {
   document.title = '融资管理 · 财资智能体';
+  // demo 模式：若 setup 时同步加载了演示数据，这里重新装配看板。
+  if (isDemoRequested() && localStorage.getItem(DEMO_KEY) && dataSource.value === 'empty') {
+    await refreshFinancingData();
+  }
   if (dataSource.value === 'empty') {
     requestAnimationFrame(() => { revealed.value = true; });
     return;
@@ -676,7 +820,7 @@ onMounted(async () => {
 function handleStorageEvent(event: Event): void {
   const storageEvent = event as StorageEvent;
   if (storageEvent.key !== 'bon_review_confirmed_dataset_v2_financing'
-    && storageEvent.key !== 'bon_review_confirmed_dataset_v1'
+    && storageEvent.key !== 'bon_review_confirmed_dataset_v2'
     && storageEvent.key !== financingStore.storageKey) return;
   location.reload();
 }
@@ -693,6 +837,7 @@ useEventListeners([
 ]);
 
 onBeforeUnmount(() => {
+  document.removeEventListener('pointerdown', onPivotOutsidePointerDown, true);
   financingReport.dispose();
   disposeDashboard();
 });

@@ -14,13 +14,12 @@ describe('DataStateNotice', () => {
     expect(wrapper.text()).not.toContain('演示');
   });
 
-  it('业务数据时显示已确认上传来源', () => {
+  it('业务数据时不再显示状态横条', () => {
     const wrapper = mount(DataStateNotice, {
       props: { source: 'uploaded', target: 'financing' },
       global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } }
     });
 
-    expect(wrapper.text()).toContain('业务数据');
-    expect(wrapper.text()).toContain('已确认上传数据');
+    expect(wrapper.text()).toBe('');
   });
 });

@@ -4,88 +4,52 @@
     <AgentRail active="audit" variant="audit" />
 
     <main class="stage">
-      <header class="stage-top" data-reveal :class="{ in: revealed }" style="--i:0">
-        <p class="eyebrow">Application Review · 合规审查</p>
-        <span class="stage-pill">{{ auditConfirmed ? '审核已确认 · 可导出' : '三步审核流 · 待上传材料' }}</span>
-      </header>
-
-      <div class="title-band" data-reveal :class="{ in: revealed }" style="--i:1">
-        <h1 class="display">申请辅助审核智能体</h1>
-        <!-- 客户意见：各类申请材料入口放在智能体标题下方，一眼可见 -->
-        <div class="scene-entry">
-          <div class="mode-segment">
-            <button v-for="(sc, key) in SCENARIOS" :key="key" type="button" :class="{ active: currentScene === key }" @click="switchScene(key, true)">{{ sc.name }}</button>
+      <div class="title-band" data-reveal :class="{ in: revealed }" style="--i:0">
+        <div class="agent-title-stack audit-title-stack">
+          <div class="agent-heading-row">
+            <AgentBackButton />
+            <h1 class="display">申请辅助审核智能体</h1>
+          </div>
+          <!-- 客户意见：各类申请材料入口放在智能体标题下方，一眼可见 -->
+          <div class="scene-entry">
+            <div class="mode-segment">
+              <button v-for="(sc, key) in SCENARIOS" :key="key" type="button" :class="{ active: currentScene === key }" @click="switchScene(key, true)">{{ sc.name }}</button>
+            </div>
           </div>
         </div>
       </div>
 
-      <section class="main-flow" data-reveal :class="{ in: revealed }" style="--i:2">
-        <!-- 步骤条（三步：材料接收与分类 → 审批意见 → 一键导出） -->
-        <div class="step-rail">
-          <div v-for="(item, index) in stepItems" :key="index" class="step-item" :class="{ 'is-active': step === index, 'is-done': step > index }" :data-step="index" @click="gotoStep(index)">
-            <span class="si-no">{{ item.no }}</span><div><div class="si-title">{{ item.title }}</div></div>
-          </div>
-        </div>
-
-        <!-- ============ Step1 材料接收与分类 ============ -->
-        <section class="panel" :hidden="step !== 0">
-          <div class="panel-head">
-            <div><h2>材料接收与分类</h2></div>
-            <button class="primary-btn" type="button" @click="gotoStep(1)">下一步 →</button>
-          </div>
+      <section class="main-flow" data-reveal :class="{ in: revealed }" style="--i:1">
+        <!-- 未上传材料：引导去统一上传入口 -->
+        <section v-if="!uploadedFiles.length" class="panel">
           <div class="panel-pad">
-            <div class="step1-grid">
-              <!-- 左：仅保留「添加文件」 -->
-              <div>
-                <div class="dropzone" ref="dropzone" role="button" tabindex="0" @click="openFileDialog" @keydown.enter="openFileDialog" @dragover.prevent="onDragOver(true)" @dragenter.prevent="onDragOver(true)" @dragleave.prevent="onDragOver(false)" @drop.prevent="onDrop">
-                  <span class="dz-icon">＋</span>
-                  <span class="dz-main">添加文件</span>
-                  <span class="dz-sub">点击选择或拖拽文件到此处 · 支持 PDF / Word / 图片</span>
-                </div>
-                <input type="file" ref="fileInput" multiple accept=".pdf,.doc,.docx,.md,.txt,.png,.jpg,.jpeg" hidden @change="onFileChange" />
-                <div class="file-list">
-                  <div v-for="(f, i) in uploadedFiles" :key="i" class="file-row">
-                    <span class="fr-name">{{ f.name }}</span>
-                    <span class="fr-meta"><span>{{ fmtSize(f.size) }}</span><button class="fr-del" type="button" aria-label="移除" @click="removeFile(i)">×</button></span>
-                  </div>
-                </div>
-                <p class="recv-hint">{{ recvHint }}</p>
-              </div>
-
-              <!-- 右：审核依据 -->
-              <div class="basis-card">
-                <div class="basis-head">
-                  <h3>审核依据</h3>
-                  <button class="ghost-btn" type="button" @click="openConfig">配置</button>
-                </div>
-                <div class="basis-body">
-                  <div class="basis-item">
-                    <div><div class="bi-label">制度文件</div><div class="bi-name">{{ ruleName }}</div></div>
-                    <button class="ghost-btn" type="button" @click="openRule">查看原文</button>
-                  </div>
-                  <div class="basis-item">
-                    <div><div class="bi-label">审核模板</div><div class="bi-name">{{ tplName }}</div></div>
-                    <button class="ghost-btn" type="button" @click="openTpl">查看原文</button>
-                  </div>
-
-                </div>
-              </div>
+            <div class="audit-empty">
+              <span class="ae-icon">⇪</span>
+              <p>尚未上传审核材料</p>
+              <span class="ae-sub">审核材料经统一上传入口接收（与融资管理等智能体一致），确认后回到本页执行规则校验与审批意见生成。</span>
+              <button class="primary-btn" type="button" @click="goUpload">去上传材料 →</button>
             </div>
           </div>
         </section>
 
         <!-- ============ Step2 审批意见 ============ -->
-        <section class="panel" :hidden="step !== 1">
+        <section v-else class="panel">
           <div class="panel-head">
-            <div><h2>审批意见</h2></div>
+            <div class="panel-head-title">
+              <h2>审批意见</h2>
+              <button class="basis-toggle" type="button" :class="{ open: modalOpen.basis }" :aria-expanded="modalOpen.basis" @click="openBasis">
+                <span class="bt-mark">⚖</span>审核依据<i class="bt-caret">▾</i>
+              </button>
+            </div>
             <div class="export-actions">
               <button class="ghost-btn" type="button" :title="wideReview ? '恢复双栏布局' : '正文占满全宽，结论收为底部横排'" @click="wideReview = !wideReview">{{ wideReview ? '退出宽屏' : '宽屏审阅' }}</button>
               <button class="soft-btn" type="button" title="调用上传审阅页的 AI 辅助对齐：表格字段归一 / 文档要素抽取" :disabled="alignRunning" @click="runAlign">{{ alignRunning ? '对齐中…' : 'AI 辅助对齐' }}</button>
               <button class="soft-btn" type="button" title="调用合同审批审核工作流，按 Section 识别合同要素并生成审批结论卡" :disabled="aiReviewRunning" @click="runAiReview">{{ aiReviewRunning ? 'AI 审批中…' : 'AI 辅助审批' }}</button>
               <button class="soft-btn" type="button" :disabled="auditConfirmed || !panelReady || !conclusions.length" @click="confirmAuditDraft">{{ auditConfirmed ? '审核已确认' : '确认审核结论' }}</button>
-              <button class="primary-btn" type="button" @click="gotoStep(2)">下一步 →</button>
+              <button class="ghost-btn" type="button" @click="restart">再审一份</button>
             </div>
           </div>
+
           <div class="panel-pad">
             <!-- 顶部：总体审批意见 -->
             <div class="overall-band">
@@ -97,7 +61,6 @@
               <div>
                 <div class="doc-frame-wrap">
                   <UploadReviewPanel
-                    v-if="step !== 0"
                     ref="reviewPanel"
                     class="audit-review-panel"
                     target="audit"
@@ -114,16 +77,54 @@
               </div>
               <!-- 右：AI 审批结论明细列表；原文定位保留在卡片点击行为中，不在此重复展示 -->
               <div class="conclusion-col">
-                <div class="cc-head"><h3>审批结论明细</h3><span>{{ conclusions.length }} 条</span></div>
-                <div class="cc-list" @click="onCcListClick">
-                  <div v-for="c in conclusions" :key="c.id" class="conclusion-card" :data-id="c.id" :data-quote="c.quote || ''" tabindex="0">
-                    <div class="cc-top">
-                      <span class="cc-type" :class="{ 'is-manual': c.manual }">{{ c.manual ? '人工批注' : c.type }}</span>
-                      <span class="cc-status" :class="ccStatusMeta[c.manual ? 'manual' : c.status].cls">{{ ccStatusMeta[c.manual ? 'manual' : c.status].text }}</span>
-                      <button class="cc-del" :data-del="c.id" type="button" title="删除该条结论" aria-label="删除">×</button>
-                    </div>
-                    <div v-if="c.explanation" class="cc-explanation">{{ c.explanation }}</div>
+                <div class="cc-head">
+                  <div class="cc-head-left">
+                    <h3>审批结论明细</h3>
+                    <span>{{ conclusions.length }} 条</span>
                   </div>
+                  <!-- A-06 一键导出挪到审批结论明细的右边 -->
+                  <div class="cc-export">
+                    <button class="ghost-btn" type="button" title="以 Word 批注样式导出审批意见" :disabled="!auditConfirmed" @click="exportWord">导出 Word</button>
+                    <button class="ghost-btn" type="button" title="导出审批意见 PDF" :disabled="!auditConfirmed" @click="exportPdf">导出 PDF</button>
+                  </div>
+                </div>
+                <!-- A-04 一句话审核结论 -->
+                <div class="cc-overall">{{ overallSummary }}</div>
+                <!-- A-04 存疑/不通过放上面，通过放最下面 -->
+                <div class="cc-list" @click="onCcListClick">
+                  <template v-if="groupedConclusions.risks.length">
+                    <div class="cc-group cc-group-risk"><span>存疑 / 不通过</span><i>{{ groupedConclusions.risks.length }}</i></div>
+                    <div v-for="c in groupedConclusions.risks" :key="c.id" class="conclusion-card" :data-id="c.id" :data-quote="c.quote || ''" tabindex="0">
+                      <div class="cc-top">
+                        <span class="cc-type" :class="{ 'is-manual': c.manual }">{{ c.manual ? '人工批注' : c.type }}</span>
+                        <span class="cc-status" :class="ccStatusMeta[c.manual ? 'manual' : c.status].cls">{{ ccStatusMeta[c.manual ? 'manual' : c.status].text }}</span>
+                        <button class="cc-del" :data-del="c.id" type="button" title="删除该条结论" aria-label="删除">×</button>
+                      </div>
+                      <div v-if="c.explanation" class="cc-explanation">{{ c.explanation }}</div>
+                      <!-- A-05 触发的制度规则，点击查看原文 -->
+                      <button v-if="c.ruleName" class="cc-rule" type="button" @click.stop="openRuleByName(c.ruleName, c.ruleRef)">
+                        <span class="cc-rule-name">《{{ c.ruleName }}》</span>
+                        <span class="cc-rule-ref">{{ c.ruleRef }}</span>
+                        <span class="cc-rule-go">查看原文 →</span>
+                      </button>
+                    </div>
+                  </template>
+                  <template v-if="groupedConclusions.passes.length">
+                    <div class="cc-group cc-group-pass"><span>通过项</span><i>{{ groupedConclusions.passes.length }}</i></div>
+                    <div v-for="c in groupedConclusions.passes" :key="c.id" class="conclusion-card is-pass-item" :data-id="c.id" :data-quote="c.quote || ''" tabindex="0">
+                      <div class="cc-top">
+                        <span class="cc-type" :class="{ 'is-manual': c.manual }">{{ c.manual ? '人工批注' : c.type }}</span>
+                        <span class="cc-status" :class="ccStatusMeta[c.manual ? 'manual' : c.status].cls">{{ ccStatusMeta[c.manual ? 'manual' : c.status].text }}</span>
+                        <button class="cc-del" :data-del="c.id" type="button" title="删除该条结论" aria-label="删除">×</button>
+                      </div>
+                      <div v-if="c.explanation" class="cc-explanation">{{ c.explanation }}</div>
+                      <button v-if="c.ruleName" class="cc-rule" type="button" @click.stop="openRuleByName(c.ruleName, c.ruleRef)">
+                        <span class="cc-rule-name">《{{ c.ruleName }}》</span>
+                        <span class="cc-rule-ref">{{ c.ruleRef }}</span>
+                        <span class="cc-rule-go">查看原文 →</span>
+                      </button>
+                    </div>
+                  </template>
                 </div>
                 <div v-if="!conclusions.length" class="cc-empty">点击「AI 辅助审批」生成结论，或在左侧原文中选中文字添加人工批注</div>
               </div>
@@ -131,25 +132,50 @@
           </div>
         </section>
 
-        <!-- ============ Step3 一键导出 ============ -->
-        <section class="panel" :hidden="step !== 2">
-          <div class="panel-head">
-            <div><h2>一键导出</h2></div>
-            <div class="export-actions">
-              <button class="soft-btn" type="button" @click="exportPdf">导出 PDF</button>
-              <button class="soft-btn" type="button" @click="exportWord">导出 Word</button>
-              <button class="primary-btn" type="button" @click="restart">再审一份</button>
-            </div>
-          </div>
-          <div class="panel-pad">
-            <div class="report-preview" ref="reportPreview"></div>
-          </div>
-        </section>
+        <!-- 导出渲染宿主（隐藏，供 Word/PDF 导出读取） -->
+        <div class="report-preview" ref="reportPreview" hidden></div>
       </section>
     </main>
 
+    <!-- 审核依据弹层，仅提供业务人员可用的查看入口 -->
+    <div
+      v-if="modalOpen.basis"
+      class="basis-modal-layer"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="basis-modal-title"
+      @click.self="closeModal('basis')"
+    >
+      <section class="basis-modal-panel">
+        <header class="basis-modal-head">
+          <div>
+            <span>当前审批口径</span>
+            <h2 id="basis-modal-title">审核依据</h2>
+            <p>查看本次审批使用的知识库要点与制度文件</p>
+          </div>
+          <button class="basis-modal-close" type="button" aria-label="关闭审核依据" @click="closeModal('basis')">×</button>
+        </header>
+        <div class="basis-modal-body">
+          <div class="basis-modal-item">
+            <div>
+              <div class="bi-label">知识库要点</div>
+              <div class="bi-name">{{ checklistSummary }}</div>
+            </div>
+            <button class="ghost-btn" type="button" @click="openTpl">查看清单</button>
+          </div>
+          <div class="basis-modal-item">
+            <div>
+              <div class="bi-label">制度文件</div>
+              <div class="bi-name">{{ ruleName }}</div>
+            </div>
+            <button class="ghost-btn" type="button" @click="openRule">查看原文</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
     <!-- 制度原文弹层 -->
-    <div v-if="modalOpen.rule" class="tpl-layer" role="dialog" aria-modal="false">
+    <div v-if="modalOpen.rule" class="tpl-layer" role="dialog" aria-modal="true" @click.self="closeModal('rule')">
       <div class="tpl-modal">
         <header>
           <div><h2>{{ ruleModalTitle }}</h2></div>
@@ -160,7 +186,7 @@
     </div>
 
     <!-- 审核模板弹层 -->
-    <div v-if="modalOpen.tpl" class="tpl-layer" role="dialog" aria-modal="false">
+    <div v-if="modalOpen.tpl" class="tpl-layer" role="dialog" aria-modal="true" @click.self="closeModal('tpl')">
       <div class="tpl-modal">
         <header>
           <div><h2>{{ tplModalTitle }}</h2></div>
@@ -169,31 +195,6 @@
         <div class="tpl-body">
           <section><h4>材料清单</h4><ol><li v-for="(m, i) in tplMaterials" :key="i">{{ m }}</li></ol></section>
           <section><h4>校验规则分组</h4><ol><li v-for="(r, i) in tplRules" :key="i">{{ r }}</li></ol></section>
-        </div>
-      </div>
-    </div>
-
-    <!-- 审核依据 · 本次配置弹层 -->
-    <div v-if="modalOpen.config" class="tpl-layer" role="dialog" aria-modal="false">
-      <div class="tpl-modal" style="width:min(520px,100%)">
-        <header>
-          <div><h2>审核依据配置</h2></div>
-          <button class="ghost-btn" type="button" @click="closeModal('config')">关闭</button>
-        </header>
-        <div class="tpl-body">
-          <div class="form-note">本次配置仅影响本次审批，不会保存为全局配置。</div>
-          <div class="form-grid">
-            <label>制度文件
-              <select v-model="configRule"><option v-for="r in RULE_LIBRARY" :key="r" :value="r">{{ r }}</option></select>
-            </label>
-            <label>审核模板
-              <select v-model="configTpl"><option v-for="(sc, key) in SCENARIOS" :key="key" :value="sc.name + '审核模板 v3.2'">{{ sc.name }}审核模板 v3.2</option></select>
-            </label>
-          </div>
-        </div>
-        <div class="tpl-foot">
-          <button class="primary-btn" type="button" @click="applyConfig">应用到本次审批</button>
-          <button class="ghost-btn" type="button" @click="closeModal('config')">取消</button>
         </div>
       </div>
     </div>
@@ -208,6 +209,7 @@
 <script setup lang="ts">
 import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref, markRaw, toRaw } from 'vue';
 import AgentRail from '../components/AgentRail.vue';
+import AgentBackButton from '../components/AgentBackButton.vue';
 import ToastNotice from '../components/ToastNotice.vue';
 import type {
   UploadReviewAlignPayload,
@@ -219,11 +221,13 @@ import { v2BotConfigs } from '../bot/v2-bot-configs';
 import '../styles/audit.css';
 import {
   SCENARIOS,
-  RULE_LIBRARY,
   ccStatusMeta,
   type AuditConclusion,
   type AuditSceneKey
 } from '../services/audit/audit-data';
+import { loadConfirmedChecklist, type ChecklistGroup, type ChecklistRule } from '../bot/checklist-bridge';
+import { loadReviewDataset } from '../services/storage/review-dataset-store';
+import type { ReviewDataset } from '../types/review-dataset';
 import {
   collectAuditItems,
   exportAnnotations,
@@ -239,9 +243,6 @@ import { sanitizeDomTemplateHtml, sanitizeTableSectionHtml } from '../utils/html
 const UploadReviewPanel = defineAsyncComponent(() => import('../components/upload-review/UploadReviewPanel.vue'));
 
 const SCENE_KEY = 'audit_scene_v1';
-type AuditStep = 0 | 1 | 2;
-type AuditIdentification = 'auto' | 'manual';
-interface AuditBasisOverride { ruleFile: string; tplName: string }
 interface UploadReviewPanelApi {
   loadFiles: (files: File[]) => unknown;
   focusText: (text: string) => boolean;
@@ -273,13 +274,47 @@ try {
   const savedScene = localStorage.getItem(SCENE_KEY);
   if (savedScene && isAuditSceneKey(savedScene)) currentScene.value = savedScene;
 } catch { /* 存储不可用时使用默认场景 */ }
-const step = ref<AuditStep>(0);
-let identified: AuditIdentification = 'auto';
 const uploadedFiles = ref<File[]>([]);
 const conclusions = ref<AuditConclusion[]>([]);
-let basisOverride: AuditBasisOverride | null = null;
+
+const DEMO_DATASET_KEY = 'bon_review_confirmed_dataset_v2_audit';
+const isDemoRequested = () => new URLSearchParams(window.location.hash.split('?')[1] || '').get('demo') === '1';
+
+function primeAuditFixture(): void {
+  if (!isDemoRequested()) return;
+  try {
+    const request = new XMLHttpRequest();
+    request.open('GET', '/tests/fixtures/audit/standard-dataset.json', false);
+    request.send();
+    if (request.status === 200) localStorage.setItem(DEMO_DATASET_KEY, request.responseText);
+  } catch (error) {
+    console.error('[AuditView] 演示材料加载失败：', error);
+  }
+}
+
+primeAuditFixture();
+
+/* ---------- A-04 结论分组：存疑/不通过置顶，通过置底；一句话总结 ---------- */
+/** 按状态分组：人工批注与 fail/warn 归入 risks，pass 归入 passes。 */
+const groupedConclusions = computed(() => {
+  const risks = conclusions.value.filter(c => c.manual || c.status === 'fail' || c.status === 'warn');
+  const passes = conclusions.value.filter(c => !c.manual && c.status === 'pass');
+  return { risks, passes };
+});
+
+/** A-04 一句话审核结论：优先取总体意见文本，其次按分组生成摘要。 */
+const overallSummary = computed(() => {
+  const overall = overallText.value?.textContent?.trim();
+  if (overall && overall !== '待上传材料并完成 AI 审批后生成总体意见。') return overall;
+  const { risks, passes } = groupedConclusions.value;
+  if (!risks.length && !passes.length) return '待完成 AI 审批后生成审核结论。';
+  if (risks.length) {
+    return `识别到 ${risks.length} 项存疑/不通过事项与 ${passes.length} 项通过项，建议复核存疑事项后确认。`;
+  }
+  return `共 ${passes.length} 项审核要点全部通过，建议批准。`;
+});
+
 let pendingFocusText = '';
-let autoAdvanceTimer: ReturnType<typeof setTimeout> | null = null;
 let pendingDocText = '';
 let panelPushedSignature = '';
 const panelReady = ref(false);
@@ -289,28 +324,17 @@ const auditConfirmed = session.confirmed;
 const confirmedAudit = session.confirmation;
 
 const revealed = ref(false);
-const recvHint = ref('');
 const ruleName = ref('—');
-const tplName = ref('—');
+const checklistSummary = ref('未配置要点清单 · 使用内置模板');
 const ruleModalTitle = ref('制度文件原文');
 const ruleDoc = ref('');
 const tplModalTitle = ref('审核模板');
 const tplMaterials = ref<string[]>([]);
 const tplRules = ref<string[]>([]);
-const configRule = ref<string>(RULE_LIBRARY[0]);
-const configTpl = ref('');
-const modalOpen = reactive({ rule: false, tpl: false, config: false });
-/* 宽屏审阅：Step2 正文占满全宽，结论列收为底部横排 */
+const modalOpen = reactive({ basis: false, rule: false, tpl: false });
+/* 宽屏审阅：正文占满全宽，结论列收为底部横排 */
 const wideReview = ref(false);
 
-const stepItems = [
-  { no: '01', title: '材料接收与分类' },
-  { no: '02', title: '审批意见' },
-  { no: '03', title: '一键导出' }
-];
-
-const dropzone = ref<HTMLElement | null>(null);
-const fileInput = ref<HTMLInputElement | null>(null);
 const overallText = ref<HTMLElement | null>(null);
 const actionChip = ref<HTMLElement | null>(null);
 const actionLabel = ref('待上传材料');
@@ -319,12 +343,6 @@ const reportPreview = ref<HTMLElement | null>(null);
 const botRoot = ref<HTMLElement | null>(null);
 
 /* ---------- 工具 ---------- */
-function fmtSize(bytes: number | undefined): string {
-  if (!bytes && bytes !== 0) return '--';
-  if (bytes < 1024) return bytes + ' B';
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-  return (bytes / 1024 / 1024).toFixed(1) + ' MB';
-}
 function escapeHtml(s: unknown): string {
   return String(s)
     .replace(/&/g, '&amp;')
@@ -337,85 +355,114 @@ function cleanExplanation(value: unknown): string {
   return String(value ?? '').replace(/^审核说明\s*[：:]\s*/, '').trim();
 }
 
-/* ---------- Step1 材料接收与分类 ---------- */
-function renderFileList(): void {
-  recvHint.value = uploadedFiles.value.length
-    ? `已接收 ${uploadedFiles.value.length} 份材料，系统将按「${SCENARIOS[currentScene.value].name}」审核模板自动分类，即将进入审批意见…`
-    : '';
+/* ---------- 材料加载（统一上传入口：上传审阅页确认后读回） ---------- */
+function datasetToFiles(dataset: ReviewDataset | null): File[] {
+  return (dataset?.documents || []).map(doc => {
+    const markdown = typeof doc.rawMarkdown === 'string' && doc.rawMarkdown ? doc.rawMarkdown : '';
+    // 重建文件统一用 .md 扩展名：内容就是解析后的 Markdown，
+    // 若保留原 .docx/.pdf 扩展名，审核页会再次把「Markdown 伪装成 docx」上传 FastGPT 解析而报 500。
+    const base = (doc.fileName || '审核材料').replace(/\.[^.]+$/, '') || '审核材料';
+    const name = `${base}.md`;
+    return markRaw(new File([markdown], name, { type: 'text/markdown; charset=utf-8' }));
+  });
 }
 
-function openFileDialog(): void { fileInput.value?.click(); }
-function onDragOver(active: boolean): void { dropzone.value?.classList.toggle('is-drag', active); }
-function onDrop(event: DragEvent): void {
-  dropzone.value?.classList.remove('is-drag');
-  if (event.dataTransfer) addFiles(event.dataTransfer.files);
-}
-function onFileChange(event: Event): void {
-  const input = event.target as HTMLInputElement;
-  addFiles(input.files);
-  input.value = '';
+function loadConfirmedMaterials(): void {
+  const dataset = loadReviewDataset('audit');
+  uploadedFiles.value = datasetToFiles(dataset);
+  pendingDocText = '';
+  panelReady.value = false;
+  panelPushedSignature = '';
+  panelEpoch.value += 1; // 触发审阅面板重新挂载并载入材料
 }
 
-function addFiles(fileList: FileList | File[] | null): void {
-  // File 不能以 Vue Proxy 形式跨 iframe 传递；保留原生 File 对象供 structured clone 使用。
-  const files = Array.from(fileList || [], file => markRaw(file));
-  if (!files.length) return;
-  invalidateAuditConfirmation();
-  uploadedFiles.value.push(...files);
-  renderFileList();
-  toast(`已接收 ${files.length} 份材料，完成自动分类`);
-  if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
-  if (step.value === 0) {
-    autoAdvanceTimer = setTimeout(() => { if (step.value === 0) gotoStep(1); }, 1400);
-  } else if (panelReady.value) {
-    // 已在审批意见页：追加文件后立即重新推送给审阅面板（签名变化触发）。
-    pushFilesToPanel();
-  }
+function goUpload(): void {
+  location.hash = `#/upload-review?target=audit&scene=${currentScene.value}`;
 }
 
-function removeFile(index: number): void {
-  invalidateAuditConfirmation();
-  uploadedFiles.value.splice(index, 1);
-  renderFileList();
-  toast('已移除该文件');
+/* ---------- 审核依据（知识库在机器人配置页统一管理，此处只读消费） ---------- */
+let checklist: ChecklistGroup[] = [];
+
+/** 从配置页读取已人工确认的审核要点清单；未配置时回退内置场景模板。 */
+function refreshChecklist(): void {
+  checklist = loadConfirmedChecklist('audit');
+  const total = checklist.reduce((sum, group) => sum + group.rules.length, 0);
+  const docs = [...new Set(checklist.flatMap(group => group.rules.map(rule => rule.docName)))];
+  checklistSummary.value = total
+    ? `已确认 ${total} 项审核要点 · ${docs.length} 部制度`
+    : '未配置要点清单 · 使用内置模板';
 }
 
-/* ---------- 审核依据 ---------- */
-function currentRuleFile(): string { return basisOverride?.ruleFile || SCENARIOS[currentScene.value].ruleFile; }
+function currentRuleFile(): string {
+  const docs = [...new Set(checklist.flatMap(group => group.rules.map(rule => rule.docName)))];
+  return docs.length ? docs.join('；') : SCENARIOS[currentScene.value].ruleFile;
+}
+
+/** 制度原文：优先取配置页已确认清单的条款原文，回退场景内置原文。 */
 function currentRuleText(): string {
-  return basisOverride?.ruleFile && basisOverride.ruleFile !== SCENARIOS[currentScene.value].ruleFile
-    ? `${basisOverride.ruleFile}（本次临时指定）\n\n该制度原文已由本次配置临时切换，条文内容以管理员维护的全文为准；审批结论将按本次所选制度口径生成。`
-    : SCENARIOS[currentScene.value].ruleText;
+  if (!checklist.length) return SCENARIOS[currentScene.value].ruleText;
+  const byDoc = new Map<string, ChecklistRule[]>();
+  checklist.flatMap(group => group.rules).forEach(rule => {
+    const list = byDoc.get(rule.docName) || [];
+    list.push(rule);
+    byDoc.set(rule.docName, list);
+  });
+  return [...byDoc.entries()]
+    .map(([doc, rules]) => `${doc}\n${rules.map(rule => `${rule.article}　${rule.text}`).join('\n')}`)
+    .join('\n\n');
 }
-function currentTplName(): string { return basisOverride?.tplName || `${SCENARIOS[currentScene.value].name}审核模板 v3.2`; }
 
 function renderBasis(): void {
+  refreshChecklist();
   ruleName.value = currentRuleFile();
-  tplName.value = currentTplName() + (identified === 'manual' ? '（手动匹配）' : '');
+}
+
+function openBasis(): void {
+  renderBasis();
+  modalOpen.basis = true;
 }
 
 function openRule(): void {
+  modalOpen.basis = false;
   ruleModalTitle.value = `制度文件原文 · ${currentRuleFile()}`;
   ruleDoc.value = currentRuleText();
   modalOpen.rule = true;
 }
+
+/** 在已确认清单中按「制度名 + 条款号」定位规则。 */
+function findChecklistRule(ruleName: string, ruleRef?: string): ChecklistRule | undefined {
+  const all = checklist.flatMap(group => group.rules);
+  return all.find(rule => {
+    const docHit = rule.docName.includes(ruleName) || ruleName.includes(rule.docName.replace(/[《》]/g, ''));
+    const refHit = !ruleRef || ruleRef.includes(rule.article);
+    return docHit && refHit;
+  });
+}
+
+/** A-05 从结论卡的触发规则名打开对应制度原文（优先查已确认清单）。 */
+function openRuleByName(ruleName: string, ruleRef?: string): void {
+  modalOpen.basis = false;
+  const rule = findChecklistRule(ruleName, ruleRef);
+  if (rule) {
+    ruleModalTitle.value = `制度原文 · ${rule.docName}`;
+    ruleDoc.value = `${rule.docName}\n${rule.article}　${rule.text}`;
+  } else {
+    ruleModalTitle.value = `制度原文 · 《${ruleName}》`;
+    ruleDoc.value = ruleRef && ruleRef.trim()
+      ? `《${ruleName}》相关条款\n\n${ruleRef.trim()}\n\n（完整制度原文以管理员维护的全文为准，可回到「审核依据」查看）`
+      : currentRuleText();
+  }
+  modalOpen.rule = true;
+}
 function openTpl(): void {
+  modalOpen.basis = false;
   const sc = SCENARIOS[currentScene.value];
-  tplModalTitle.value = `审核模板原文 · ${currentTplName()}`;
+  tplModalTitle.value = '审核清单 · 材料与规则要点';
   tplMaterials.value = sc.materials.map(m => `${m.name}（${m.req} · ${m.fmt}）`);
-  tplRules.value = sc.verdicts.map(g => `${g.title}（${g.items.length} 条）`);
+  tplRules.value = checklist.length
+    ? checklist.map(g => `${g.group}（${g.rules.length} 条）`)
+    : sc.verdicts.map(g => `${g.title}（${g.items.length} 条）`);
   modalOpen.tpl = true;
-}
-function openConfig(): void {
-  configRule.value = currentRuleFile();
-  configTpl.value = currentTplName();
-  modalOpen.config = true;
-}
-function applyConfig(): void {
-  basisOverride = { ruleFile: configRule.value, tplName: configTpl.value };
-  renderBasis();
-  modalOpen.config = false;
-  toast('已应用到本次审批（不影响全局配置）');
 }
 function closeModal(key: keyof typeof modalOpen): void { modalOpen[key] = false; }
 
@@ -445,6 +492,7 @@ function pushFilesToPanel(): void {
 
 function onReviewPanelReady(): void {
   panelReady.value = true;
+  renderOverall();
   pushFilesToPanel();
   if (pendingFocusText) {
     requestFocusText(pendingFocusText);
@@ -603,6 +651,33 @@ let aiCurrentAnswer = '';
 let aiFocusedFirst = false;
 let aiManualCards: AuditConclusion[] = [];
 
+/* ---------- L1 联动：AI 结论按已确认要点清单标注触发规则 ---------- */
+const checklistCursor = new Map<string, number>();
+
+/** 结论归入清单大类，按轮询顺序标注可点击的制度规则（demo 级启发式，无真实请求）。 */
+function annotateWithChecklist(): void {
+  if (!checklist.length) return;
+  checklistCursor.clear();
+  aiCards.forEach(card => {
+    if (card.ruleName) return;
+    const group = matchChecklistGroup(card.type);
+    const rules = group.rules;
+    const index = (checklistCursor.get(group.group) || 0) % rules.length;
+    checklistCursor.set(group.group, index + 1);
+    const rule = rules[index];
+    if (rule) {
+      card.ruleName = rule.docName.replace(/[《》]/g, '');
+      card.ruleRef = `${rule.article}　${rule.text}`;
+    }
+  });
+}
+
+function matchChecklistGroup(type: string): ChecklistGroup {
+  return checklist.find(group => group.group === type)
+    || checklist.find(group => group.group.includes(type) || type.includes(group.group))
+    || checklist[0];
+}
+
 function scheduleAiIncrementalParse(): void {
   if (aiParseTimer) return;
   aiParseTimer = setTimeout(() => {
@@ -630,6 +705,7 @@ function scheduleAiIncrementalParse(): void {
       added += 1;
     }
     if (added) {
+      annotateWithChecklist();
       conclusions.value = [...aiCards, ...aiManualCards];
       const firstCard = aiCards.find(c => c.quote);
       if (firstCard && !aiFocusedFirst) {
@@ -821,6 +897,7 @@ function buildWordExportHtml(): string {
 }
 
 function exportWord(): void {
+  if (!reportPreview.value?.innerHTML) renderReportPreview();
   const blob = new Blob(['﻿' + buildWordExportHtml()], { type: 'application/msword' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -831,6 +908,7 @@ function exportWord(): void {
 }
 
 function exportPdf(): void {
+  if (!reportPreview.value?.innerHTML) renderReportPreview();
   const win = window.open('', '_blank');
   if (!win) { toast('请允许弹出窗口后重试'); return; }
   win.document.write(`<html><head><meta charset="utf-8"><title>${escapeHtml(SCENARIOS[currentScene.value].name)}审批意见报告</title>
@@ -864,40 +942,13 @@ function restart(): void {
   cancelAuditReview();
   session.clear();
   invalidateAuditConfirmation();
-  uploadedFiles.value = [];
-  pendingDocText = '';
-  basisOverride = null;
   conclusions.value = [];
   actionLabel.value = '待上传材料';
   actionChip.value?.classList.remove('is-refer', 'is-approve', 'is-return');
-  renderFileList();
-  renderBasis();
-  panelReady.value = false;
-  panelPushedSignature = '';
   pendingFocusText = '';
-  panelEpoch.value += 1; // 强制重挂载审阅面板，清空本次解析内容
-  gotoStep(0);
-  toast('已清空本次数据，可重新开始审核');
-}
-
-/* ---------- 步骤切换 ---------- */
-function gotoStep(n: number): void {
-  if (![0, 1, 2].includes(n)) return;
-  const nextStep = n as AuditStep;
-  if (nextStep === 2 && !auditConfirmed.value) {
-    toast('请先在审批意见步骤确认审核结论');
-    return;
-  }
-  step.value = nextStep;
-  if (nextStep === 1) {
-    renderOverall();
-    pushFilesToPanel();
-  }
-  if (nextStep === 2) {
-    const textResult = reviewPanel.value?.getDocumentText?.();
-    if (textResult?.text) pendingDocText = textResult.text;
-    renderReportPreview();
-  }
+  renderBasis();
+  loadConfirmedMaterials(); // 重新读取统一入口确认的材料并重挂审阅面板
+  toast('已重置本次审核，材料已重新载入');
 }
 
 /* ---------- 场景切换 ---------- */
@@ -906,8 +957,6 @@ function switchScene(scene: string, byUser: boolean): void {
   cancelAuditReview();
   currentScene.value = scene;
   try { localStorage.setItem(SCENE_KEY, scene); } catch { /* 存储不可用时保留内存态 */ }
-  identified = byUser ? 'manual' : 'auto';
-  basisOverride = null;
   pendingDocText = '';
   panelReady.value = false;
   panelPushedSignature = '';
@@ -916,9 +965,7 @@ function switchScene(scene: string, byUser: boolean): void {
   invalidateAuditConfirmation();
   actionLabel.value = '待上传材料';
   actionChip.value?.classList.remove('is-refer', 'is-approve', 'is-return');
-  gotoStep(0);
   renderBasis();
-  renderFileList();
   if (byUser) toast(`已手动调整申请类型：${SCENARIOS[currentScene.value].name}，重新匹配审核模板`);
 }
 
@@ -935,7 +982,7 @@ const auditBot = useAgentBot({
     // 每次提问时重新组装，保证机器人看到当前材料和人工复核结果。
     variables: () => ({ ...buildAuditAiContext({
       scene: currentScene.value,
-      step: step.value,
+      step: uploadedFiles.value.length ? 1 : 0,
       fileNames: uploadedFiles.value.map(file => file.name),
       conclusions: conclusions.value.map(conclusion => ({
         type: conclusion.type,
@@ -956,7 +1003,7 @@ const auditBot = useAgentBot({
   },
   getContext: () => ({
     scene: currentScene.value,
-    step: step.value,
+    step: uploadedFiles.value.length ? 1 : 0,
     fileNames: uploadedFiles.value.map(file => file.name),
     conclusions: conclusions.value.map(conclusion => ({
       type: conclusion.type,
@@ -975,7 +1022,7 @@ onMounted(() => {
   document.title = '申请辅助审核 · 财资智能体';
   // 初始场景已经在 setup 阶段恢复；此处只初始化展示，避免在子组件 ready 后再次清空 panelReady。
   renderBasis();
-  renderFileList();
+  loadConfirmedMaterials();
   const scheduleBotMount = () => {
     cancelBotSchedule = () => {};
     void auditBot.mount();
@@ -994,7 +1041,6 @@ onMounted(() => {
 onBeforeUnmount(() => {
   cancelBotSchedule();
   cancelBotSchedule = () => {};
-  if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
   if (alignTimeoutTimer) clearTimeout(alignTimeoutTimer);
   cancelAuditReview();
 });

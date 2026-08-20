@@ -4,21 +4,18 @@
     <AgentRail active="forecast" />
 
     <main class="stage">
-      <header class="stage-top" data-reveal :class="{ in: revealed }" style="--i:0">
-        <p class="eyebrow">Cash Forecast · 资金监测</p>
-        <!-- 意见#11：第一行只保留起始日期 + 截止日期（均可修改） -->
-        <div class="top-controls">
-          <label class="ctl">起始日期 <input type="date" :value="startDateIso" @change="onStartDateChange" /></label>
-          <label class="ctl">截止日期 <input type="date" :value="endDateIso" @change="onEndDateChange" /></label>
-          <span class="stage-pill">{{ rangePill }}</span>
-        </div>
-      </header>
-
       <div class="title-band" data-reveal :class="{ in: revealed }" style="--i:1">
-        <div>
-          <h1 class="display">资金预测与决策<i>。</i></h1>
+        <div class="agent-title-stack forecast-title-stack">
+          <div class="agent-heading-row">
+            <AgentBackButton />
+            <h1 class="display">资金预测与决策</h1>
+          </div>
+          <div class="top-controls forecast-period-controls">
+            <UiDatePicker :model-value="startDateIso" label="起始日期" :width="178" @update:model-value="onStartDateChange" />
+            <UiDatePicker :model-value="endDateIso" label="截止日期" :width="178" @update:model-value="onEndDateChange" />
+          </div>
         </div>
-        <RouterLink class="back-upload-btn" :to="{ name: 'upload-review', query: { target: 'forecast' } }">← 返回上传资料</RouterLink>
+        <button class="primary-btn" type="button" @click="openUpload">＋ 上传资料</button>
       </div>
 
       <DataStateNotice :source="dataSource" target="forecast" />
@@ -110,7 +107,7 @@
             <div class="cond-zone">
               <div v-if="!conds.length" class="cond-empty">暂无变动条件。点击「+ 手工调整」或通过 AI 球对话录入。</div>
               <span v-for="cond in conds" :key="cond.id" class="cond-chip">
-                {{ typeLabel(cond.type) }} · {{ cond.item }} <b>{{ cond.sign > 0 ? '+' : '-' }}{{ fmt(cond.amount) }}万</b> @{{ cond.date.slice(5) }}
+                {{ typeLabel(cond.type) }} · {{ cond.item }} <b>{{ cond.sign > 0 ? '+' : '-' }}{{ fmtWan(cond.amount) }}万</b> @{{ cond.date.slice(5) }}
                 <button class="chip-x" type="button" aria-label="删除条件" @click="removeCond(cond.id)">×</button>
               </span>
             </div>
@@ -144,6 +141,18 @@
       </section>
     </main>
 
+    <!-- 统一上传审阅抽屉 -->
+    <UploadReviewDrawer
+      v-if="uploadDrawerOpen"
+      v-model:open="uploadDrawerOpen"
+      target="forecast"
+      source=""
+      title="上传资金预测资料"
+      subtitle="上传现金流、授信与票据资料，解析、校验与字段审核均在此完成"
+      @confirmed="handleUploadConfirmed"
+      @error="handleUploadError"
+    />
+
     <!-- 底表穿透模态 -->
     <div v-if="detailModalOpen" class="modal-layer">
       <section class="modal" role="dialog" aria-modal="false">
@@ -159,7 +168,7 @@
             <thead><tr><th>类型</th><th>底表事项</th><th>金额(万)</th><th>依据</th></tr></thead>
             <tbody>
               <tr v-for="(row, index) in detailRows" :key="index">
-                <td>{{ row[0] }}</td><td>{{ row[1] }}</td><td class="num">{{ fmt(row[2]) }}</td><td>{{ row[3] }}</td>
+                <td>{{ row[0] }}</td><td>{{ row[1] }}</td><td class="num">{{ fmtWan(row[2]) }}</td><td>{{ row[3] }}</td>
               </tr>
             </tbody>
           </table>
@@ -184,14 +193,7 @@
           <div class="form-grid">
             <div class="form-row">
               <label>类型</label>
-              <select v-model="condForm.type">
-                <option value="op_in">经营流入</option>
-                <option value="op_out">经营流出</option>
-                <option value="iv_in">投资流入</option>
-                <option value="iv_out">投资流出</option>
-                <option value="fn_in">筹资流入</option>
-                <option value="fn_out">筹资流出</option>
-              </select>
+              <UiSelect v-model="condForm.type" :options="condTypeOptions" :width="220" />
             </div>
             <div class="form-row">
               <label>细项（选填）</label>
@@ -223,21 +225,27 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
-import { RouterLink } from 'vue-router';
+import { computed, defineAsyncComponent, onBeforeUnmount, onMounted, reactive, ref } from 'vue';
 import AgentRail from '../components/AgentRail.vue';
-
+import AgentBackButton from '../components/AgentBackButton.vue';
+import UiDatePicker from '../components/ui/UiDatePicker.vue';
+import UiSelect from '../components/ui/UiSelect.vue';
 import { v2BotConfigs } from '../bot/v2-bot-configs';
 import DataStateNotice from '../components/DataStateNotice.vue';
 import { agentData } from '../domain/agent-data';
 import { ensureEcharts, ensureXLSX } from '../utils/vendor-loader';
-import { escapeHtml } from '../utils/text';
+import { createChartTooltip, formatCompactChartTooltip } from '../utils/chart-tooltip';
 import '../styles/forecast.css';
 
 /* ---------- 工具 ---------- */
 const fmt = (n) => Math.round(Number(n)).toLocaleString('zh-CN');
+// 展示层：把“元”折成“万元”。model 金额与流水均为元；页面对外统一展示万元。
+const fmtWan = (yuan) => fmt(Number(yuan) / 1e4);
 const dstr = (d) => `${d.getMonth() + 1}/${d.getDate()}`;
-const diso = (d) => d.toISOString().slice(0, 10);
+const diso = (d) => {
+  const date = d instanceof Date ? d : new Date(d);
+  return Number.isNaN(date.getTime()) ? '' : date.toISOString().slice(0, 10);
+};
 const addDays = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 
 const revealed = ref(false);
@@ -252,14 +260,35 @@ function toast(msg) {
 }
 
 /* ---------- 数据模型 ---------- */
-const persistedForecastDataset = agentData.getDataset('forecast');
-const forecastDataset = agentData.isSyntheticDataset(persistedForecastDataset) ? null : persistedForecastDataset;
-const forecastModel = agentData.buildForecastModel(forecastDataset);
-const dataSource = forecastModel ? 'uploaded' : 'empty';
+const DEMO_DATASET_URL = '/tests/fixtures/forecast/standard-dataset.json';
+const DEMO_KEY = 'bon_review_confirmed_dataset_v3_forecast';
+const isDemoRequested = () => new URLSearchParams(window.location.hash.split('?')[1] || '').get('demo') === '1';
 
-const SAFE_LINE = forecastModel?.safeLine || 0;
-const OPENING = forecastModel?.bankBalance || 0;
-const INITIAL_START = forecastModel?.balanceDate || forecastModel?.events?.map(event => event.date).filter(Boolean).sort()[0] || '';
+function primeForecastFixture() {
+  if (!isDemoRequested()) return;
+  try {
+    const request = new XMLHttpRequest();
+    request.open('GET', DEMO_DATASET_URL, false);
+    request.send();
+    if (request.status === 200) localStorage.setItem(DEMO_KEY, request.responseText);
+  } catch (error) {
+    console.error('[ForecastView] 演示数据加载失败：', error);
+  }
+}
+
+primeForecastFixture();
+function loadForecastModel() {
+  const persistedDataset = agentData.getDataset('forecast');
+  const forecastDataset = agentData.isSyntheticDataset(persistedDataset) ? null : persistedDataset;
+  return agentData.buildForecastModel(forecastDataset);
+}
+
+let forecastModel = loadForecastModel();
+const dataSource = ref(forecastModel ? 'uploaded' : 'empty');
+
+let SAFE_LINE = forecastModel?.safeLine || 0;
+let OPENING = forecastModel?.bankBalance || 0;
+let INITIAL_START = forecastModel?.balanceDate || forecastModel?.events?.map(event => event.date).filter(Boolean).sort()[0] || '';
 
 function formatRatio(value) {
   return value == null || !Number.isFinite(value) ? '--' : `${(value * 100).toFixed(1)}%`;
@@ -270,8 +299,9 @@ function genUploadedOriginal(startDate, days, events) {
     date: addDays(startDate, index), opIn: 0, opOut: 0, ivIn: 0, ivOut: 0, fnIn: 0, fnOut: 0, details: []
   }));
   events.forEach(event => {
-    const index = Math.round((new Date(event.date) - startDate) / 86400000);
-    if (index < 0 || index >= daily.length) return;
+    const eventDate = new Date(event.date);
+    const index = Math.round((eventDate - startDate) / 86400000);
+    if (Number.isNaN(index) || index < 0 || index >= daily.length) return;
     const incoming = Number(event.amount) >= 0;
     const field = event.category === 'investing'
       ? (incoming ? 'ivIn' : 'ivOut')
@@ -298,10 +328,10 @@ const rcCreditShare = ref('--');
 
 function renderSourceKpis() {
   if (!forecastModel) return;
-  kpiBankBalance.value = fmt(forecastModel.bankBalance);
-  kpiAvailableCredit.value = fmt(forecastModel.availableCredit);
-  kpiMonthlyReceivable.value = fmt(forecastModel.monthlyReceivable);
-  kpiBillAssets.value = fmt(forecastModel.billAssets);
+  kpiBankBalance.value = fmtWan(forecastModel.bankBalance);
+  kpiAvailableCredit.value = fmtWan(forecastModel.availableCredit);
+  kpiMonthlyReceivable.value = fmtWan(forecastModel.monthlyReceivable);
+  kpiBillAssets.value = fmtWan(forecastModel.billAssets);
   rcBankShare.value = formatRatio(forecastModel.bankBalanceShare);
   rcCreditShare.value = formatRatio(forecastModel.creditShare);
 }
@@ -324,6 +354,9 @@ const state = reactive({
 
 state.original = buildOriginal(state.start, state.days);
 renderSourceKpis();
+
+// 模板切换按钮用到的粒度（state.gran 的解构，修复裸引用警告与按钮高亮失效）。
+const gran = computed(() => state.gran);
 
 const TYPE_META = {
   op_in:  { label: '经营流入', sign: +1, field: 'opIn' },
@@ -380,35 +413,8 @@ function aggregate(daily, gran) {
 const INK = '#222735', GOLD = '#FF8503', UP = '#16B33C', DOWN = '#F24B44', RISK = '#F24B44', MUTE = '#707684';
 const axisText = { color: MUTE, fontFamily: '-apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif', fontSize: 10 };
 
-function formatCompactAxisTooltip(params = []) {
-  const items = Array.isArray(params) ? params : [params];
-  const title = items[0]?.axisValueLabel || items[0]?.name || '';
-  const rows = items.map(item => {
-    const value = Number(item.value ?? 0);
-    return `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;">
-        <span style="display:inline-flex;align-items:center;gap:5px;min-width:0;color:#5f6675;">${item.marker || ''}<b style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(item.seriesName || '')}</b></span>
-        <strong style="flex:0 0 auto;color:#222735;font-family:monospace;">${Number.isFinite(value) ? value.toLocaleString('zh-CN') : escapeHtml(item.value)}</strong>
-      </div>
-    `;
-  }).join('');
-  return `<div style="min-width:150px;max-width:220px;padding:2px 0;"><div style="margin-bottom:5px;color:#222735;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(title)}</div>${rows}</div>`;
-}
-
-function compactAxisTooltip(axisPointer = {}) {
-  return {
-    trigger: 'axis',
-    axisPointer,
-    confine: true,
-    appendToBody: true,
-    className: 'bi-compact-tooltip',
-    backgroundColor: 'rgba(255,255,255,.98)',
-    borderColor: 'rgba(34,39,53,.14)',
-    borderWidth: 1,
-    padding: [8, 10],
-    extraCssText: 'max-width:240px;white-space:normal;box-shadow:0 14px 34px -22px rgba(34,39,53,.45);border-radius:4px;',
-    formatter: formatCompactAxisTooltip
-  };
+function compactAxisTooltip(chartEl, axisPointer = {}) {
+  return createChartTooltip('axis', formatCompactChartTooltip, chartEl, axisPointer);
 }
 
 const mainChartEl = ref(null);
@@ -454,7 +460,7 @@ function renderMain() {
   const chart = initChart('mainChart', mainChartEl.value);
   if (chart) {
     chart.setOption({
-      tooltip: compactAxisTooltip(),
+      tooltip: compactAxisTooltip(mainChartEl.value),
       legend: { bottom: 0, textStyle: axisText, itemWidth: 12, itemHeight: 8 },
       grid: { left: 8, right: 18, top: 26, bottom: 26, containLabel: true },
       xAxis: { type: 'category', data: x, axisLabel: { ...axisText, interval: Math.ceil(x.length / 14) } },
@@ -472,14 +478,14 @@ function renderMain() {
   }
 
   const lowest = baseP.reduce((m, p) => (p.ending < m.ending ? p : m), baseP[0]);
-  rcLowest.value = fmt(lowest.ending) + '万';
+  rcLowest.value = fmtWan(lowest.ending) + '万';
   rcGapDay.value = dstr(lowest.firstDate);
   const lowDays = baseP.filter((p) => p.ending < SAFE_LINE * 0.6).length;
   rcLowDays.value = lowDays + ' 期';
   const eventSummary = baseP.flatMap(period => period.details || []).slice(0, 3)
-    .map(detail => `${detail[1]} ${fmt(Math.abs(Number(detail[2]) || 0))}万`).join('、');
+    .map(detail => `${detail[1]} ${fmtWan(Math.abs(Number(detail[2]) || 0))}万`).join('、');
   riskAnalysis.value =
-    `预警分析：预测期最低水位出现在 ${dstr(lowest.firstDate)}，为 ${fmt(lowest.ending)} 万元，安全线为 ${fmt(SAFE_LINE)} 万元。` +
+    `预警分析：预测期最低水位出现在 ${dstr(lowest.firstDate)}，为 ${fmtWan(lowest.ending)} 万元，安全线为 ${fmtWan(SAFE_LINE)} 万元。` +
     `预测期共识别 ${state.original.reduce((sum, day) => sum + day.details.length, 0)} 个现金流事项` +
     `${eventSummary ? `，代表事项包括${eventSummary}` : ''}。请结合底表依据安排资金备付。`;
   return { baseP, simP };
@@ -492,7 +498,7 @@ function renderSub(chartKey, el, inKey, outKey) {
   const chart = initChart(chartKey, el);
   if (!chart) return;
   chart.setOption({
-    tooltip: compactAxisTooltip(),
+    tooltip: compactAxisTooltip(el),
     legend: { bottom: 0, textStyle: axisText, itemWidth: 12, itemHeight: 8 },
     grid: { left: 8, right: 12, top: 20, bottom: 24, containLabel: true },
     xAxis: { type: 'category', data: P.map((p) => p.label), axisLabel: { ...axisText, interval: Math.ceil(P.length / 8) } },
@@ -513,6 +519,44 @@ function renderAll() {
   renderRiskList();
 }
 
+/* ---------- 统一上传审阅 ---------- */
+const UploadReviewDrawer = defineAsyncComponent(() => import('../components/upload-review/UploadReviewDrawer.vue'));
+const uploadDrawerOpen = ref(false);
+
+function openUpload() {
+  uploadDrawerOpen.value = true;
+}
+
+function handleUploadConfirmed() {
+  uploadDrawerOpen.value = false;
+  refreshForecastData();
+  toast('上传审阅确认完成，资金预测看板已更新');
+}
+
+function handleUploadError(error) {
+  toast(`上传审阅失败：${error.message}`);
+}
+
+function refreshForecastData() {
+  forecastModel = loadForecastModel();
+  dataSource.value = forecastModel ? 'uploaded' : 'empty';
+  SAFE_LINE = forecastModel?.safeLine || 0;
+  OPENING = forecastModel?.bankBalance || 0;
+  INITIAL_START = forecastModel?.balanceDate || forecastModel?.events?.map(event => event.date).filter(Boolean).sort()[0] || '';
+
+  state.start = INITIAL_START ? new Date(`${INITIAL_START}T00:00:00`) : new Date();
+  state.start.setHours(0, 0, 0, 0);
+  state.original = buildOriginal(state.start, state.days);
+  state.history = [];
+  state.conds = [];
+  state.simulatedOn = false;
+  state.selectedDay = null;
+  startDateIso.value = diso(state.start);
+  endDateIso.value = diso(addDays(state.start, state.days));
+  renderSourceKpis();
+  renderAll();
+}
+
 /* ---------- 底表穿透模态 ---------- */
 const detailModalOpen = ref(false);
 const detailSub = ref('--');
@@ -520,24 +564,45 @@ const detailRows = ref([]);
 
 function openDetail(p) {
   const end = p.ending;
-  detailSub.value = `${p.firstDate.getMonth() + 1}月${p.firstDate.getDate()}日的现金流量余额为 ${fmt(end)} 万元`;
+  detailSub.value = `${p.firstDate.getMonth() + 1}月${p.firstDate.getDate()}日的现金流量余额为 ${fmtWan(end)} 万元`;
   detailRows.value = p.details.length ? p.details : [['经营流入', '日常经营回款净额', Math.round(p.inflow - p.outflow), '银企直联 · 流水汇总']];
   detailModalOpen.value = true;
 }
 function closeDetailModal() { detailModalOpen.value = false; }
 
-/* ---------- 一键下载（当日/当期明细表） ---------- */
+/* ---------- 一键下载（当期全量现金流事件明细表） ---------- */
 async function downloadDetail() {
   await ensureXLSX();
   if (!window.XLSX) return;
-  const p = state.selectedDay || aggregate(applyConds(state.original, historyConds()), state.gran)[0];
-  const rows = [['类型', '底表事项', '金额(万)', '依据'],
-    ...(p.details.length ? p.details : [['经营流入', '日常经营回款净额', Math.round(p.inflow - p.outflow), '银企直联 · 流水汇总']])];
+  // 导出预测期内全部现金流事件明细（经营/投资/筹资，含沙盘调整项），不是只导出选中日/首日。
+  const rows = [['日期', '类型', '底表事项', '金额(万)', '依据']];
+  const baseDaily = applyConds(state.original, historyConds());
+  const seenKey = new Set();
+  baseDaily.forEach(day => {
+    (day.details || []).forEach((d) => {
+      const type = String(d[0] || '');
+      const name = String(d[1] || '');
+      const rawAmount = d[2];
+      const source = String(d[3] || '');
+      const key = diso(day.date) + '|' + type + '|' + name + '|' + rawAmount;
+      if (seenKey.has(key)) return; // 去重（避免沙盘/重算重复真实发生事件）
+      seenKey.add(key);
+      rows.push([diso(day.date), type, name, Math.round(Number(rawAmount)) / 1e4, source]);
+    });
+  });
+  // 若某天无 details 但有净发生额，也给出汇总一行，保证不空白。
+  baseDaily.forEach(day => {
+    if ((day.details || []).length) return;
+    const inf = (day.opIn || 0) + (day.ivIn || 0) + (day.fnIn || 0);
+    const outf = (day.opOut || 0) + (day.ivOut || 0) + (day.fnOut || 0);
+    const net = inf - outf;
+    if (net !== 0) rows.push([diso(day.date), '汇总', '当日净现金流', Math.round(net) / 1e4, '']);
+  });
   const ws = window.XLSX.utils.aoa_to_sheet(rows);
   const wb = window.XLSX.utils.book_new();
-  window.XLSX.utils.book_append_sheet(wb, ws, '明细表');
-  window.XLSX.writeFile(wb, `资金明细_${diso(p.firstDate)}.xlsx`);
-  toast('明细表已下载');
+  window.XLSX.utils.book_append_sheet(wb, ws, '现金流明细');
+  window.XLSX.writeFile(wb, `资金明细_${diso(state.start)}_${diso(addDays(state.start, state.days - 1))}.xlsx`);
+  toast(`已导出 ${rows.length - 1} 行现金流明细`);
 }
 
 /* ---------- 沙盘推演：条件 chips ---------- */
@@ -555,6 +620,14 @@ const canOverwrite = computed(() => state.simulatedOn && state.conds.length > 0)
 /* 手工调整弹窗 */
 const condModalOpen = ref(false);
 const condForm = reactive({ type: 'op_in', item: '', amount: '', date: '' });
+const condTypeOptions = [
+  { value: 'op_in', label: '经营流入' },
+  { value: 'op_out', label: '经营流出' },
+  { value: 'iv_in', label: '投资流入' },
+  { value: 'iv_out', label: '投资流出' },
+  { value: 'fn_in', label: '筹资流入' },
+  { value: 'fn_out', label: '筹资流出' }
+];
 
 function openCondModal() {
   condForm.date = diso(addDays(state.start, 7));
@@ -603,9 +676,9 @@ function renderRiskList() {
   const periods = aggregate(baseDaily, 'day');
   const lowest = periods.reduce((min, item) => item.ending < min.ending ? item : min, periods[0]);
   const items = [
-    [lowest.ending < SAFE_LINE ? RISK : GOLD, `最低水位：${dstr(lowest.firstDate)} 预计 ${fmt(lowest.ending)} 万元，安全线 ${fmt(SAFE_LINE)} 万元`],
+    [lowest.ending < SAFE_LINE ? RISK : GOLD, `最低水位：${dstr(lowest.firstDate)} 预计 ${fmtWan(lowest.ending)} 万元，安全线 ${fmtWan(SAFE_LINE)} 万元`],
     [DOWN, `预测期共识别 ${state.original.reduce((sum, day) => sum + day.details.length, 0)} 个现金流事项，时间变化会直接影响综合水位`],
-    [UP, `缓冲区可用：已批未提授信 ${fmt(forecastModel?.availableCredit || 0)} 万 + 可贴现票据 ${fmt(forecastModel?.billAssets || 0)} 万`]
+    [UP, `缓冲区可用：已批未提授信 ${fmtWan(forecastModel?.availableCredit || 0)} 万 + 可贴现票据 ${fmtWan(forecastModel?.billAssets || 0)} 万`]
   ];
   riskItems.value = items;
 }
@@ -613,29 +686,25 @@ function renderRiskList() {
 /* ---------- 顶部日期控件 ---------- */
 const startDateIso = ref(diso(state.start));
 const endDateIso = ref(diso(addDays(state.start, state.days)));
-const rangePill = ref('--');
-
-function fmtPill() {
-  rangePill.value = `${diso(state.start)} → ${diso(addDays(state.start, state.days))}`;
-}
-
-function onStartDateChange(event) {
-  const d = new Date(event.target.value);
+function onStartDateChange(value) {
+  if (!value) return;
+  const d = new Date(`${value}T00:00:00`);
   if (isNaN(d)) return;
+  startDateIso.value = value;
   state.start = d;
   state.original = buildOriginal(state.start, state.days);
   renderAll();
-  fmtPill();
   toast('已按新起始日期重算预测');
 }
 
-function onEndDateChange(event) {
-  const d = new Date(event.target.value);
+function onEndDateChange(value) {
+  if (!value) return;
+  const d = new Date(`${value}T00:00:00`);
   if (isNaN(d) || d <= state.start) return;
+  endDateIso.value = value;
   state.days = Math.min(180, Math.round((d - state.start) / 86400000));
   state.original = buildOriginal(state.start, state.days);
   renderAll();
-  fmtPill();
   toast('已按新截止日期重算预测');
 }
 
@@ -688,7 +757,7 @@ async function mountForecastBot() {
       },
       describe: (t, intent) => {
         const dateTxt = intent.delay ? `（推迟 ${intent.delay} 天后生效）` : '';
-        return `<b>意图识别</b> · 识别为【沙盘推演】<br>变更一笔${TYPE_META[intent.type].label}：${intent.item || '人工增补'}，金额 ${fmt(intent.amount)} 万元${dateTxt}。`;
+        return `<b>意图识别</b> · 识别为【沙盘推演】<br>变更一笔${TYPE_META[intent.type].label}：${intent.item || '人工增补'}，金额 ${fmtWan(intent.amount)} 万元${dateTxt}。`;
       },
       onConfirm: (t, intent, api) => {
         state.conds.push({
@@ -729,11 +798,10 @@ function handleResize() {
 
 onMounted(async () => {
   document.title = '资金预测 · 财资智能体';
-  if (dataSource === 'empty') {
+  if (dataSource.value === 'empty') {
     requestAnimationFrame(() => { revealed.value = true; });
     return;
   }
-  fmtPill();
   requestAnimationFrame(() => { revealed.value = true; });
 
   const chartGeneration = ++chartInitGeneration;

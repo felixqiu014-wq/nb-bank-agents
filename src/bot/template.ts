@@ -3,9 +3,11 @@
 
 import { escapeHtml } from '../utils/text';
 import type { BotConfig, BotQuickAction } from '../types/bot';
+import { getPlatformAppearance } from '../domain/platform-appearance';
 
 export function renderBotTemplate(config: BotConfig): string {
   const ui = config.ui;
+  const robotLogo = getPlatformAppearance().robotLogo;
   const mode = token(ui.mode || 'popover');
   const placement = token(ui.placement || 'bottom-right');
   return `
@@ -13,7 +15,7 @@ export function renderBotTemplate(config: BotConfig): string {
       <section class="chat-panel bot-panel">
         <div class="panel-head bot-head">
           <div class="agent bot-agent">
-            <span class="panel-logo bot-avatar"><img src="${escapeHtml(ui.avatar || 'assets/bon-logo.png')}" alt="" /></span>
+            <span class="panel-logo bot-avatar"><img src="${escapeHtml(robotLogo)}" alt="" /></span>
             <div><h2>${escapeHtml(ui.title || '智能助手')}</h2><p>${escapeHtml(ui.subtitle || '')}</p></div>
           </div>
         </div>
@@ -29,7 +31,7 @@ export function renderBotTemplate(config: BotConfig): string {
       </section>
       <div class="bot-slider">
         <button class="fab bot-fab" type="button" data-bot-action="toggle" aria-label="打开或收起助手">
-          <span class="floating-logo bot-fab-avatar"><img src="${escapeHtml(ui.avatar || 'assets/bon-logo.png')}" alt="" /></span>
+          <span class="floating-logo bot-fab-avatar"><img src="${escapeHtml(robotLogo)}" alt="" /></span>
         </button>
         <button class="bot-slider-close" type="button" data-bot-action="close" aria-label="关闭助手">×</button>
       </div>

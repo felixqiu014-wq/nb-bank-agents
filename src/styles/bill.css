@@ -1,0 +1,180 @@
+/* 票据管理智能体页面样式。表格 / 模态 / 标签页等基础样式复用 financing.css（由 BillView 一并引入）。 */
+
+/* 标题与主体筛选保持清晰的上下层级。 */
+.bill-page .bill-title-stack {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+/* 顶部操作区 */
+.bill-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+.bill-actions .ghost-btn, .bill-actions .soft-btn, .bill-actions .primary-btn {
+  display: inline-flex; align-items: center; height: var(--ctrl-h-md); padding: 0 14px;
+  border-radius: 2px; font-size: 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+
+/* 统计看板 6 卡 */
+.bill-stats { margin-bottom: 14px; }
+.bill-stats-grid {
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;
+  padding: 14px 18px 16px;
+}
+.bill-stat-card {
+  display: grid; gap: 6px; justify-items: start; text-align: left;
+  padding: 12px 14px; border: 1px solid var(--line); border-radius: 3px;
+  background: var(--paper-1); cursor: pointer;
+  transition: border-color .2s var(--expo), transform .2s var(--expo), box-shadow .2s var(--expo);
+}
+.bill-stat-card:hover { border-color: var(--line-gold); transform: translateY(-2px); box-shadow: 0 10px 24px -16px rgba(42, 36, 28, .35); }
+.bill-stat-card:active { transform: scale(.98); }
+.bill-stat-card .bs-label { font-size: 11px; color: var(--ink-mute); }
+.bill-stat-card .bs-value { font-family: var(--mono); font-size: 20px; color: var(--ink); }
+.bill-stat-card .bs-hint { font-size: 10px; color: var(--ink-mute); }
+.bill-stat-card.is-danger { border-color: rgba(242, 75, 68, .45); background: rgba(242, 75, 68, .05); }
+.bill-stat-card.is-danger .bs-value { color: var(--risk); }
+
+/* 到期预警条 */
+.bill-warning { margin-bottom: 14px; padding: 14px 18px; }
+.bw-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.bw-head strong { font-size: 13px; color: var(--ink); }
+.bw-head > span { font-size: 11px; color: var(--ink-mute); }
+.bw-tags { display: inline-flex; gap: 6px; margin-left: auto; }
+.bw-tag {
+  font-style: normal; font-size: 10px; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--line); color: var(--ink-mute);
+}
+.bw-tag.is-amber { border-color: rgba(200, 147, 42, .5); color: #9a6f14; background: rgba(200, 147, 42, .08); }
+.bw-tag.is-red { border-color: rgba(242, 75, 68, .5); color: var(--risk); background: rgba(242, 75, 68, .08); }
+.bw-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
+.bw-list button {
+  display: grid; grid-template-columns: 96px 1fr 90px 110px; gap: 10px; align-items: center;
+  width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px;
+  background: transparent; font-size: 12px; color: var(--ink-2); cursor: pointer; text-align: left;
+  transition: border-color .2s ease, background .2s ease;
+}
+.bw-list button:hover { border-color: var(--line-gold); background: var(--brand-faint); }
+.bw-date { font-family: var(--mono); font-size: 11px; color: var(--brand-deep); }
+.bw-date.is-red, .bw-days.is-red { color: var(--risk); }
+.bw-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bw-amount { font-family: var(--mono); text-align: right; }
+.bw-days { font-size: 11px; color: var(--ink-mute); text-align: right; }
+
+/* 台账工具行 */
+.bill-ledger { margin-bottom: 14px; }
+.bill-ledger-toolbar {
+  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
+  padding: 14px 18px 10px;
+}
+.bl-filter { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; color: var(--ink-mute); }
+.bl-filter select, .bl-filter input {
+  height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 2px;
+  background: var(--paper-1); color: var(--ink-2); font-size: 11px; outline: none;
+}
+.bl-filter select:focus, .bl-filter input:focus { border-color: var(--gold); }
+
+/* 台账表格细节 */
+.bill-ledger .ledger-wrap { padding: 0 18px; }
+.bill-ledger .ledger-foot { padding: 10px 18px 16px; }
+.mono-cell { font-family: var(--mono); font-size: 10px; letter-spacing: .02em; }
+.bill-ledger tr.is-overdue td { background: rgba(242, 75, 68, .04); }
+.due-tag { font-style: normal; font-size: 9px; margin-left: 6px; padding: 1px 6px; border-radius: 999px; }
+.due-tag.is-amber { color: #9a6f14; background: rgba(200, 147, 42, .12); }
+.due-tag.is-red { color: var(--risk); background: rgba(242, 75, 68, .12); }
+
+/* 状态色签（PRD：持有蓝/已背书紫/已贴现橙/已托收绿/已兑付灰/逾期红） */
+.bill-status { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 10px; line-height: 1.6; }
+.bill-status.st-holding { color: #2f6fdd; background: rgba(47, 111, 221, .1); }
+.bill-status.st-endorsed { color: #8a5cf6; background: rgba(138, 92, 246, .1); }
+.bill-status.st-discounted { color: #c26a00; background: rgba(255, 133, 3, .12); }
+.bill-status.st-collected { color: #16853a; background: rgba(22, 133, 58, .1); }
+.bill-status.st-paid { color: #57606a; background: rgba(87, 96, 106, .12); }
+.bill-status.st-overdue { color: var(--risk); background: rgba(242, 75, 68, .12); font-weight: 700; }
+
+.bill-row-ops { white-space: nowrap; }
+.bill-row-ops button {
+  height: 24px; padding: 0 8px; margin-right: 4px;
+  border: 1px solid var(--line); border-radius: 2px; background: transparent;
+  color: var(--ink-soft); font-size: 10px; cursor: pointer; transition: all .2s ease;
+}
+.bill-row-ops button:hover { border-color: var(--gold); color: var(--gold); }
+.bill-row-ops button:last-child { margin-right: 0; }
+
+.bill-expand-row td { background: var(--paper-2); }
+.bill-field-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 16px;
+  margin: 0; padding: 4px 0;
+}
+.bill-field-grid dt { font-size: 10px; color: var(--ink-mute); }
+.bill-field-grid dd { margin: 2px 0 0; font-size: 12px; color: var(--ink-2); word-break: break-all; white-space: normal; }
+.bill-empty { color: var(--ink-mute); padding: 28px 0 !important; }
+
+/* 图表 */
+.bill-charts { margin-bottom: 14px; overflow: visible; }
+.bill-chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px 24px 18px; }
+.bill-chart-item h3 { margin: 0 0 8px; font-size: 12px; color: var(--ink-soft); font-weight: 600; }
+.bill-chart-item .chart-box { height: 240px; }
+/* 识别确认 / 详情模态 */
+.bill-recognize-modal, .bill-detail-modal, .bill-card-modal {
+  background: var(--glass-bg-strong); backdrop-filter: var(--glass-blur);
+  box-shadow: 0 24px 64px -28px rgba(42, 36, 28, .45);
+}
+.bill-recognize-modal { width: min(860px, calc(100vw - 48px)); }
+.bill-recog-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px 14px; }
+.bill-recog-field { display: grid; gap: 5px; align-content: start; }
+.bill-recog-field .br-label { font-size: 11px; color: var(--ink-mute); display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.bill-recog-field .br-conf {
+  font-style: normal; font-size: 9px; color: #9a6f14;
+  background: rgba(200, 147, 42, .15); border-radius: 999px; padding: 1px 6px;
+}
+.bill-recog-field input, .bill-recog-field select {
+  height: 32px; padding: 0 9px; border: 1px solid var(--line); border-radius: 2px;
+  background: var(--paper-1); color: var(--ink-2); font-size: 12px; outline: none;
+  font-family: inherit;
+}
+.bill-recog-field input:focus, .bill-recog-field select:focus { border-color: var(--gold); }
+.bill-recog-field.is-low input, .bill-recog-field.is-low select {
+  background: rgba(255, 214, 90, .22); border-color: rgba(200, 147, 42, .6);
+}
+.bill-recog-remark { margin-top: 12px; }
+
+.bill-status-now { font-size: 12px; color: var(--ink-soft); margin-bottom: 12px; }
+.bill-status-options { display: flex; gap: 8px; flex-wrap: wrap; }
+.bill-status-option {
+  height: 32px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px;
+  background: transparent; color: var(--ink-soft); font-size: 12px; cursor: pointer; transition: all .2s ease;
+}
+.bill-status-option:hover { border-color: var(--gold); color: var(--gold); }
+.bill-status-option.active { border-color: var(--brand); background: rgba(255, 133, 3, .1); color: var(--brand); font-weight: 600; }
+.bill-extra-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px; }
+.bill-hint { font-size: 11px; color: var(--ink-mute); }
+
+.bill-flow-title { margin: 16px 0 8px; font-size: 13px; color: var(--ink); }
+.bill-flow-log { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.bill-flow-log li {
+  display: grid; grid-template-columns: 96px 1fr 60px; gap: 10px;
+  padding: 7px 10px; border: 1px solid var(--line); border-radius: 3px; font-size: 11px;
+}
+.bill-flow-log .bf-at { font-family: var(--mono); color: var(--brand-deep); }
+.bill-flow-log .bf-action { color: var(--ink-2); }
+.bill-flow-log .bf-by { color: var(--ink-mute); text-align: right; }
+
+@media (max-width: 1280px) {
+  .bill-stats-grid { grid-template-columns: repeat(3, 1fr); }
+  .bill-chart-grid { grid-template-columns: 1fr; }
+  .bill-recog-grid { grid-template-columns: repeat(2, 1fr); }
+  .bill-field-grid { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 760px) {
+  .bill-stats-grid { grid-template-columns: 1fr; padding-inline: 14px; }
+  .bill-warning { padding-inline: 14px; }
+  .bw-list button { grid-template-columns: 1fr auto; }
+  .bw-amount { grid-column: 2; grid-row: 1; }
+  .bw-days { grid-column: 2; grid-row: 2; }
+  .bill-ledger-toolbar { align-items: flex-start; gap: 12px; padding-inline: 14px; }
+  .bl-filter { width: 100%; justify-content: space-between; }
+  .bill-ledger .ledger-wrap { padding-inline: 14px; }
+  .bill-ledger .ledger-foot { padding-inline: 14px; }
+  .bill-chart-grid { padding-inline: 14px; }
+}

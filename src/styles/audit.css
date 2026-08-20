@@ -1,10 +1,39 @@
     /* ================= 页面骨架（已上收 page-shell.css） ================= */
     /* 客户意见：各类申请材料入口放到「申请辅助审核智能体」标题下方 */
+    .audit-title-stack { gap: 0; }
     .scene-entry { margin-top: 16px; display: grid; gap: 6px; justify-items: start; }
+    .audit-page .scene-entry .mode-segment button.active {
+      background: transparent;
+      box-shadow: none;
+    }
+    .audit-page .scene-entry .mode-segment button.active:hover { background: transparent; }
+
+    .panel-head-title { display: flex; align-items: center; gap: 14px; min-width: 0; }
+    .basis-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 30px;
+      padding: 0 9px;
+      border: 1px solid var(--line);
+      border-radius: 2px;
+      background: transparent;
+      color: var(--ink-mute);
+      font-size: 11px;
+      line-height: 1;
+      cursor: pointer;
+      transition: color .18s var(--expo), border-color .18s var(--expo), background .18s var(--expo);
+    }
+    .basis-toggle:hover,
+    .basis-toggle.open { border-color: var(--line-gold); background: rgba(255, 133, 3, .045); color: var(--brand); }
+    .basis-toggle:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
+    .bt-mark { color: currentColor; font-size: 14px; line-height: 1; }
+    .bt-caret { font-size: 12px; font-style: normal; line-height: 1; transition: transform .18s var(--expo); }
+    .basis-toggle.open .bt-caret { transform: rotate(180deg); }
 
     .main-flow {
       display: grid; gap: 16px; min-width: 0;
-      padding: 4px clamp(22px, 3.5vw, 52px) 0;
+      padding: 4px 0 0;
     }
 
     /* ============ 步骤条（从 v2.css 迁入） ============ */
@@ -112,6 +141,73 @@
     .basis-item .bi-name { color: var(--ink); font-weight: 600; margin-top: 3px; line-height: 1.6; }
     .basis-note { margin-top: 10px; font-size: 10px; color: var(--ink-mute); line-height: 1.7; }
 
+    .basis-modal-layer {
+      position: fixed;
+      inset: 0;
+      z-index: var(--z-modal);
+      display: grid;
+      place-items: center;
+      padding: 32px;
+      background: rgba(42, 36, 28, .28);
+    }
+    .basis-modal-panel {
+      width: min(720px, calc(100vw - 64px));
+      max-height: min(620px, calc(100vh - 64px));
+      overflow: auto;
+      border: 1px solid var(--line-strong);
+      border-radius: 4px;
+      background: var(--paper-1);
+      box-shadow: 0 20px 55px -24px rgba(42, 36, 28, .45);
+    }
+    .basis-modal-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 18px;
+      padding: 18px 20px 15px;
+      border-bottom: 1px solid var(--line);
+      background: var(--paper-1);
+    }
+    .basis-modal-head > div > span {
+      color: var(--brand);
+      font-family: var(--mono);
+      font-size: 10px;
+      letter-spacing: .14em;
+    }
+    .basis-modal-head h2 { margin: 7px 0 0; font-family: var(--serif); font-size: 20px; letter-spacing: .04em; }
+    .basis-modal-head p { margin: 5px 0 0; color: var(--ink-mute); font-size: 11px; line-height: 1.6; }
+    .basis-modal-close {
+      display: inline-grid;
+      place-items: center;
+      flex: 0 0 auto;
+      width: 34px;
+      height: 34px;
+      padding: 0;
+      border: 1px solid var(--line-strong);
+      border-radius: 3px;
+      background: transparent;
+      color: var(--ink-soft);
+      font-size: 22px;
+      line-height: 1;
+      cursor: pointer;
+      transition: background .18s var(--expo), color .18s var(--expo), transform .18s var(--expo);
+    }
+    .basis-modal-close:hover { background: var(--paper); color: var(--gold); }
+    .basis-modal-close:active { transform: scale(.96); }
+    .basis-modal-body { display: grid; gap: 0; padding: 6px 20px 16px; }
+    .basis-modal-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      min-height: 76px;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--line);
+    }
+    .basis-modal-item:last-child { border-bottom: 0; }
+    .basis-modal-item > div { min-width: 0; }
+    .basis-modal-item .bi-name { max-width: 510px; overflow-wrap: anywhere; }
+
     /* ================= Step2 审批意见（顶部总体意见 / 左原文 / 右结论卡） ================= */
     .overall-band {
       display: flex; align-items: flex-start; gap: 12px; flex-wrap: wrap;
@@ -144,7 +240,7 @@
     /* 内嵌模式下去掉与外层「审批意见」重复的审阅头主标题区，正文净高再省约 90px */
     .audit-review-panel .review-head-main { display: none; }
     .audit-review-panel .review-head { padding: 8px 16px; gap: 12px; }
-    .audit-review-panel .review-head-center { justify-content: flex-start; padding: 0; flex: 0 0 auto; }
+    .audit-review-panel .review-head-center { justify-content: space-between; padding: 0; flex: 1 1 auto; }
     .audit-review-panel .review-head-add-file { min-width: 0; height: 34px; }
     /* 宽屏审阅：结论列收为底部横排网格带，正文占满全宽 */
     .opinion-grid.is-wide { grid-template-columns: minmax(0, 1fr); }

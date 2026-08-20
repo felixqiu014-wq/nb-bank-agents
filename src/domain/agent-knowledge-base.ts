@@ -1,10 +1,12 @@
 import type { KnowledgeBaseMeta } from '../bot/ai-config-data';
 
 export type KnowledgeDocumentStatus = 'ready' | 'processing' | 'failed' | 'local';
+export type KnowledgeDocumentCategory = 'business' | 'rule' | 'mapping';
 
 export interface AgentKnowledgeDocument {
   id: string;
   agentKey: string;
+  category: KnowledgeDocumentCategory;
   name: string;
   description: string;
   source: string;
@@ -55,10 +57,15 @@ function isKnowledgeDocument(value: unknown): value is AgentKnowledgeDocument {
     && typeof candidate.previewText === 'string';
 }
 
+function normalizeKnowledgeDocument(value: AgentKnowledgeDocument): AgentKnowledgeDocument {
+  const category = (value as Partial<AgentKnowledgeDocument>).category;
+  return { ...value, category: category === 'rule' || category === 'mapping' ? category : 'business' };
+}
+
 export function loadAgentKnowledgeDocuments(): AgentKnowledgeDocument[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(AGENT_KNOWLEDGE_STORAGE_KEY) || '[]');
-    return Array.isArray(value) ? value.filter(isKnowledgeDocument) : [];
+    return Array.isArray(value) ? value.filter(isKnowledgeDocument).map(normalizeKnowledgeDocument) : [];
   } catch {
     return [];
   }
@@ -80,6 +87,7 @@ export function catalogKnowledgeDocument(agentKey: string, meta: KnowledgeBaseMe
   return {
     id: `catalog-${agentKey}-${meta.id}`,
     agentKey,
+    category: meta.type === 'mapping' ? 'mapping' : 'business',
     name: meta.source,
     description: meta.description,
     source: meta.source,
@@ -93,12 +101,13 @@ export function catalogKnowledgeDocument(agentKey: string, meta: KnowledgeBaseMe
   };
 }
 
-export function createUploadedKnowledgeDocument(agentKey: string, file: File, description: string, previewText: string): AgentKnowledgeDocument {
+export function createUploadedKnowledgeDocument(agentKey: string, file: File, description: string, previewText: string, category: KnowledgeDocumentCategory = 'business'): AgentKnowledgeDocument {
   const now = new Date();
   const text = previewText.trim();
   return {
     id: `uploaded-${agentKey}-${Date.now()}`,
     agentKey,
+    category,
     name: file.name,
     description: description.trim() || '当前 Agent 上传的业务知识文档。',
     source: file.name,

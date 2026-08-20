@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
 import {
-  DEFAULT_DEPARTMENT_POLICY, PLATFORM_STORAGE_KEYS, PLATFORM_USER, ROLE_USERS,
+  DEFAULT_DEPARTMENT_POLICY, MOCK_TASKS, PLATFORM_STORAGE_KEYS, PLATFORM_USER, ROLE_USERS,
   loadAgentRegistry, saveAgentRegistry, loadAgentDepartmentBindings, loadDepartments, loadDirectoryUsers,
   saveAgentDepartmentBindings, saveDepartments, saveDirectoryUsers,
   canManageDepartment, canOperateAgents, canUseAgent, createDemoTask, type AgentManifest, type DepartmentPolicy,
@@ -27,7 +27,15 @@ function readPolicy(): DepartmentPolicy {
   return { ...DEFAULT_DEPARTMENT_POLICY, enabledAgentKeys: [...DEFAULT_DEPARTMENT_POLICY.enabledAgentKeys] };
 }
 function readTasks(): TaskRun[] {
-  try { const value: unknown = JSON.parse(window.localStorage.getItem(PLATFORM_STORAGE_KEYS.tasks) || '[]'); return Array.isArray(value) ? value as TaskRun[] : []; } catch { return []; }
+  let storedTasks: TaskRun[] = [];
+  try {
+    const value: unknown = JSON.parse(window.localStorage.getItem(PLATFORM_STORAGE_KEYS.tasks) || '[]');
+    storedTasks = Array.isArray(value) ? value as TaskRun[] : [];
+  } catch {
+    storedTasks = [];
+  }
+  const storedTaskIds = new Set(storedTasks.map(task => task.taskId));
+  return [...MOCK_TASKS.filter(task => !storedTaskIds.has(task.taskId)), ...storedTasks];
 }
 function isDepartmentPolicy(value: unknown): value is DepartmentPolicy {
   if (!value || typeof value !== 'object') return false;

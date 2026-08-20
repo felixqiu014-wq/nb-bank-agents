@@ -1,39 +1,28 @@
 // 上传审阅页 Bootstrap：承载页面初始化与遗留业务逻辑，后续继续拆分到 Feature。
 
-import { createUploadReviewAnnotationActions } from './upload-review-annotation-actions';
-import { createUploadReviewDocumentMetadataActions } from './upload-review-document-metadata-actions';
-import { createUploadReviewDocumentActions } from './upload-review-document-actions';
-import { createUploadReviewBotActions } from './upload-review-bot-actions';
-import { createUploadReviewFileActions } from './upload-review-file-actions';
-import { createUploadReviewFlowActions } from './upload-review-flow-actions';
-import { createUploadReviewTagActions } from './upload-review-tag-actions';
-import { createUploadReviewTableEvents } from './upload-review-table-events';
-import { createUploadReviewTabEvents } from './upload-review-tab-events';
-import { createUploadReviewTemplateActions } from './upload-review-template-actions';
+import { createUploadReviewAnnotationActions } from './upload-review-annotation-actions.js';
+import { createUploadReviewDocumentMetadataActions } from './upload-review-document-metadata-actions.js';
+import { createUploadReviewDocumentActions } from './upload-review-document-actions.js';
+import { createUploadReviewBotActions } from './upload-review-bot-actions.js';
+import { createUploadReviewFileActions } from './upload-review-file-actions.js';
+import { createUploadReviewFlowActions } from './upload-review-flow-actions.js';
+import { createUploadReviewTagActions } from './upload-review-tag-actions.js';
+import { createUploadReviewTableEvents } from './upload-review-table-events.js';
+import { createUploadReviewTabEvents } from './upload-review-tab-events.js';
+import { createUploadReviewTemplateActions } from './upload-review-template-actions.js';
 import { cleanText, escapeHtml, trimCleanText } from '../../utils/text';
 import { extOf } from '../../utils/file';
-import { downloadBlob } from '../../utils/download';
+import { downloadBlob } from '../../utils/download.js';
 import { readJson, writeJson } from '../../utils/storage';
 import { saveReviewDataset } from '../../services/storage/review-dataset-store';
 import { metadataRegistry } from '../../services/metadata/metadata-registry';
+import { stripSheetHeaderRows } from '../../utils/sheet-header-rows';
 import {
   createDocumentModel,
   rebuildDocumentModel,
-  serializeDocumentForStorage
-} from './upload-review-document-model';
-import {
-  createUploadReviewRuntimeState,
-  createUploadReviewStateController,
-  normalizeDocumentRemarks,
-  normalizeReviewFiles,
-  normalizeTextSelectionPayload,
-  replaceArrayContents
-} from './upload-review-state';
-import { createUploadReviewBootstrapDom } from './upload-review-bootstrap-dom';
-import { createUploadReviewBootstrapLifecycle } from './upload-review-bootstrap-lifecycle';
-import { createDocumentMetadataStateStore } from './upload-review-document-metadata-state';
-import { createMappingDraftStore } from './upload-review-mapping-draft-store';
-import { renderDocumentRemarks as renderDocumentRemarkHtml } from './upload-review-remark-renderer';
+  serializeDocumentForStorage,
+  normalizeMetadataExtractions
+} from './upload-review-document-model.js';
 import {
   renderDocumentCanvas,
   renderDocumentOutline,
@@ -46,7 +35,9 @@ import {
   isImmersiveLayout,
   settleCanvasAnimations,
   renderInlineMarkdownHtml
-} from './upload-review-text-canvas';
+} from './upload-review-text-canvas.js';
+import { hydrateReviewImages } from '../../utils/review-image-loader';
+import { isSupportedUploadReviewTarget } from './upload-review-targets';
 
 function scrollableAncestors(element) {
   const result = [];
@@ -60,163 +51,135 @@ function scrollableAncestors(element) {
 }
 
 export function mountUploadReviewBootstrap({ scope = null } = {}) {
-  const lifecycle = createUploadReviewBootstrapLifecycle();
+  const sessionEvents = new AbortController();
+  let disposed = false;
   // 组件化宿主等场景兜底：确保沉浸式文本审阅布局已声明，避免文档正文退化为纯文本。
   if (globalThis.UPLOAD_REVIEW_TEXT_LAYOUT !== 'immersive') {
     globalThis.UPLOAD_REVIEW_TEXT_LAYOUT = 'immersive';
   }
   // 抽屉宿主：跟踪内容滚动容器，覆盖层与选中气泡需跟随滚动或隐藏。
   const trackedScrollContainers = new Set();
-  const runtimeState = createUploadReviewRuntimeState(getReviewTarget());
-  const stateController = createUploadReviewStateController(runtimeState);
-  const bootstrapDom = createUploadReviewBootstrapDom(scope);
-  const {
-    uploadStage,
-    uploadBox,
-    fileInput,
-    taskQueue,
-    rollerTrack,
-    uploadMain,
-    uploadSub,
-    fileName,
-    reviewCanvas,
-    sideAddFile,
-    reviewSubtitle,
-    fileTabs,
-    fileInfoTitle,
-    fileInfoSummary,
-    warningList,
-    reviewContent,
-    reviewBody,
-    reviewSide,
-    reviewSideToggle,
-    tagPanel,
-    documentOutlinePanel,
-    documentOutline,
-    documentRemarkPanel,
-    confirmReviewBtn,
-    nextStepBtn,
-    sheetTabs,
-    templateNameInput,
-    templateSelect,
-    templateFileInput,
-    templateMessage,
-    tagInput,
-    tagList,
-    tagGroupList,
-    tagGroupInput,
-    addTagGroupBtn
-  } = bootstrapDom;
-  const taskTexts = ['正在接收上传文件', '正在识别文件类型', '正在建立上传任务', '正在推送至智能体工作流', '文件已进入处理队列'];
-  const taskCards = taskTexts.map((text) => {
-    const item = document.createElement('div');
-    item.className = 'roller-card is-hidden';
-    item.textContent = text;
-    rollerTrack.appendChild(item);
-    return item;
-  });
-  let uploadReviewBotRuntime = null;
-  lifecycle.addDisposer(() => taskCards.forEach(card => card.remove()));
-  let timer = null;
-  const timeoutHandles = new Set();
-  function setScopedTimeout(callback, delay) {
-    const handle = window.setTimeout(() => {
-      timeoutHandles.delete(handle);
-      if (lifecycle.isDisposed()) return;
-      callback();
-    }, delay);
-    timeoutHandles.add(handle);
-    return handle;
-  }
-  lifecycle.addDisposer(() => {
-    timeoutHandles.forEach(handle => window.clearTimeout(handle));
-    timeoutHandles.clear();
-  });
-  lifecycle.addDisposer(() => window.clearInterval(timer));
-  const reviewFiles = runtimeState.reviewFiles;
-  let documentExtractions = runtimeState.documentMetadata;
-  let metadataStateLoaded = runtimeState.metadataStateLoaded;
-  let activeEvidenceFocus = runtimeState.activeEvidenceFocus;
-  let activeTextSelection = runtimeState.activeTextSelection;
-  let textSelectionPopover = null;
-  const documentRemarks = runtimeState.documentRemarks;
-  let documentRemarksCollapsed = runtimeState.documentRemarksCollapsed;
-  let reviewSideExpanded = runtimeState.reviewSideExpanded;
-  let activeRemarkId = runtimeState.activeRemarkId;
-  let lastRenderedRemarkDocumentId = runtimeState.lastRenderedRemarkDocumentId;
-  let activeReviewIndex = runtimeState.activeReviewIndex;
-  let activeSheetIndex = runtimeState.activeSheetIndex;
-  let activeColumnIndex = runtimeState.activeColumnIndex;
-  let autoAlignEnabled = true;
-  let autoAlignRunning = runtimeState.autoAlignRunning;
-  let activeAnnotationController = null;
-  let tagSearchKeyword = '';
-  let activeFieldTagGroups = [];
-  let activeTagGroupName = '';
-  const TEMPLATE_STORAGE_KEY = `bon_field_mapping_templates_v2_${getReviewTarget() || 'unknown'}`;
-  const TEXT_SELECTION_TRANSFER_TYPE = 'application/x-meridian-text-selection';
-  const DOCUMENT_REMARK_STORAGE_KEY_PREFIX = 'bon_document_selection_remarks_v1_';
-  const DOCUMENT_REMARK_COLLAPSED_STORAGE_KEY_PREFIX = 'bon_document_remarks_collapsed_v1_';
-  const REVIEW_SIDE_EXPANDED_STORAGE_KEY_PREFIX = 'bon_review_side_expanded_v1_';
-
-    function setDocumentExtractions(value) {
-      documentExtractions = stateController.setDocumentMetadata(
-        value,
-        getReviewTarget(),
-        reviewDocuments().map(document => document.documentId)
-      );
-    }
-
-    function setActiveReviewIndexValue(value) {
-      activeReviewIndex = stateController.setActiveReviewIndex(value, reviewFiles.length);
-    }
-
-    function setActiveSheetIndexValue(value) {
-      const sheetCount = reviewFiles[activeReviewIndex]?.sheets?.length || 0;
-      activeSheetIndex = stateController.setActiveSheetIndex(value, sheetCount);
-    }
-
-    function setActiveColumnIndexValue(value) {
-      activeColumnIndex = stateController.setActiveColumnIndex(value);
-    }
-
-    function setActiveEvidenceFocusValue(value) {
-      activeEvidenceFocus = stateController.setActiveEvidenceFocus(value);
-    }
-
-    function setActiveTextSelectionValue(value) {
-      activeTextSelection = stateController.setActiveTextSelection(value);
-    }
-
-    function setDocumentRemarksCollapsedValue(value) {
-      documentRemarksCollapsed = stateController.setDocumentRemarksCollapsed(value);
-    }
-
-    function setReviewSideExpandedValue(value) {
-      reviewSideExpanded = stateController.setReviewSideExpanded(value);
-    }
-
-    function setAutoAlignRunningValue(value) {
-      autoAlignRunning = stateController.setAutoAlignRunning(value);
-    }
-
-    function setMetadataStateLoadedValue(value) {
-      metadataStateLoaded = stateController.setMetadataStateLoaded(value);
-    }
-
-    function setActiveRemarkIdValue(value) {
-      activeRemarkId = stateController.setActiveRemarkId(value);
-    }
-
-    function setLastRenderedRemarkDocumentIdValue(value) {
-      lastRenderedRemarkDocumentId = stateController.setLastRenderedRemarkDocumentId(value);
-    }
-
-    const mappingDraftStore = createMappingDraftStore({
-      target: getReviewTarget(),
-      read: key => readJson(key, null),
-      write: (key, value) => writeJson(key, value)
+  const uploadStage = document.querySelector('.upload-stage');
+    const uploadBox = document.getElementById('uploadBox');
+    const fileInput = document.getElementById('fileInput');
+    const taskQueue = document.getElementById('taskQueue');
+    const rollerWindow = document.getElementById('rollerWindow');
+    const rollerTrack = document.getElementById('rollerTrack');
+    const taskTexts = ['正在接收上传文件', '正在识别文件类型', '正在建立上传任务', '正在推送至智能体工作流', '文件已进入处理队列'];
+    const taskCards = taskTexts.map((text) => {
+      const item = document.createElement('div');
+      item.className = 'roller-card is-hidden';
+      item.textContent = text;
+      rollerTrack.appendChild(item);
+      return item;
     });
+    const uploadMain = document.getElementById('uploadMain');
+    const uploadSub = document.getElementById('uploadSub');
+    const fileName = document.getElementById('fileName');
+    const reviewCanvas = document.getElementById('reviewCanvas');
+    const sideAddFile = document.getElementById('sideAddFile');
+    let uploadReviewBotRuntime = null;
+    const reviewSubtitle = document.getElementById('reviewSubtitle');
+    const fileTabs = document.getElementById('fileTabs');
+    const fileInfoTitle = document.getElementById('fileInfoTitle');
+    const fileInfoSummary = document.getElementById('fileInfoSummary');
+    const warningList = document.getElementById('warningList');
+    const reviewContent = document.getElementById('reviewContent');
+    const reviewBody = document.getElementById('reviewBody');
+    const reviewSide = document.getElementById('reviewSide');
+    const reviewSideToggle = document.getElementById('reviewSideToggle');
+    const tagPanel = document.getElementById('tagPanel');
+    const documentOutlinePanel = document.getElementById('documentOutlinePanel');
+    const documentOutline = document.getElementById('documentOutline');
+    const documentRemarkPanel = document.getElementById('documentRemarkPanel');
+    const metadataReviewModal = document.getElementById('metadataReviewModal');
+    const metadataReviewHost = document.getElementById('metadataReviewHost');
+    const metadataToggleBtn = document.getElementById('metadataToggleBtn');
+    const confirmReviewBtn = document.getElementById('confirmReviewBtn');
+    const nextStepBtn = document.getElementById('nextStepBtn');
+    const sheetTabs = document.getElementById('sheetTabs');
+    const templateNameInput = document.getElementById('templateNameInput');
+    const templateSelect = document.getElementById('templateSelect');
+    const templateFileInput = document.getElementById('templateFileInput');
+    const templateMessage = document.getElementById('templateMessage');
+    const tagInput = document.getElementById('tagInput');
+    const tagList = document.getElementById('tagList');
+    const tagGroupList = document.getElementById('tagGroupList');
+    const tagGroupInput = document.getElementById('tagGroupInput');
+    const addTagGroupBtn = document.getElementById('addTagGroupBtn');
+    let timer = null;
+    let reviewFiles = [];
+    let documentExtractions = {
+      schemaVersion: 'document_metadata_v1',
+      fields: [],
+      errors: [],
+      validFieldCount: 0,
+      invalidFieldCount: 0
+    };
+    let metadataStateLoaded = false;
+    let activeEvidenceFocus = null;
+    let activeTextSelection = null;
+    let textSelectionPopover = null;
+    let documentRemarks = [];
+    let documentRemarksCollapsed = true;
+    let reviewSideExpanded = false;
+    let activeRemarkId = '';
+    let lastRenderedRemarkDocumentId = '';
+    let activeReviewIndex = 0;
+    let activeSheetIndex = 0;
+    let activeColumnIndex = 0;
+    let autoAlignEnabled = true;
+    let autoAlignRunning = false;
+    /** 提取流程进行中的标志：内部渲染更新不取消自身请求（避免 AbortError 吞掉对齐结果）。 */
+    let extractingMetadata = false;
+    let activeAnnotationController = null;
+    let tagSearchKeyword = '';
+    let activeFieldTagGroups = [];
+    let activeTagGroupName = '';
+    const TEMPLATE_STORAGE_KEY = `bon_field_mapping_templates_v2_${getReviewTarget() || 'unknown'}`;
+    const DOCUMENT_METADATA_STORAGE_KEY_PREFIX = 'bon_document_metadata_extractions_v1_';
+    const DRAFT_KEY_PREFIX = 'bon_mapping_draft_v2_';
+    const TEXT_SELECTION_TRANSFER_TYPE = 'application/x-meridian-text-selection';
+    const DOCUMENT_REMARK_STORAGE_KEY_PREFIX = 'bon_document_selection_remarks_v1_';
+    const DOCUMENT_REMARK_COLLAPSED_STORAGE_KEY_PREFIX = 'bon_document_remarks_collapsed_v1_';
+    const REVIEW_SIDE_EXPANDED_STORAGE_KEY_PREFIX = 'bon_review_side_expanded_v1_';
+
+    function closeMetadataReview() {
+      if (!metadataReviewModal || !metadataToggleBtn) return;
+      metadataReviewModal.hidden = true;
+      metadataToggleBtn.setAttribute('aria-expanded', 'false');
+      const fields = Array.isArray(documentExtractions.fields) ? documentExtractions.fields : [];
+      metadataToggleBtn.textContent = fields.length ? `查看元数据（${fields.length} 项）` : '查看元数据';
+    }
+
+    function toggleMetadataReview() {
+      if (!metadataReviewModal || !metadataToggleBtn || metadataToggleBtn.hidden) return;
+      const expanded = metadataReviewModal.hidden;
+      metadataReviewModal.hidden = !expanded;
+      metadataToggleBtn.setAttribute('aria-expanded', String(expanded));
+      const fields = Array.isArray(documentExtractions.fields) ? documentExtractions.fields : [];
+      metadataToggleBtn.textContent = expanded
+        ? '关闭元数据'
+        : (fields.length ? `查看元数据（${fields.length} 项）` : '查看元数据');
+    }
+
+    function syncMetadataReviewControl() {
+      if (!metadataReviewModal || !metadataToggleBtn) return;
+      const fields = Array.isArray(documentExtractions.fields) ? documentExtractions.fields : [];
+      const available = Boolean(reviewBody?.classList.contains('document-mode') && fields.length);
+      metadataToggleBtn.hidden = !available;
+      if (available) {
+        metadataToggleBtn.textContent = metadataReviewModal.hidden
+          ? `查看元数据（${fields.length} 项）`
+          : '关闭元数据';
+      } else {
+        closeMetadataReview();
+      }
+    }
+
+    function draftKey(fileName, sheetName, tableId = '') {
+      return `${DRAFT_KEY_PREFIX}${getReviewTarget()}::${tableId || 'unscoped'}::${fileName || ''}::${sheetName || ''}`;
+    }
 
     function snapshotTable(table) {
       const columns = [...table.querySelectorAll('.original-head th, .original-head td')]
@@ -239,12 +202,12 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
         label: input.value.trim() || ''
       })).filter(mapping => mapping.key || mapping.label);
       if (!mappings.length) return;
-      mappingDraftStore.save(
-        file.fileName,
-        sheet.sheetName,
-        file.tableId || '',
+      writeJson(draftKey(file.fileName, sheet.sheetName, file.tableId), {
+        tableId: file.tableId || '',
+        sheetName: sheet.sheetName || '',
+        savedAt: Date.now(),
         mappings
-      );
+      });
     }
 
     function saveMappingDraft() {
@@ -259,14 +222,34 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       persistDocumentMetadata();
     }
 
-    function restoreMappingDraft() {
+    // JSON 映射模板：读取优先级高于 localStorage 草稿缓存（静态文件可随时调整，绕开缓存/key 对不上的问题）。
+    let forecastMappingTemplatesCache = null;
+    let forecastMappingTemplatesLoading = null;
+    function loadForecastMappingTemplates() {
+      if (forecastMappingTemplatesCache) return Promise.resolve(forecastMappingTemplatesCache);
+      if (!forecastMappingTemplatesLoading) {
+        forecastMappingTemplatesLoading = fetch(`${import.meta.env.BASE_URL}data/forecast-mapping-templates.json`)
+          .then(response => (response.ok ? response.json() : null))
+          .then(data => { forecastMappingTemplatesCache = data; return data; })
+          .catch(() => null)
+          .finally(() => { forecastMappingTemplatesLoading = null; });
+      }
+      return forecastMappingTemplatesLoading;
+    }
+
+    async function restoreMappingDraft() {
       const file = reviewFiles[activeReviewIndex];
       const sheet = file?.sheets?.[activeSheetIndex];
-      const data = mappingDraftStore.load(
-        file?.fileName || '',
-        sheet?.sheetName || '',
-        file?.tableId || ''
-      );
+      let data = null;
+      try {
+        // 读取优先级：JSON 模板 > localStorage 草稿缓存
+        const templates = await loadForecastMappingTemplates();
+        const templateMappings = templates?.tables?.[file?.tableId]?.[sheet?.sheetName];
+        if (Array.isArray(templateMappings) && templateMappings.length) {
+          data = { tableId: file?.tableId || '', sheetName: sheet?.sheetName || '', savedAt: Date.now(), mappings: templateMappings, fromTemplate: true };
+        }
+      } catch { /* JSON 读取失败则走缓存 */ }
+      if (!data) data = readJson(draftKey(file?.fileName, sheet?.sheetName, file?.tableId), null);
       if (!data) return;
       try {
         if (!data.mappings?.length) return;
@@ -280,10 +263,8 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
           if (hasCanonicalTable && !validField && m.key !== '__ignore__') return;
           setMappingInput(inputs[m.columnIndex], m.key, validField?.label || m.label || getTagLabelByKey(m.key));
         });
-        templateMessage.textContent = `已恢复映射草稿（${new Date(data.savedAt).toLocaleTimeString()}）`;
-        setScopedTimeout(() => {
-          if (templateMessage.textContent.includes('草稿')) templateMessage.textContent = '';
-        }, 3000);
+        templateMessage.textContent = data.fromTemplate ? '已应用映射模板' : `已恢复映射草稿（${new Date(data.savedAt).toLocaleTimeString()}）`;
+        setTimeout(() => { if (templateMessage.textContent.includes('草稿') || templateMessage.textContent.includes('模板')) templateMessage.textContent = ''; }, 3000);
       } catch { /* ignore */ }
     }
     const DEFAULT_FIELD_TAG_GROUPS = [
@@ -371,9 +352,9 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
           window.clearInterval(timer);
           uploadMain.textContent = '文件已进入任务队列';
           uploadSub.textContent = '可继续点击方框上传新的文件';
-          setScopedTimeout(() => {
+          window.setTimeout(() => {
             taskQueue.classList.add('hide');
-            setScopedTimeout(() => taskQueue.classList.remove('show', 'hide'), 420);
+            window.setTimeout(() => taskQueue.classList.remove('show', 'hide'), 420);
           }, 1050);
           return;
         }
@@ -513,45 +494,52 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       return { fields: [...fields.values()] };
     }
 
-    const documentMetadataStateStore = createDocumentMetadataStateStore({
-      target: getReviewTarget(),
-      read: key => readJson(key, null),
-      write: (key, value) => writeJson(key, value),
-      getDocuments: reviewDocuments,
-      getSchema: documentMetadataSchema
-    });
+    function metadataStorageKey() {
+      return `${DOCUMENT_METADATA_STORAGE_KEY_PREFIX}${getReviewTarget()}`;
+    }
 
     function persistDocumentMetadata() {
-      const snapshot = documentMetadataStateStore.persist(documentExtractions);
-      runtimeState.documentMetadata = snapshot;
+      writeJson(metadataStorageKey(), {
+        ...documentExtractions,
+        target: getReviewTarget(),
+        documentIds: reviewDocuments().map(document => document.documentId),
+        updatedAt: new Date().toISOString()
+      });
     }
 
     function revalidateDocumentMetadata({ persist = false } = {}) {
-      setDocumentExtractions(documentMetadataStateStore.normalize(documentExtractions));
+      documentExtractions = normalizeMetadataExtractions(documentExtractions, reviewDocuments(), documentMetadataSchema());
       if (persist) persistDocumentMetadata();
       return documentExtractions;
     }
 
     function loadDocumentMetadataState() {
       if (metadataStateLoaded) return documentExtractions;
-      setMetadataStateLoadedValue(true);
-      const loaded = documentMetadataStateStore.load(documentExtractions);
-      if (loaded.restored) setDocumentExtractions(loaded.value);
+      metadataStateLoaded = true;
+      const stored = readJson(metadataStorageKey(), null);
+      const currentIds = new Set(reviewDocuments().map(document => document.documentId));
+      const storedIds = Array.isArray(stored?.documentIds) ? stored.documentIds : [];
+      const sameDocumentSet = !storedIds.length || storedIds.some(documentId => currentIds.has(documentId));
+      if (stored && sameDocumentSet) {
+        documentExtractions = normalizeMetadataExtractions(stored, reviewDocuments(), documentMetadataSchema());
+      } else {
+        // 无已保存快照时，先按当前 Agent 的 registry Schema 注入完整字段清单（值待提取），
+        // 避免文档模式元数据面板显示「当前 Agent 尚未提供字段定义」。
+        documentExtractions = normalizeMetadataExtractions(
+          { schemaVersion: 'document_metadata_v1', fields: [] },
+          reviewDocuments(),
+          documentMetadataSchema()
+        );
+      }
       return documentExtractions;
     }
 
-    function setDocumentMetadataResults(value, {
-      persist = true,
-      render = true,
-      abortAnnotation = true
-    } = {}) {
+    function setDocumentMetadataResults(value, { persist = true, render = true } = {}) {
       syncActiveReviewDocument();
-      setDocumentExtractions(documentMetadataStateStore.normalize(value));
-      setMetadataStateLoadedValue(true);
+      documentExtractions = normalizeMetadataExtractions(value, reviewDocuments(), documentMetadataSchema());
+      metadataStateLoaded = true;
       if (persist) persistDocumentMetadata();
-      if (render && reviewFiles[activeReviewIndex]?.document) {
-        renderActiveFile({ abortAnnotation });
-      }
+      if (render && reviewFiles[activeReviewIndex]?.document) renderActiveFile();
       return documentExtractions;
     }
 
@@ -574,10 +562,10 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       const targetIndex = findEvidenceDocumentIndex(reference);
       if (targetIndex < 0) return { found: false, reason: '未找到来源文档' };
       syncActiveReviewDocument();
-      setActiveEvidenceFocusValue(reference);
+      activeEvidenceFocus = reference;
       if (activeReviewIndex !== targetIndex) {
-        setActiveReviewIndexValue(targetIndex);
-        setActiveSheetIndexValue(0);
+        activeReviewIndex = targetIndex;
+        activeSheetIndex = 0;
         renderTabs();
         renderActiveFile();
       }
@@ -599,7 +587,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
 
     function loadDocumentRemarksState() {
       const data = readJson(remarksStorageKey(), []);
-      replaceArrayContents(documentRemarks, normalizeDocumentRemarks(data));
+      documentRemarks = Array.isArray(data) ? data : [];
       return documentRemarks;
     }
 
@@ -617,7 +605,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
 
     function loadReviewSideExpandedState() {
       const stored = readJson(reviewSideExpandedStorageKey(), null);
-      setReviewSideExpandedValue(stored == null ? false : Boolean(stored));
+      reviewSideExpanded = stored == null ? false : Boolean(stored);
       return reviewSideExpanded;
     }
 
@@ -626,7 +614,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
     }
 
     function setReviewSideExpanded(value, { persist = false } = {}) {
-      setReviewSideExpandedValue(value);
+      reviewSideExpanded = Boolean(value);
       if (persist) persistReviewSideExpandedState();
       if (reviewBody) reviewBody.classList.toggle('side-expanded', reviewSideExpanded);
       if (reviewSide) reviewSide.classList.toggle('is-expanded', reviewSideExpanded);
@@ -647,7 +635,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
 
     function loadDocumentRemarksCollapsedState() {
       // 批注栏进入文档时必须默认收起，避免 localStorage 中的历史展开状态污染新页面。
-      setDocumentRemarksCollapsedValue(true);
+      documentRemarksCollapsed = true;
       return documentRemarksCollapsed;
     }
 
@@ -656,7 +644,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
     }
 
     function setDocumentRemarksCollapsed(value) {
-      setDocumentRemarksCollapsedValue(value);
+      documentRemarksCollapsed = Boolean(value);
       persistDocumentRemarksCollapsedState();
       if (reviewBody) reviewBody.classList.toggle('remark-collapsed', documentRemarksCollapsed);
       if (documentRemarkPanel) documentRemarkPanel.classList.toggle('is-collapsed', documentRemarksCollapsed);
@@ -667,19 +655,44 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       setDocumentRemarksCollapsed(!documentRemarksCollapsed);
     }
 
+    function visibleDocumentRemarks() {
+      const documentId = reviewFiles[activeReviewIndex]?.document?.documentId || '';
+      return documentRemarks.filter(item => !documentId || item.reference?.documentId === documentId);
+    }
+
     function renderDocumentRemarks() {
       if (!documentRemarkPanel) return;
-      const documentId = reviewFiles[activeReviewIndex]?.document?.documentId || '';
-      const result = renderDocumentRemarkHtml({
-        remarks: documentRemarks,
-        documentId,
-        collapsed: documentRemarksCollapsed,
-        activeRemarkId
-      });
-      documentRemarkPanel.hidden = result.hidden;
+      const file = reviewFiles[activeReviewIndex];
+      if (!file?.document) {
+        documentRemarkPanel.hidden = true;
+        documentRemarkPanel.innerHTML = '';
+        return;
+      }
+      documentRemarkPanel.hidden = false;
       documentRemarkPanel.classList.toggle('is-collapsed', documentRemarksCollapsed);
       reviewBody?.classList.toggle('remark-collapsed', documentRemarksCollapsed);
-      documentRemarkPanel.innerHTML = result.html;
+      const remarks = visibleDocumentRemarks();
+      const escape = value => String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+      documentRemarkPanel.innerHTML = `
+        <div class="document-remark-head">
+          <strong>批注</strong>
+          <span>${remarks.length}</span>
+          <button class="document-remark-toggle" type="button" data-action="toggle-remarks-collapse" aria-label="收起或展开批注栏">${documentRemarksCollapsed ? '批注' : '收起'}</button>
+        </div>
+        <div class="document-remark-content">
+          ${remarks.length ? remarks.map(item => `
+            <article class="document-remark-card ${item.id === activeRemarkId ? 'is-active' : ''}" data-remark-id="${escape(item.id)}">
+              <div class="document-remark-quote" title="${escape(item.value || item.reference?.selectedText || item.reference?.quote || '')}">${escape(shortSelectionLabel(item.value || item.reference?.selectedText || item.reference?.quote || '', 54))}</div>
+              <div class="document-remark-note">${escape(item.note || '无备注内容')}</div>
+              <div class="document-remark-meta"><span>${escape(item.sectionTitle || '原文选区')}</span><button class="document-remark-remove" type="button" data-action="remove-remark">删除</button></div>
+            </article>
+          `).join('') : '<div class="document-remark-empty">选中正文后，可在弹窗中填写备注并加入这里；点击批注可回到原文位置。</div>'}
+        </div>
+      `;
     }
 
     function currentSectionTitle(reference = {}) {
@@ -704,8 +717,8 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
         sectionTitle: currentSectionTitle(payload.reference),
         createdAt: new Date().toISOString()
       };
-      replaceArrayContents(documentRemarks, [remark, ...documentRemarks]);
-      setActiveRemarkIdValue(id);
+      documentRemarks = [remark, ...documentRemarks];
+      activeRemarkId = id;
       persistDocumentRemarks();
       renderDocumentRemarks();
       focusDocumentEvidence(payload.reference);
@@ -715,8 +728,8 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
     }
 
     function removeDocumentRemark(id = '') {
-      replaceArrayContents(documentRemarks, documentRemarks.filter(item => item.id !== id));
-      if (activeRemarkId === id) setActiveRemarkIdValue('');
+      documentRemarks = documentRemarks.filter(item => item.id !== id);
+      if (activeRemarkId === id) activeRemarkId = '';
       persistDocumentRemarks();
       renderDocumentRemarks();
     }
@@ -724,7 +737,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
     function focusDocumentRemark(id = '') {
       const remark = documentRemarks.find(item => item.id === id);
       if (!remark?.reference) return;
-      setActiveRemarkIdValue(id);
+      activeRemarkId = id;
       renderDocumentRemarks();
       focusDocumentEvidence(remark.reference);
     }
@@ -842,18 +855,14 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
         event.dataTransfer.effectAllowed = 'copy';
         event.dataTransfer.setData(TEXT_SELECTION_TRANSFER_TYPE, JSON.stringify(activeTextSelection));
         event.dataTransfer.setData('text/plain', activeTextSelection.value || '');
-      }, { signal: lifecycle.signal });
-      chip?.addEventListener('dragend', () => clearTextDropReady(), { signal: lifecycle.signal });
-      popover.querySelector('.text-selection-close')?.addEventListener('click', () => hideTextSelectionPopover(), { signal: lifecycle.signal });
+      }, { signal: sessionEvents.signal });
+      chip?.addEventListener('dragend', () => clearTextDropReady(), { signal: sessionEvents.signal });
+      popover.querySelector('.text-selection-close')?.addEventListener('click', () => hideTextSelectionPopover(), { signal: sessionEvents.signal });
       popover.querySelector('.text-selection-add-note')?.addEventListener('click', () => {
         const noteInput = popover.querySelector('.text-selection-note');
         addSelectionRemark(noteInput?.value || '');
-      }, { signal: lifecycle.signal });
-      (scope || document.body).appendChild(popover);
-      lifecycle.addDisposer(() => {
-        popover.remove();
-        if (textSelectionPopover === popover) textSelectionPopover = null;
-      });
+      }, { signal: sessionEvents.signal });
+      document.body.appendChild(popover);
       textSelectionPopover = popover;
       return popover;
     }
@@ -883,13 +892,13 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       scrollableAncestors(reviewContent).forEach(scroller => {
         if (trackedScrollContainers.has(scroller)) return;
         trackedScrollContainers.add(scroller);
-        scroller.addEventListener('scroll', hideTextSelectionPopover, { signal: lifecycle.signal, passive: true });
+        scroller.addEventListener('scroll', hideTextSelectionPopover, { signal: sessionEvents.signal, passive: true });
       });
       popover.hidden = false;
     }
 
     function hideTextSelectionPopover() {
-      setActiveTextSelectionValue(null);
+      activeTextSelection = null;
       if (textSelectionPopover) textSelectionPopover.hidden = true;
     }
 
@@ -902,7 +911,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
           hideTextSelectionPopover();
           return;
         }
-        setActiveTextSelectionValue(payload);
+        activeTextSelection = payload;
         showTextSelectionPopover(payload, selection.getRangeAt(0));
       });
     }
@@ -912,7 +921,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
         const selection = globalThis.getSelection?.();
         const payload = buildTextSelectionPayload(selection);
         if (!payload || !selection?.rangeCount) return;
-        setActiveTextSelectionValue(payload);
+        activeTextSelection = payload;
         showTextSelectionPopover(payload, selection.getRangeAt(0));
       });
     }
@@ -922,7 +931,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       const selection = globalThis.getSelection?.();
       const payload = activeTextSelection || buildTextSelectionPayload(selection);
       if (!payload) return;
-      setActiveTextSelectionValue(payload);
+      activeTextSelection = payload;
       event.dataTransfer.effectAllowed = 'copy';
       event.dataTransfer.setData(TEXT_SELECTION_TRANSFER_TYPE, JSON.stringify(payload));
       event.dataTransfer.setData('text/plain', payload.value || '');
@@ -951,21 +960,19 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
     function payloadFromTextDrop(event) {
       const raw = event.dataTransfer?.getData(TEXT_SELECTION_TRANSFER_TYPE) || '';
       if (raw) {
-        try { return normalizeTextSelectionPayload(JSON.parse(raw)); }
+        try { return JSON.parse(raw); }
         catch { /* ignore */ }
       }
       const text = normalizeSelectedText(event.dataTransfer?.getData('text/plain') || '');
       if (!text) return null;
       if (activeTextSelection && normalizeSelectedText(activeTextSelection.value) === text) return activeTextSelection;
-      return normalizeTextSelectionPayload({
+      return {
         schemaVersion: 'manual_text_selection_v1',
         value: text,
         label: shortSelectionLabel(text),
-        reference: activeTextSelection?.reference
-          ? { ...activeTextSelection.reference, quote: text, selectedText: text }
-          : {},
+        reference: activeTextSelection?.reference ? { ...activeTextSelection.reference, quote: text, selectedText: text } : null,
         capturedAt: new Date().toISOString()
-      });
+      };
     }
 
     function handleReviewContentDragOver(event) {
@@ -1011,7 +1018,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
         evidence,
         ...evidenceList.filter(item => !(item.documentId === evidence.documentId && item.blockId === evidence.blockId && item.quote === evidence.quote))
       ].slice(0, 5);
-      setActiveEvidenceFocusValue(evidence);
+      activeEvidenceFocus = evidence;
       revalidateDocumentMetadata({ persist: true });
       renderActiveFile();
       appendGuideMessage(`已写入元数据「${field.label || field.key}」：${shortSelectionLabel(value, 60)}`);
@@ -1036,8 +1043,8 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       if (targetIndex < 0) return { found: false, reason: '未找到来源文档' };
       if (activeReviewIndex !== targetIndex) {
         syncActiveReviewDocument();
-        setActiveReviewIndexValue(targetIndex);
-        setActiveSheetIndexValue(0);
+        activeReviewIndex = targetIndex;
+        activeSheetIndex = 0;
         renderTabs();
         renderActiveFile();
       }
@@ -1113,7 +1120,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
     }
 
     function renderReview(files, append = false) {
-      const parsedFiles = normalizeReviewFiles(files.map((file, index) => {
+      const parsedFiles = files.map((file, index) => {
         const localSheets = Array.isArray(file.localSheets) ? file.localSheets : [];
         const spreadsheet = ['xlsx', 'xls', 'csv'].includes(extOf(file.fileName)) && localSheets.length > 0;
         const document = spreadsheet ? null : createDocumentModel({
@@ -1129,17 +1136,11 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
           sheets: spreadsheet ? localSheets : [],
           warnings: []
         };
-      })).map((file, index) => ({
-        ...file,
-        uploadId: file.uploadId || `review-file-${index + 1}`
-      }));
+      });
       const startIndex = reviewFiles.length;
-      replaceArrayContents(
-        reviewFiles,
-        append ? [...reviewFiles, ...parsedFiles] : parsedFiles
-      );
-      setActiveReviewIndexValue(append ? startIndex : 0);
-      setActiveSheetIndexValue(0);
+      reviewFiles = append ? [...reviewFiles, ...parsedFiles] : parsedFiles;
+      activeReviewIndex = append ? startIndex : 0;
+      activeSheetIndex = 0;
       loadDocumentMetadataState();
       loadDocumentRemarksState();
       loadReviewSideExpandedState();
@@ -1147,11 +1148,10 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       revalidateDocumentMetadata({ persist: false });
       reviewCanvas.classList.add('show');
       uploadStage.classList.add('hidden-after-review');
-      setDocumentRemarksCollapsedValue(true);
-      setLastRenderedRemarkDocumentIdValue('');
+      documentRemarksCollapsed = true;
+      lastRenderedRemarkDocumentId = '';
       renderTabs();
       renderActiveFile();
-      setReviewSideExpanded(false);
     }
 
     function renderTabs() {
@@ -1194,8 +1194,9 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       bindInlineSheetTabsEvents(container);
     }
 
-    function renderActiveFile({ abortAnnotation = true } = {}) {
-      if (abortAnnotation && autoAlignRunning) activeAnnotationController?.abort();
+    function renderActiveFile() {
+      if (autoAlignRunning && !extractingMetadata) activeAnnotationController?.abort();
+      hideCanvasLoading();
       clearEvidenceHighlight(reviewContent);
       hideTextSelectionPopover();
       const file = reviewFiles[activeReviewIndex];
@@ -1206,7 +1207,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       reviewBody?.classList.remove('parse-error-mode');
       reviewBody?.classList.toggle('document-mode', isTextDocument);
       reviewCanvas?.classList.toggle('document-mode', isTextDocument);
-      if (!isTextDocument) setLastRenderedRemarkDocumentIdValue('');
+      if (!isTextDocument) lastRenderedRemarkDocumentId = '';
       if (tagPanel) tagPanel.hidden = isTextDocument;
       if (documentOutlinePanel) documentOutlinePanel.hidden = !isTextDocument;
       if (documentRemarkPanel) documentRemarkPanel.hidden = !isTextDocument;
@@ -1219,8 +1220,10 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
         ? '<li>表格第一行上方已增加标准字段槽，可修改和添加字段。</li><li>原始表头和数据行只做展示，不由 AI 修改。</li>'
         : '<li>元数据由机器人页面提取，本画布负责表格化审阅、原文定位和跳转。</li>';
       reviewContent.innerHTML = '';
+      if (metadataReviewHost) metadataReviewHost.replaceChildren();
+      closeMetadataReview();
       renderSheetTabs(file, type);
-      setActiveColumnIndexValue(0);
+      activeColumnIndex = 0;
       if (isSheet) {
         reviewBody?.classList.remove('remark-collapsed');
         documentRemarkPanel?.classList.remove('is-collapsed');
@@ -1232,21 +1235,24 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
         reviewContent.appendChild(h);
         reviewContent.appendChild(renderTableBlock(sheet.block, type, file, sheet.sheetName));
         if (documentRemarkPanel) documentRemarkPanel.innerHTML = '';
-        setScopedTimeout(restoreMappingDraft, 0);
+        setTimeout(restoreMappingDraft, 0);
+        hydrateReviewImages(reviewContent);
         return;
       }
       renderDocumentOutline(documentOutline, file.document);
-      renderMetadataReviewTable(reviewContent, documentExtractions, { activeDocumentId: file.document?.documentId || '' });
+      renderMetadataReviewTable(metadataReviewHost, documentExtractions, { activeDocumentId: file.document?.documentId || '' });
+      syncMetadataReviewControl();
       renderDocumentCanvas(reviewContent, file.document, {
         renderTableBlock: block => renderTableBlock(block, type, file, '')
       });
       applyMetadataEvidenceMarkers(reviewContent, documentExtractions, { activeDocumentId: file.document?.documentId || '' });
+      hydrateReviewImages(reviewContent);
       const remarkDocumentId = file.document?.documentId || '';
       if (remarkDocumentId && remarkDocumentId !== lastRenderedRemarkDocumentId) {
-        setLastRenderedRemarkDocumentIdValue(remarkDocumentId);
+        lastRenderedRemarkDocumentId = remarkDocumentId;
       }
       // 每次进入/重渲染文档默认关闭批注抽屉；用户点击右侧「批注」tab 后再展开。
-      setDocumentRemarksCollapsedValue(true);
+      documentRemarksCollapsed = true;
       renderDocumentRemarks();
       if (activeEvidenceFocus?.documentId === file.document?.documentId) {
         requestAnimationFrame(() => highlightEvidence(reviewContent, activeEvidenceFocus));
@@ -1532,7 +1538,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       const index = Math.max(0, Math.min(columnIndex, inputs.length - 1));
       if (!inputs[index]) return;
       setMappingInput(inputs[index], key, label || getTagLabelByKey(key));
-      setActiveColumnIndexValue(index);
+      activeColumnIndex = index;
       inputs[index].classList.remove('ai-empty');
       setLowConfidenceBadge(inputs[index], false);
       markActiveColumn(table);
@@ -1552,23 +1558,27 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
     function getReviewTarget() {
       const queryTarget = new URLSearchParams(window.__UPLOAD_REVIEW_QUERY__ || window.location.search).get('target') || '';
       const target = window.REVIEW_TARGET ?? queryTarget;
-      return ['forecast', 'financing', 'analysis', 'audit', 'reimburse'].includes(target) ? target : '';
+      return isSupportedUploadReviewTarget(target) ? target : '';
     }
 
     function getReviewNextUrl() {
       const explicit = window.REVIEW_NEXT_PAGE_URL || nextStepBtn?.dataset?.nextUrl || '';
       if (explicit) return explicit;
       const target = getReviewTarget();
-      if (target === 'financing') return '融资管理.html?from=review';
-      if (target === 'analysis') return '经营分析看板.html?from=review';
-      if (target === 'forecast') return '资金预测.html?from=review';
-      return 'index.html';
+      // v3 为 hash 路由，跳转分析/业务页一律用 #/ 形式，避免落到旧的多页 HTML 路径。
+      if (target === 'financing') return '#/financing';
+      if (target === 'analysis') return '#/analysis';
+      if (target === 'forecast') return '#/forecast';
+      if (target === 'audit') return '#/audit';
+      if (target === 'reimburse') return '#/reimburse';
+      if (target === 'bill') return '#/bill';
+      return '#';
     }
 
     function mappingsFromHeaders(headers, file, sheetName) {
       const tableId = currentBusinessTableId(file, sheetName);
-      const draft = mappingDraftStore.load(file?.fileName || '', sheetName, tableId);
-      const savedMappings = draft?.mappings || [];
+      const draft = readJson(draftKey(file?.fileName, sheetName, tableId), null);
+      const savedMappings = Array.isArray(draft?.mappings) ? draft.mappings : [];
       return headers.map((sourceHeader, columnIndex) => {
         const saved = savedMappings.find(item => item.columnIndex === columnIndex);
         const field = metadataRegistry.matchField(getReviewTarget(), tableId, sourceHeader);
@@ -1589,7 +1599,12 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
     }
 
     function recordsFromRows(rows, mappings) {
-      return (rows || []).map(row => {
+      // 剔除误入数据的表头/标题行，防止把表头当数值参与计算（银行/科目列等）。
+      const { rows: dataRows, removedRowIndexes } = stripSheetHeaderRows(rows || [], mappings || []);
+      if (removedRowIndexes.length) {
+        console.debug(`[字段映射] 已剔除 ${removedRowIndexes.length} 行表头/标题行：`, removedRowIndexes);
+      }
+      return dataRows.map(row => {
         const record = {};
         mappings.forEach((mapping, columnIndex) => {
           if (mapping.key === '__ignore__') return;
@@ -1754,6 +1769,53 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       return reviewContent.querySelector('.review-table');
     }
 
+    function placeCanvasLoading(loading) {
+      const target = getActiveTable() || reviewContent;
+      const targetRect = target.getBoundingClientRect();
+      const canvasRect = reviewContent.getBoundingClientRect();
+      const left = Math.max(targetRect.left, canvasRect.left, 0);
+      const top = Math.max(targetRect.top, canvasRect.top, 0);
+      const right = Math.min(targetRect.right, canvasRect.right, window.innerWidth);
+      const bottom = Math.min(targetRect.bottom, canvasRect.bottom, window.innerHeight);
+      loading.style.left = `${left}px`;
+      loading.style.top = `${top}px`;
+      loading.style.width = `${Math.max(0, right - left)}px`;
+      loading.style.height = `${Math.max(0, bottom - top)}px`;
+    }
+
+    function showCanvasLoading(text = '请等待...') {
+      hideCanvasLoading();
+      const loading = document.createElement('div');
+      loading.className = 'canvas-loading';
+      const logo = document.createElement('div');
+      logo.className = 'canvas-loading-logo';
+      const message = document.createElement('div');
+      message.className = 'canvas-loading-text';
+      message.textContent = text;
+      loading.append(logo, message);
+      document.body.appendChild(loading);
+      placeCanvasLoading(loading);
+      window.addEventListener('resize', syncCanvasLoadingPosition, { signal: sessionEvents.signal });
+      window.addEventListener('scroll', syncCanvasLoadingPosition, { capture: true, signal: sessionEvents.signal });
+      // 抽屉宿主：滚动发生在内容容器内，需跟随其 scroll 事件，否则 loading 覆盖层位置错位。
+      scrollableAncestors(reviewContent).forEach(scroller => {
+        if (trackedScrollContainers.has(scroller)) return;
+        trackedScrollContainers.add(scroller);
+        scroller.addEventListener('scroll', syncCanvasLoadingPosition, { signal: sessionEvents.signal, passive: true });
+      });
+    }
+
+    function syncCanvasLoadingPosition() {
+      document.querySelectorAll('.canvas-loading').forEach(placeCanvasLoading);
+    }
+
+    function hideCanvasLoading() {
+      document.querySelectorAll('.canvas-loading').forEach(node => node.remove());
+      window.removeEventListener('resize', syncCanvasLoadingPosition);
+      window.removeEventListener('scroll', syncCanvasLoadingPosition, true);
+    }
+
+
     function getTagLabelByKey(key) {
       const groups = loadFieldTagGroups();
       for (const group of groups) {
@@ -1867,20 +1929,16 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
 
       const startReviewIndex = activeReviewIndex;
       const startSheetIndex = activeSheetIndex;
-      setAutoAlignRunningValue(true);
+      autoAlignRunning = true;
+      extractingMetadata = true;
       activeAnnotationController = new AbortController();
+      showCanvasLoading(isDocument ? 'AI 文档要素提取中...' : 'AI 辅助对齐中...');
       try {
         if (isDocument) {
           runtime?.appendMessage(`正在按 Section 分段识别文档要素：${activeDocument.sections?.filter(section => section.blockIds?.length).length || 0} 个 Section...`, 'bot');
           // AI 对齐只展示进度与结果摘要，不把 Workflow 的原始 JSON/解释性流输出到聊天窗口。
           const result = await extractActiveDocumentMetadata(activeDocument, {
-            signal: activeAnnotationController.signal,
-            batchSize: 4,
-            concurrency: 3,
-            onProgress: progress => {
-              const failed = progress.failedBatches ? `，失败 ${progress.failedBatches} 批` : '';
-              reviewSubtitle.textContent = `AI 文档要素提取中：已完成 ${progress.completedBatches}/${progress.totalBatches} 批${failed}`;
-            }
+            signal: activeAnnotationController.signal
           });
           if (activeReviewIndex !== startReviewIndex) {
             runtime?.appendMessage('AI 文档要素提取已完成，但当前已切换文件，结果未写入当前视图。', 'bot');
@@ -1888,8 +1946,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
           }
           const fields = result?.fields || [];
           const filledCount = fields.filter(field => String(field.normalizedValue ?? field.value ?? '').trim()).length;
-          const failedCount = result?.errors?.length || 0;
-          runtime?.appendMessage(`已完成当前文档的 Section 要素提取：识别 ${filledCount} 条，待确认 ${fields.length - filledCount} 条${failedCount ? `，${failedCount} 批失败可重试` : ''}。`, 'bot');
+          runtime?.appendMessage(`已完成当前文档的 Section 要素提取：识别 ${filledCount} 条，待确认 ${fields.length - filledCount} 条。`, 'bot');
           return result;
         }
 
@@ -1917,8 +1974,10 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
         runtime?.appendMessage(`AI 辅助对齐失败：${error.message}`, 'bot');
         return null;
       } finally {
-        setAutoAlignRunningValue(false);
+        autoAlignRunning = false;
+        extractingMetadata = false;
         activeAnnotationController = null;
+        hideCanvasLoading();
       }
     }
 
@@ -2003,25 +2062,10 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
         reviewContent.replaceChildren(errorNode);
         return;
       }
-      const metadataDocuments = reviewDocuments();
-      if (!metadataDocuments.length) return;
-      reviewSubtitle.textContent = 'AI 文档要素提取中：准备分批请求...';
       try {
-        await extractAllDocumentMetadata({
-          batchSize: 4,
-          concurrency: 3,
-          onProgress: progress => {
-            const failed = progress.failedBatches ? `，失败 ${progress.failedBatches} 批` : '';
-            const text = `AI 文档要素提取中：已完成 ${progress.completedBatches}/${progress.totalBatches} 批${failed}`;
-            reviewSubtitle.textContent = text;
-            uploadSub.textContent = text;
-          }
-        });
+        await extractAllDocumentMetadata();
       } catch (error) {
-        setDocumentExtractions({
-          ...documentExtractions,
-          errors: [...(documentExtractions.errors || []), `文稿元数据抽取失败：${error.message}`]
-        });
+        documentExtractions.errors = [...(documentExtractions.errors || []), `文稿元数据抽取失败：${error.message}`];
         persistDocumentMetadata();
         reviewSubtitle.textContent = '文档已解析，元数据抽取待重试';
       }
@@ -2058,7 +2102,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
     }
 
     function setActiveColumnIndex(value) {
-      setActiveColumnIndexValue(value);
+      activeColumnIndex = value;
     }
 
     function getActiveColumnIndex() {
@@ -2074,11 +2118,11 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
     }
 
     function setActiveReviewIndex(value) {
-      setActiveReviewIndexValue(value);
+      activeReviewIndex = value;
     }
 
     function setActiveSheetIndex(value) {
-      setActiveSheetIndexValue(value);
+      activeSheetIndex = value;
     }
 
     function bindReviewTableEvents(table) {
@@ -2101,16 +2145,18 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       fileInput,
       handleFiles,
       saveMappingDraft,
+      syncCanvasLoadingPosition,
       getReviewFiles,
       getActiveReviewIndex,
       setActiveReviewIndex,
       setActiveSheetIndex,
-      renderReview,
       renderTabs,
       renderActiveFile,
       handleReviewContentClick,
       handleDocumentOutlineClick,
       handleReviewContentBlur,
+      showCanvasLoading,
+      hideCanvasLoading,
       buildCurrentFieldPayload,
       createStreamingGuideMessage,
       runAutoAlignForActiveTable,
@@ -2152,14 +2198,6 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       templateFileInput,
       templateSelect,
       templateMessage,
-      renderApi: {
-        renderReview,
-        renderTabs,
-        renderActiveFile,
-        renderSheetTabs,
-        renderInlineSheetTabs,
-        renderDocumentRemarks
-      },
       buildTemplateFromActiveTable,
       storeTemplate,
       downloadJson,
@@ -2169,6 +2207,7 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
 
     window.uploadReviewPageApi = {
       saveMappingDraft,
+      syncCanvasLoadingPosition,
       handleFiles,
       handleReviewContentClick,
       handleDocumentOutlineClick,
@@ -2189,6 +2228,8 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
       focusDocumentEvidence,
       focusMetadataEvidence,
       focusDocumentOutline,
+      closeMetadataReview,
+      toggleMetadataReview,
       getActiveBusinessTableId: () => currentBusinessTableId(),
       setActiveBusinessTableId,
       applyTagToColumn,
@@ -2215,20 +2256,24 @@ export function mountUploadReviewBootstrap({ scope = null } = {}) {
 
     // 机器人页面可通过同源脚本调用 API，也可用自定义事件回传结构化元数据。
     function handleDocumentMetadataResults(event) {
-      if (!event.detail || lifecycle.isDisposed()) return;
+      if (!event.detail || disposed) return;
       setDocumentMetadataResults(event.detail);
     }
     window.addEventListener('meridian:document-metadata-results', handleDocumentMetadataResults, {
-      signal: lifecycle.signal
+      signal: sessionEvents.signal
     });
 
     return function disposeUploadReviewBootstrap() {
-      if (lifecycle.isDisposed()) return;
-      lifecycle.dispose();
+      if (disposed) return;
+      disposed = true;
+      sessionEvents.abort();
       window.clearInterval(timer);
       activeAnnotationController?.abort();
       activeAnnotationController = null;
+      hideCanvasLoading();
+      textSelectionPopover?.remove();
+      textSelectionPopover = null;
       clearEvidenceHighlight(reviewContent);
-      replaceArrayContents(reviewFiles, []);
+      reviewFiles = [];
     };
 }

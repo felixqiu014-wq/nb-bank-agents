@@ -77,6 +77,39 @@ function hasDocumentSource(record: UnknownRecord): boolean {
   return Boolean(firstString(record, ['fileName', 'filename', 'name', 'url', 'previewUrl']));
 }
 
+/** 反转义 FastGPT 工作流字符串（\n、\"、\\ 等）。 */
+export function decodeWorkflowString(value: string): string {
+  return String(value || '')
+    .replace(/\\n/g, '\n')
+    .replace(/\\r/g, '\r')
+    .replace(/\\t/g, '\t')
+    .replace(/\\"/g, '"')
+    .replace(/\\\//g, '/')
+    .replace(/\\\\/g, '\\');
+}
+
+/**
+ * 容错解析 FastGPT 工作流的 [{filename,url,text}] 载荷：
+ * 当 text 字段含未转义引号 / 换行导致 JSON.parse 失败时，用正则提取每对 filename/text，
+ * 避免把整段 JSON 骨架当正文渲染（review 页历史遗留的"filename/url 残留"）。
+ */
+export function looseParseWorkflowPayloadList(raw: string): WorkflowDocumentPayload[] {
+  const payloads: WorkflowDocumentPayload[] = [];
+  const itemRe = /\{\s*"filename"\s*:\s*"((?:[^"\\]|\\.)*)"[\s\S]*?"text"\s*:\s*"((?:[^"\\]|\\.)*)"[\s\S]*?\}/g;
+  let match: RegExpExecArray | null;
+  while ((match = itemRe.exec(String(raw || ''))) !== null) {
+    const markdown = normalizeDocumentMarkdown(decodeWorkflowString(match[2] || '')).trim();
+    if (!markdown) continue;
+    payloads.push({
+      fileName: decodeWorkflowString(match[1] || '').trim(),
+      previewUrl: '',
+      sourceKey: '',
+      markdown
+    });
+  }
+  return payloads;
+}
+
 /**
  * 把 Workflow 中的字符串、JSON 字符串、对象或嵌套数组统一还原成文档正文候选。
  * fallback 用于旧版 Workflow 只返回正文、不返回 filename/url 的情况。
@@ -112,8 +145,18 @@ export function extractWorkflowDocumentPayloads(
       const parsed = parseStructuredText(node);
       if (parsed !== null) {
         walk(parsed, inherited, true);
-      } else if (allowPlainText && hasDocumentSource(inherited)) {
-        pushPayload(node, inherited);
+      } else {
+        // JSON.parse 失败（text 含未转义字符）时容错提取 [{filename,text}] 骨架，
+        // 避免把整段 JSON 当正文（review 页历史遗留残留）。
+        const loose = looseParseWorkflowPayloadList(node);
+        if (loose.length) {
+          loose.forEach(payload => pushPayload(payload.markdown, {
+            ...inherited,
+            fileName: payload.fileName || firstString(inherited, ['fileName', 'filename', 'name'])
+          }));
+        } else if (allowPlainText && hasDocumentSource(inherited)) {
+          pushPayload(node, inherited);
+        }
       }
       return;
     }

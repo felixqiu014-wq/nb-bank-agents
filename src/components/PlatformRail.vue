@@ -1,6 +1,6 @@
 <template>
   <aside class="platform-rail">
-    <RouterLink class="platform-rail-logo" to="/" aria-label="宁波银行首页"><img src="/assets/bon-logo.png" alt="宁波银行标志" /></RouterLink>
+    <RouterLink class="platform-rail-logo" to="/" aria-label="平台首页"><img :src="platformLogo" alt="平台标志" /></RouterLink>
     <nav class="platform-rail-nav" aria-label="主导航">
       <RouterLink v-for="item in items" :key="item.key" :to="item.to" :class="{ active: activeKey === item.key }" :aria-current="activeKey === item.key ? 'page' : undefined">
         <span class="platform-rail-icon" aria-hidden="true">
@@ -22,13 +22,16 @@
 import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import { useAgentPlatform } from '../composables/useAgentPlatform';
+import { usePlatformAppearance } from '../composables/usePlatformAppearance';
 const props = withDefaults(defineProps<{ active?: string }>(), { active: 'agents' });
 const { user, canManageDepartment, canOperateAgents } = useAgentPlatform();
+const { platformLogo } = usePlatformAppearance();
 const activeKey = computed(() => ['tasks', 'department', 'platform', 'operator'].includes(props.active) ? props.active : 'agents');
 const items = computed(() => {
   if (user.value.roles.includes('operator') && !user.value.roles.includes('super_admin')) return [{ key: 'operator', icon: 'operator', label: 'Agent 运维', to: '/operator' }];
   const base = [{ key: 'agents', icon: 'agents', label: '我的 Agent', to: '/' }, { key: 'tasks', icon: 'tasks', label: '我的任务', to: '/tasks' }];
   if (canManageDepartment.value) base.push({ key: 'department', icon: 'department', label: '部门管理', to: '/department' });
+  if (canOperateAgents.value && user.value.roles.includes('super_admin')) base.push({ key: 'operator', icon: 'operator', label: 'Agent 运维', to: '/operator' });
   if (canOperateAgents.value && user.value.roles.includes('super_admin')) base.push({ key: 'platform', icon: 'platform', label: '平台管理', to: '/platform' });
   return base;
 });

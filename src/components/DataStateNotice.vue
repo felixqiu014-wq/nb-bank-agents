@@ -5,10 +5,6 @@
     <p>当前没有已确认的业务数据，请先完成资料上传与审阅。</p>
     <RouterLink class="data-state-action" :to="uploadRoute">上传资料</RouterLink>
   </section>
-  <div v-else class="data-state data-state-banner is-uploaded" role="status">
-    <strong>业务数据</strong>
-    <span>当前视图由已确认上传数据生成。</span>
-  </div>
 </template>
 
 <script setup lang="ts">

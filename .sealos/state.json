@@ -1,0 +1,70 @@
+{
+  "version": "1.0",
+  "last_deploy": {
+    "app_name": "nb-bank-agents-zlgrhqar",
+    "app_host": "nb-bank-agents-ofdlkzjh",
+    "namespace": "ns-44bchscw",
+    "region": "sealosgzg.site",
+    "image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260820-155734",
+    "docker_hub_user": null,
+    "repo_name": "nb-bank-agents",
+    "url": "https://nb-bank-agents-ofdlkzjh.sealosgzg.site",
+    "deployed_at": "2026-08-18T04:12:20.000Z",
+    "last_updated_at": "2026-08-20T08:06:43.000Z"
+  },
+  "history": [
+    {
+      "at": "2026-08-18T04:12:20.000Z",
+      "action": "deploy",
+      "image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260818-120200",
+      "method": "template-api",
+      "status": "success",
+      "note": "Template resources were created successfully; the initial workload still required an image architecture and pull-credential repair."
+    },
+    {
+      "at": "2026-08-18T04:48:16.000Z",
+      "action": "set-image",
+      "previous_image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260818-120200",
+      "image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260818-124432",
+      "method": "kubectl-set-image",
+      "status": "success",
+      "note": "Rebuilt for linux/amd64, refreshed the GHCR pull secret, and verified public HTTP readiness."
+    },
+    {
+      "at": "2026-08-18T06:19:28.000Z",
+      "action": "set-image",
+      "previous_image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260818-124432",
+      "image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260818-141449",
+      "method": "kubectl-set-image",
+      "status": "success",
+      "note": "Published generic role display names and migrated unchanged legacy names from browser storage."
+    },
+    {
+      "at": "2026-08-20T06:32:45.000Z",
+      "action": "set-image",
+      "previous_image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260818-141449",
+      "image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260820-142958",
+      "method": "kubectl-set-image",
+      "status": "success",
+      "note": "Rebuilt and deployed the current frontend changes, then verified rollout and public HTTP readiness."
+    },
+    {
+      "at": "2026-08-20T07:21:00.000Z",
+      "action": "set-image",
+      "previous_image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260820-142958",
+      "image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260820-151631",
+      "method": "kubectl-set-image",
+      "status": "success",
+      "note": "Rebuilt and deployed the current frontend changes, then verified rollout and public HTTP readiness."
+    },
+    {
+      "at": "2026-08-20T08:06:43.000Z",
+      "action": "set-image",
+      "previous_image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260820-151631",
+      "image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260820-155734",
+      "method": "kubectl-set-image",
+      "status": "success",
+      "note": "Rebuilt and deployed the current frontend changes, then verified rollout and public HTTP readiness."
+    }
+  ]
+}

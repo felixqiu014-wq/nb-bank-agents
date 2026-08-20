@@ -13,5 +13,3 @@ coverage
 .idea
 docs
 tests
-public/vendor
-

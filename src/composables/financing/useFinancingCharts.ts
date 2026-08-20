@@ -2,7 +2,7 @@
 
 import { ref, type Ref } from 'vue';
 import { ensureEcharts } from '../../utils/vendor-loader';
-import { escapeHtml } from '../../utils/text';
+import { createChartTooltip, formatCompactChartTooltip } from '../../utils/chart-tooltip';
 import type { FinancingStore } from '../../types/financing';
 
 export type FinancingInterestPeriod = 'month' | 'quarter' | 'half' | 'year';
@@ -55,37 +55,8 @@ export function useFinancingCharts({
   const getExposureRows = () => store.getBankExposure().slice(0, 8);
   const getEntityRows = () => store.getEntityDistribution().slice(0, 8);
 
-  function formatCompactAxisTooltip(params: unknown[] = []): string {
-    const items = Array.isArray(params) ? params : [params];
-    const title = getChartValue(items[0], 'axisValueLabel') || getChartValue(items[0], 'name');
-    const rows = items.map(item => {
-      const value = Number(getChartValue(item, 'value') ?? 0);
-      const marker = getChartValue(item, 'marker');
-      const seriesName = getChartValue(item, 'seriesName');
-      return `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;">
-        <span style="display:inline-flex;align-items:center;gap:5px;min-width:0;color:#5f6675;">${marker}<b style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(seriesName)}</b></span>
-        <strong style="flex:0 0 auto;color:#222735;font-family:monospace;">${Number.isFinite(value) ? value.toLocaleString('zh-CN') : escapeHtml(getChartValue(item, 'value'))}</strong>
-      </div>
-    `;
-    }).join('');
-    return `<div style="min-width:150px;max-width:220px;padding:2px 0;"><div style="margin-bottom:5px;color:#222735;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(title)}</div>${rows}</div>`;
-  }
-
-  function compactAxisTooltip(axisPointer: unknown = {}): Record<string, unknown> {
-    return {
-      trigger: 'axis',
-      axisPointer,
-      confine: true,
-      appendToBody: true,
-      className: 'financing-chart-tooltip',
-      backgroundColor: 'rgba(255,255,255,.98)',
-      borderColor: 'rgba(34,39,53,.14)',
-      borderWidth: 1,
-      padding: [8, 10],
-      extraCssText: 'max-width:240px;white-space:normal;box-shadow:0 14px 34px -22px rgba(34,39,53,.45);border-radius:4px;',
-      formatter: formatCompactAxisTooltip
-    };
+  function compactAxisTooltip(chartEl: HTMLElement | null, axisPointer: Record<string, unknown> = {}): Record<string, unknown> {
+    return createChartTooltip('axis', formatCompactChartTooltip, chartEl, axisPointer);
   }
 
   function createChart(element: HTMLElement | null, option: unknown): FinancingChartInstance | null {
@@ -97,7 +68,7 @@ export function useFinancingCharts({
 
   function renderExposureChart(): void {
     exposureChart = createChart(exposureEl.value, {
-      tooltip: compactAxisTooltip({ type: 'shadow' }),
+      tooltip: compactAxisTooltip(exposureEl.value, { type: 'shadow' }),
       legend: {
         bottom: 8, left: 'center', width: '88%', type: 'plain',
         itemGap: 18, itemWidth: 12, itemHeight: 8,
@@ -119,32 +90,11 @@ export function useFinancingCharts({
 
   function renderCompanyChart(): void {
     companyChart = createChart(companyEl.value, {
-      tooltip: {
-        trigger: 'item',
-        confine: true,
-        appendToBody: true,
-        className: 'financing-chart-tooltip',
-        backgroundColor: 'rgba(255,255,255,.98)',
-        borderColor: 'rgba(34,39,53,.14)',
-        borderWidth: 1,
-        padding: [8, 10],
-        extraCssText: 'max-width:240px;white-space:normal;box-shadow:0 14px 34px -22px rgba(34,39,53,.45);border-radius:4px;',
-        formatter: (params: unknown) => {
-          const name = getChartValue(params, 'name');
-          const value = Number(getChartValue(params, 'value') ?? 0);
-          const percent = getChartValue(params, 'percent');
-          const marker = getChartValue(params, 'marker');
-          return `<div style="min-width:140px;padding:2px 0;">
-        <div style="margin-bottom:4px;color:#222735;font-weight:700;">${marker} ${escapeHtml(name)}</div>
-        <div style="display:flex;justify-content:space-between;gap:14px;color:#5f6675;">
-          <span>融资余额</span><strong style="color:#222735;font-family:monospace;">${value.toLocaleString('zh-CN')} 万元</strong>
-        </div>
-        <div style="display:flex;justify-content:space-between;gap:14px;color:#5f6675;">
-          <span>占比</span><strong style="color:#222735;font-family:monospace;">${escapeHtml(percent)}%</strong>
-        </div>
-      </div>`;
-        }
-      },
+      tooltip: createChartTooltip('item', params => formatCompactChartTooltip(params, {
+        valueLabel: '融资余额',
+        valueSuffix: ' 万元',
+        extraRows: item => [{ label: '占比', value: `${getChartValue(item, 'percent')}%` }]
+      }), companyEl.value),
       legend: { bottom: 0, textStyle: baseText, itemWidth: 12, itemHeight: 8 },
       series: [{
         name: '授信企业分布', type: 'pie',
@@ -161,22 +111,6 @@ export function useFinancingCharts({
         }))
       }]
     });
-  }
-
-  function formatInterestTooltip(params: unknown[] = []): string {
-    const items = Array.isArray(params) ? params : [params];
-    const title = getChartValue(items[0], 'axisValueLabel') || getChartValue(items[0], 'name');
-    const rows = items.map(item => {
-      const value = Number(getChartValue(item, 'value') ?? 0);
-      const label = getChartValue(item, 'seriesName').replace('（柱）', '');
-      return `
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:4px;">
-        <span style="display:inline-flex;align-items:center;gap:5px;min-width:0;color:#5f6675;">${getChartValue(item, 'marker')}<b style="font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(label)}</b></span>
-        <strong style="flex:0 0 auto;color:#222735;font-family:monospace;">${Number.isFinite(value) ? value.toLocaleString('zh-CN') : escapeHtml(getChartValue(item, 'value'))}</strong>
-      </div>
-    `;
-    }).join('');
-    return `<div style="min-width:170px;max-width:230px;padding:2px 0;"><div style="margin-bottom:5px;color:#222735;font-weight:700;">${escapeHtml(title)}</div>${rows}</div>`;
   }
 
   function renderInterest(period: FinancingInterestPeriod): void {
@@ -196,18 +130,7 @@ export function useFinancingCharts({
     });
     if (!interestChart) {
       interestChart = createChart(interestEl.value, {
-        tooltip: {
-          trigger: 'axis',
-          confine: true,
-          appendToBody: true,
-          className: 'financing-chart-tooltip',
-          backgroundColor: 'rgba(255,255,255,.98)',
-          borderColor: 'rgba(34,39,53,.14)',
-          borderWidth: 1,
-          padding: [8, 10],
-          extraCssText: 'max-width:240px;white-space:normal;box-shadow:0 14px 34px -22px rgba(34,39,53,.45);border-radius:4px;',
-          formatter: formatInterestTooltip
-        },
+        tooltip: createChartTooltip('axis', params => formatCompactChartTooltip(params, { stripSeriesSuffix: '（柱）' }), interestEl.value),
         legend: {
           bottom: 8, left: 'center', width: '88%', type: 'scroll',
           itemGap: 14, itemWidth: 12, itemHeight: 8,

@@ -2,7 +2,7 @@
 // 状态 = 数据实例（按智能体 + confirmedAt 标识），流转：upload → review → analysis。
 // 纯函数 + localStorage 持久化，不依赖 Vue / DOM，可直接单元测试。
 
-export type AgentKey = 'financing' | 'forecast' | 'analysis' | 'audit' | 'reimburse';
+export type AgentKey = 'financing' | 'forecast' | 'analysis' | 'audit' | 'reimburse' | 'bill';
 export type TaskKind = 'upload' | 'review' | 'analysis';
 
 /** 已确认数据实例：审阅中 → 进入分析页后流转为 analysis。 */
@@ -47,7 +47,8 @@ export const TASK_AGENTS: TaskAgentMeta[] = [
   { key: 'forecast', label: '资金预测', href: '/forecast', icon: '测' },
   { key: 'analysis', label: '经营分析', href: '/analysis', icon: '析' },
   { key: 'audit', label: '辅助审核', href: '/audit', icon: '审' },
-  { key: 'reimburse', label: '发票报销', href: '/reimburse', icon: '票' }
+  { key: 'reimburse', label: '发票报销', href: '/reimburse', icon: '票' },
+  { key: 'bill', label: '票据管理', href: '/bill', icon: '据' }
 ];
 
 export const TARGET_TO_AGENT: Record<string, AgentKey> = {
@@ -55,7 +56,8 @@ export const TARGET_TO_AGENT: Record<string, AgentKey> = {
   forecast: 'forecast',
   analysis: 'analysis',
   audit: 'audit',
-  reimburse: 'reimburse'
+  reimburse: 'reimburse',
+  bill: 'bill'
 };
 
 export const TASK_STORE_KEY = 'agentNavState_v1';

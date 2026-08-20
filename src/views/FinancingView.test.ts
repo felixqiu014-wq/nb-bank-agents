@@ -103,7 +103,7 @@ describe('FinancingView 前端闭环', () => {
 
     await nextTick();
     expect(wrapper.text()).toContain('暂无可用业务数据');
-    expect(wrapper.text()).toContain('待上传');
+    expect(wrapper.text()).toContain('上传资料');
 
     await wrapper.get('.back-upload-btn').trigger('click');
     expect(wrapper.find('[data-test="upload-drawer"]').exists()).toBe(true);
@@ -112,9 +112,17 @@ describe('FinancingView 前端闭环', () => {
     await new Promise(resolve => setTimeout(resolve, 30));
     await nextTick();
 
-    expect(wrapper.text()).toContain('业务数据');
+    expect(wrapper.text()).toContain('存量融资总额');
     expect(wrapper.text()).not.toContain('暂无可用业务数据');
     expect(wrapper.find('.ledger-table tbody tr').exists()).toBe(true);
+
+    for (const key of ['nextDate', 'principal', 'interest', 'other'] as const) {
+      await wrapper.get(`.alert-mini[data-alert="${key}"]`).trigger('click');
+      await nextTick();
+      expect(wrapper.find('.financing-pivot-modal').exists()).toBe(true);
+      await wrapper.get('.financing-pivot-modal .close-btn').trigger('click');
+      await nextTick();
+    }
 
     const botConfig = agentBotOptions.buildConfig({
       id: 'financing',

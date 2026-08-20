@@ -11,6 +11,7 @@ export default tseslint.config(
       'dist/**',
       'node_modules/**',
       'public/vendor/**',
+      'old/**',
       'src/legacy/**',
       'src/pages/**'
     ]

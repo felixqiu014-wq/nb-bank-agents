@@ -1,0 +1,59 @@
+{
+  "target": "forecast",
+  "confirmedAt": "2026-08-19T08:00:00.000Z",
+  "tables": [
+    {
+      "tableId": "bankBalance",
+      "records": [
+        { "balanceDate": "2026-08-18", "accountName": "银行存款", "bookBalance": "28600000", "availableBalance": "28600000" },
+        { "balanceDate": "2026-08-18", "accountName": "履约保证金", "bookBalance": "1800000", "availableBalance": "1800000", "usageMark": "受限" }
+      ]
+    },
+    {
+      "tableId": "receivablePlan",
+      "records": [
+        { "field_1": "华东新能源汽车", "field_6": "6800000", "field_10": "2026-08-25" },
+        { "field_1": "浙江精密传动", "field_6": "4200000", "field_10": "2026-09-02" },
+        { "field_1": "宁波港机制造", "field_6": "3100000", "field_10": "2026-09-15" }
+      ]
+    },
+    {
+      "tableId": "payablePlan",
+      "records": [
+        { "field_1": "常州合金材料", "field_6": "5200000", "field_10": "2026-08-27" },
+        { "field_1": "华南设备供应商", "field_6": "3600000", "field_10": "2026-09-06" }
+      ]
+    },
+    {
+      "tableId": "billAsset",
+      "records": [
+        { "field_1": "BN20260818001", "field_5": "2800000" },
+        { "field_1": "BN20260818002", "field_5": "1600000" }
+      ]
+    },
+    {
+      "tableId": "forecastCredit",
+      "records": [
+        { "field_1": "招商银行", "field_3": "18000000", "field_4": "7200000", "field_5": "10800000" },
+        { "field_1": "浦发银行", "field_3": "12000000", "field_4": "4500000", "field_5": "7500000" }
+      ]
+    },
+    {
+      "tableId": "cashflowEvent",
+      "records": [
+        { "field_1": "起始可用资金", "field_2": "28600000" },
+        { "field_1": "安全线", "field_2": "12000000" },
+        { "field_1": "已批未提授信", "field_2": "18300000" },
+        { "field_1": "票据资产存量", "field_2": "4400000" },
+        { "field_1": "预测起始日", "field_2": "2026-08-19" },
+        { "field_1": "2026-08-20", "field_2": "流入", "field_3": "经营活动", "field_4": "客户回款", "field_5": "4600000" },
+        { "field_1": "2026-08-22", "field_2": "流出", "field_3": "经营活动", "field_4": "工资及社保", "field_5": "-2100000" },
+        { "field_1": "2026-08-27", "field_2": "流出", "field_3": "经营活动", "field_4": "供应商付款", "field_5": "-5200000" },
+        { "field_1": "2026-09-01", "field_2": "流入", "field_3": "投资活动", "field_4": "理财到期", "field_5": "1800000" },
+        { "field_1": "2026-09-05", "field_2": "流出", "field_3": "投资活动", "field_4": "设备采购", "field_5": "-3800000" },
+        { "field_1": "2026-09-10", "field_2": "流出", "field_3": "筹资活动", "field_4": "贷款还本", "field_5": "-2400000" },
+        { "field_1": "2026-09-18", "field_2": "流入", "field_3": "筹资活动", "field_4": "授信提款", "field_5": "5000000" }
+      ]
+    }
+  ]
+}

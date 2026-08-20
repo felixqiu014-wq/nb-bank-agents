@@ -67,10 +67,10 @@
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 import { sanitizeDomTemplateHtml } from '../../utils/html';
 import { useFinancingInsights } from '../../composables/financing/useFinancingInsights';
-import type { FinancingStore } from '../../types/financing';
+import type { FinancingAlertKey, FinancingStore } from '../../types/financing';
 
 const props = defineProps<{ store: FinancingStore }>();
-const emit = defineEmits<{ 'alert-detail': [key: string] }>();
+const emit = defineEmits<{ 'alert-detail': [key: FinancingAlertKey] }>();
 
 const kpiTotal = ref<HTMLElement | null>(null);
 const kpiCost = ref<HTMLElement | null>(null);
@@ -85,7 +85,7 @@ const diversificationGrade = ref<HTMLElement | null>(null);
 const diversificationText = ref<HTMLElement | null>(null);
 const riskAnalysisText = ref<HTMLElement | null>(null);
 
-const alertKeys = ['nextDate', 'principal', 'interest', 'other'] as const;
+const alertKeys: FinancingAlertKey[] = ['nextDate', 'principal', 'interest', 'other'];
 const alertLabels: Record<(typeof alertKeys)[number], string> = {
   nextDate: '下一个到期日',
   principal: '到期本金',

@@ -85,7 +85,7 @@
 
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { useRouter } from 'vue-router';
+import { useRouter, type RouteLocationRaw } from 'vue-router';
 import PlatformHeader from '../components/PlatformHeader.vue';
 import PlatformRail from '../components/PlatformRail.vue';
 import UiButton from '../components/ui/UiButton.vue';
@@ -118,10 +118,17 @@ const selectedAgentRuntime = computed(() => selectedAgent.value ? aiConfig.bots[
 function openAgentIntro(agentKey: string): void { selectedAgentKey.value = agentKey; }
 function closeAgentIntro(): void { selectedAgentKey.value = null; }
 function formatTokenCount(value: number): string { return `${value.toLocaleString('zh-CN')} tokens`; }
+const demoEntryRoutes: Record<string, RouteLocationRaw> = {
+  financing: { name: 'financing', query: { demo: '1' } },
+  forecast: { name: 'forecast', query: { demo: '1' } },
+  analysis: { name: 'analysis', query: { demo: '1' } },
+  bill: { name: 'bill', query: { demo: '1' } },
+  audit: { name: 'audit', query: { demo: '1' } }
+};
 function enterSelectedAgent(): void {
   const agent = selectedAgent.value;
   if (!agent) return;
   runAgent(agent);
-  router.push(agent.route);
+  router.push(demoEntryRoutes[agent.key] || agent.route);
 }
 </script>

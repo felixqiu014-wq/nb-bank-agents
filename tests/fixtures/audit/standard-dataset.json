@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "metadataVersion": "demo",
+  "target": "audit",
+  "confirmedAt": "2026-08-19T08:00:00.000Z",
+  "files": [
+    { "name": "demo-融资申请材料.md", "status": "confirmed" }
+  ],
+  "documents": [
+    {
+      "documentId": "demo-audit-application",
+      "fileName": "融资申请材料.md",
+      "fileType": "text/markdown",
+      "rawMarkdown": "# 融资申请材料\n\n## 申请主体\n\n宁波精密制造有限公司\n\n## 申请事项\n\n申请流动资金贷款 2,000 万元，用于补充三季度采购及生产经营周转。\n\n## 关键要素\n\n- 申请金额：2,000 万元\n- 申请期限：12 个月\n- 还款来源：经营回款及销售收入\n- 担保方式：保证担保\n\n## 财务情况\n\n最近一期营业收入 18,600 万元，经营活动现金流为 1,240 万元；资产负债率 61.8%。\n\n## 申请结论\n\n申请材料已按演示场景整理，供审核流程查看。"
+    }
+  ],
+  "tables": [],
+  "extractions": { "schemaVersion": "demo", "fields": [], "errors": [] }
+}

@@ -69,6 +69,28 @@ export const v2BotConfigs: Record<string, BotConfig> = {
       ]
     },
 
+    bill: {
+      id: 'bill',
+      ui: {
+        title: '票据助手',
+        subtitle: '回答票据台账、到期预警与状态流转类问题。',
+        avatar: 'assets/bon-logo.png',
+        placeholder: '如：本月有哪些票据到期？',
+        welcome: '您好，我是票据助手。可以查看本月到期、逾期票据、已贴现明细和承兑人集中度。',
+        mode: 'popover',
+        placement: 'bottom-right',
+        markdown: true,
+        upload: false
+      },
+      transport: { type: 'fastgpt', configKey: 'FASTGPT_CONFIG', stream: true, detail: false },
+      capabilities: ['fastgpt-chat', 'quick-actions', 'markdown-render'],
+      quickActions: [
+        { label: '本月有哪些票据到期？', type: 'prompt' },
+        { label: '哪些票据已经逾期？', type: 'prompt' },
+        { label: '承兑人集中度最高的是谁？', type: 'prompt' }
+      ]
+    },
+
     reimburse: {
       id: 'reimburse',
       ui: {

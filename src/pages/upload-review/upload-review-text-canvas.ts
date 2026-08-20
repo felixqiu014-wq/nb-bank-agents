@@ -247,7 +247,7 @@ export function renderDocumentCanvas(
   (documentModel.blocks || []).forEach(block => {
     if (block.blockId) blockMap.set(block.blockId, block);
   });
-  (documentModel.sections || []).forEach((section, sectionIndex) => {
+  (documentModel.sections || []).forEach(section => {
     const blocks = (section.blockIds || [])
       .map(blockId => blockMap.get(blockId))
       .filter((block): block is CanvasBlock => Boolean(block));
@@ -263,7 +263,6 @@ export function renderDocumentCanvas(
     sectionHead.className = 'document-section-head';
     sectionHead.dataset.sectionId = section.sectionId;
     sectionHead.dataset.action = 'focus-outline-section';
-    sectionHead.innerHTML = `<span class="document-section-index">Section ${String(sectionIndex + 1).padStart(2, '0')}</span>`;
     const sectionTitle = document.createElement('strong');
     sectionTitle.className = 'document-section-title';
     sectionTitle.textContent = section.title || '文档正文';
