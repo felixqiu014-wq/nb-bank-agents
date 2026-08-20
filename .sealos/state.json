@@ -5,12 +5,12 @@
     "app_host": "nb-bank-agents-ofdlkzjh",
     "namespace": "ns-44bchscw",
     "region": "sealosgzg.site",
-    "image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260820-155734",
+    "image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260820-170148",
     "docker_hub_user": null,
     "repo_name": "nb-bank-agents",
     "url": "https://nb-bank-agents-ofdlkzjh.sealosgzg.site",
     "deployed_at": "2026-08-18T04:12:20.000Z",
-    "last_updated_at": "2026-08-20T08:06:43.000Z"
+    "last_updated_at": "2026-08-20T09:04:28.000Z"
   },
   "history": [
     {
@@ -65,6 +65,15 @@
       "method": "kubectl-set-image",
       "status": "success",
       "note": "Rebuilt and deployed the current frontend changes, then verified rollout and public HTTP readiness."
+    },
+    {
+      "at": "2026-08-20T09:04:28.000Z",
+      "action": "set-image",
+      "previous_image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260820-155734",
+      "image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260820-170148",
+      "method": "kubectl-set-image",
+      "status": "success",
+      "note": "Rebuilt and deployed the latest mapping knowledge preview changes, then verified rollout and public HTTP readiness."
     }
   ]
 }
