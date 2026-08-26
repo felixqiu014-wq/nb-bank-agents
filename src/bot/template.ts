@@ -3,11 +3,10 @@
 
 import { escapeHtml } from '../utils/text';
 import type { BotConfig, BotQuickAction } from '../types/bot';
-import { getPlatformAppearance } from '../domain/platform-appearance';
 
 export function renderBotTemplate(config: BotConfig): string {
   const ui = config.ui;
-  const robotLogo = getPlatformAppearance().robotLogo;
+  const robotLogo = ui.avatar;
   const mode = token(ui.mode || 'popover');
   const placement = token(ui.placement || 'bottom-right');
   return `

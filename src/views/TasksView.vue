@@ -10,23 +10,29 @@
           <span class="task-count">{{ tasks.length }} 条记录</span>
         </div>
 
-        <div v-if="tasks.length" class="task-list">
-          <article v-for="task in tasks" :key="task.taskId" class="task-row task-record" :class="{ 'is-selected': selectedTaskId === task.taskId }">
-            <button class="task-record-summary" type="button" @click="openDetail(task.taskId)">
-              <span class="task-record-agent">{{ task.agentName }}</span>
-              <strong>{{ task.result?.title || `${task.agentName}任务结果` }}</strong>
-              <span class="task-record-meta">{{ task.stage }} · {{ task.owner }} · 更新于 {{ formatTime(task.updatedAt) }}</span>
-              <span v-if="task.status === 'running'" class="task-progress" :aria-label="`分析进度 ${task.progress}%`">
-                <span class="task-progress-label"><span>分析进度</span><strong>{{ task.progress }}%</strong></span>
-                <span class="task-progress-track" role="progressbar" :aria-valuenow="task.progress" aria-valuemin="0" aria-valuemax="100"><i :style="{ width: `${task.progress}%` }"></i></span>
-              </span>
-            </button>
-            <span class="task-status" :class="{ done: task.status === 'completed', running: task.status === 'running' }">{{ statusLabel(task.status) }}</span>
-            <div class="task-record-actions">
-              <UiButton size="sm" @click="openDetail(task.taskId)">查看详情</UiButton>
-              <UiButton v-if="task.status === 'awaiting_confirmation'" variant="primary" size="sm" @click="confirmTask(task.taskId)">确认结果</UiButton>
+        <div v-if="tasks.length" class="task-category-list">
+          <section v-for="group in taskGroups" :key="group.category" class="task-category-section" :aria-label="`${group.category}任务`">
+            <div class="platform-section-head task-category-head"><div><h3>{{ group.category }}</h3></div><span>{{ group.tasks.length }} 条任务</span></div>
+            <div v-if="group.tasks.length" class="task-list">
+              <article v-for="task in group.tasks" :key="task.taskId" class="task-row task-record" :class="{ 'is-selected': selectedTaskId === task.taskId }">
+                <button class="task-record-summary" type="button" @click="openDetail(task.taskId)">
+                  <span class="task-record-agent">{{ task.agentName }}</span>
+                  <strong>{{ task.result?.title || `${task.agentName}任务结果` }}</strong>
+                  <span class="task-record-meta">{{ task.stage }} · {{ task.owner }} · 更新于 {{ formatTime(task.updatedAt) }}</span>
+                  <span v-if="task.status === 'running'" class="task-progress" :aria-label="`分析进度 ${task.progress}%`">
+                    <span class="task-progress-label"><span>分析进度</span><strong>{{ task.progress }}%</strong></span>
+                    <span class="task-progress-track" role="progressbar" :aria-valuenow="task.progress" aria-valuemin="0" aria-valuemax="100"><i :style="{ width: `${task.progress}%` }"></i></span>
+                  </span>
+                </button>
+                <span class="task-status" :class="{ done: task.status === 'completed', running: task.status === 'running' }">{{ statusLabel(task.status) }}</span>
+                <div class="task-record-actions">
+                  <UiButton size="sm" @click="openDetail(task.taskId)">查看详情</UiButton>
+                  <UiButton v-if="task.status === 'awaiting_confirmation'" variant="primary" size="sm" @click="confirmTask(task.taskId)">确认结果</UiButton>
+                </div>
+              </article>
             </div>
-          </article>
+            <div v-else class="task-category-empty">暂无任务</div>
+          </section>
         </div>
         <div v-else class="empty-state">暂无任务记录</div>
       </section>
@@ -38,7 +44,7 @@
           <div>
             <span class="task-detail-kicker">任务详情</span>
             <h2 id="task-detail-title">{{ selectedTask.agentName }}</h2>
-            <p>{{ selectedAgent?.category || 'Agent 任务' }} · {{ selectedAgent?.version || '当前版本' }}</p>
+            <p>{{ selectedAgent?.category || 'Agent 任务' }}</p>
           </div>
           <button class="task-detail-close" type="button" aria-label="关闭任务详情" @click="closeDetail">×</button>
         </header>
@@ -107,6 +113,7 @@ import PlatformRail from '../components/PlatformRail.vue';
 import UiButton from '../components/ui/UiButton.vue';
 import { useAgentPlatform } from '../composables/useAgentPlatform';
 import type { TaskRunStatus } from '../domain/agent-platform';
+import { AGENT_CATEGORY_BY_KEY, AGENT_CATEGORY_ORDER } from '../domain/agent-identity';
 
 const router = useRouter();
 const { tasks, agents, departments, confirmTask } = useAgentPlatform();
@@ -115,6 +122,8 @@ const selectedTask = computed(() => tasks.value.find(task => task.taskId === sel
 const selectedAgent = computed(() => selectedTask.value ? agents.value.find(agent => agent.key === selectedTask.value?.agentKey) : null);
 const departmentName = computed(() => departments.value.find(department => department.departmentId === selectedTask.value?.departmentId)?.name || '未指定部门');
 const resultStatusLabel = computed(() => selectedTask.value?.result?.status === 'confirmed' ? '已确认' : selectedTask.value?.result?.status === 'failed' ? '处理失败' : '待确认');
+const taskGroups = computed(() => AGENT_CATEGORY_ORDER
+  .map(category => ({ category, tasks: tasks.value.filter(task => AGENT_CATEGORY_BY_KEY[task.agentKey] === category) })));
 
 function openDetail(taskId: string): void { selectedTaskId.value = taskId; }
 function closeDetail(): void { selectedTaskId.value = null; }

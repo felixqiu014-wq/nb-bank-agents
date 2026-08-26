@@ -36,6 +36,21 @@ describe('agent platform domain', () => {
     expect(canUseAgent(ROLE_USERS.operator, financing, DEFAULT_DEPARTMENT_POLICY)).toBe(false);
   });
 
+  it('uses the requested public names and categories for built-in agents', () => {
+    expect(Object.fromEntries(AGENT_MANIFESTS.filter(agent => agent.key !== 'reimburse').map(agent => [agent.key, [agent.name, agent.category]]))).toEqual({
+      financing: ['融资管理助手', '资金'],
+      forecast: ['资金头寸管理', '资金'],
+      analysis: ['数据指标动态看板', '经营分析'],
+      bill: ['票据管理助手', '资金'],
+      audit: ['方案预审', '定制']
+    });
+  });
+
+  it('migrates saved built-in identities to the current public names', () => {
+    localStorage.setItem(PLATFORM_STORAGE_KEYS.agents, JSON.stringify([{ ...AGENT_MANIFESTS[0], name: '融资管理', category: '资金管理' }]));
+    expect(loadAgentRegistry().find(agent => agent.key === 'financing')).toMatchObject({ name: '融资管理助手', category: '资金' });
+  });
+
   it('allows super admins to use published agents regardless of department policy', () => {
     const financing = AGENT_MANIFESTS.find(agent => agent.key === 'financing')!;
     const policy = { departmentId: 'finance', enabledAgentKeys: [] };

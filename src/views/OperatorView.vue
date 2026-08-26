@@ -9,12 +9,11 @@
       </section>
 
       <table class="platform-table">
-        <thead><tr><th>Agent</th><th>模板</th><th>当前版本</th><th>状态</th><th>负责人</th><th>操作</th></tr></thead>
+        <thead><tr><th>Agent</th><th>模板</th><th>状态</th><th>负责人</th><th>操作</th></tr></thead>
         <tbody>
           <tr v-for="agent in operatorAgents" :key="agent.key">
             <td><strong>{{ agent.name }}</strong><div class="table-subtext">{{ agent.shortDescription }}</div></td>
             <td>{{ templateLabel(agent.template) }}</td>
-            <td>{{ agent.version }}</td>
             <td><span class="ops-badge" :class="{ 'is-testing': agent.status === 'testing', 'is-pending': agent.status === 'pending-release' }">{{ statusLabel(agent.status) }}</span></td>
             <td>{{ agent.owner }}</td>
             <td>
@@ -57,7 +56,7 @@
         </div>
 
         <div v-else-if="modal === 'logs' && selectedAgent" class="ops-modal-body">
-          <div class="ops-log-summary"><div><strong>{{ selectedAgent.name }}</strong><span>{{ selectedAgent.version }} · {{ selectedAgent.owner }}</span></div><span class="ops-badge">最近 24 小时</span></div>
+          <div class="ops-log-summary"><div><strong>{{ selectedAgent.name }}</strong><span>{{ selectedAgent.owner }}</span></div><span class="ops-badge">最近 24 小时</span></div>
           <div class="ops-log-list">
             <div v-for="entry in logEntries" :key="entry.id" class="ops-log-row"><time>{{ entry.time }}</time><span class="ops-log-level" :class="`is-${entry.level.toLowerCase()}`">{{ entry.level }}</span><p>{{ entry.message }}</p></div>
           </div>
@@ -98,8 +97,8 @@ const sampleCompletedAt = ref('');
 let toastTimer: number | undefined;
 
 const recentTests = ref<RecentTest[]>([
-  { id: 'recent-financing', name: '融资资料主流程', agent: '融资管理 v1.2', time: '今天 09:42', status: '通过' },
-  { id: 'recent-audit', name: '审核意见输出', agent: '申请辅助审核 v1.3', time: '昨天 16:18', status: '通过' }
+  { id: 'recent-financing', name: '融资资料主流程', agent: '融资管理助手', time: '今天 09:42', status: '通过' },
+  { id: 'recent-audit', name: '审核意见输出', agent: '方案预审', time: '昨天 16:18', status: '通过' }
 ]);
 const selectedAgent = computed(() => operatorAgents.value.find(agent => agent.key === selectedAgentKey.value) || null);
 const modalTitle = computed(() => modal.value === 'test' ? `测试结果 · ${selectedAgent.value?.name || ''}` : `运行日志 · ${selectedAgent.value?.name || ''}`);
@@ -110,7 +109,7 @@ function checksForAgent(agent: AgentManifest | null): SampleCheck[] {
   const mappingTemplate = templates.find(template => template.id === savedConfig.mappingTemplateId) || templates[0];
   const mapping = mappingTemplate ? mappingTemplateStats(mappingTemplate) : { totalFields: 0, mappedFields: 0, coverage: 100, requiredMappedFields: 0, requiredFields: 0, canRun: true };
   return [
-    { name: '模板加载', detail: `${templateLabel(agent.template)}模板和版本 ${agent.version} 已载入`, passed: true },
+    { name: '模板加载', detail: `${templateLabel(agent.template)}模板已载入`, passed: true },
     { name: '基本资料', detail: `${agent.name} 的名称和副标题已配置`, passed: Boolean(agent.name.trim() && agent.shortDescription.trim()) },
     { name: '提示词与知识库', detail: `系统提示词已配置，已挂载 ${savedConfig.knowledgeBaseIds.length} 个知识库来源`, passed: Boolean(savedConfig.prompt.system.trim() && savedConfig.knowledgeBaseIds.length) },
     { name: '数据映射覆盖度', detail: mapping.totalFields ? `必选字段 ${mapping.requiredMappedFields}/${mapping.requiredFields}，总覆盖度 ${mapping.coverage}%` : '当前入口不要求数据映射模板', passed: mapping.totalFields === 0 || mapping.canRun },
@@ -120,7 +119,7 @@ function checksForAgent(agent: AgentManifest | null): SampleCheck[] {
 const sampleChecks = computed<SampleCheck[]>(() => checksForAgent(selectedAgent.value));
 const samplePassed = computed(() => sampleChecks.value.length > 0 && sampleChecks.value.every(check => check.passed));
 const logEntries = computed<LogEntry[]>(() => selectedAgent.value ? [
-  { id: `${selectedAgent.value.key}-1`, time: '10:32:18', level: 'INFO', message: `加载 ${selectedAgent.value.name} ${selectedAgent.value.version} 配置` },
+  { id: `${selectedAgent.value.key}-1`, time: '10:32:18', level: 'INFO', message: `加载 ${selectedAgent.value.name} 配置` },
   { id: `${selectedAgent.value.key}-2`, time: '10:32:19', level: 'INFO', message: `模板校验通过，使用${templateLabel(selectedAgent.value.template)}运行时` },
   { id: `${selectedAgent.value.key}-3`, time: '10:32:20', level: 'INFO', message: '健康检查通过，当前实例可接受业务调用' },
   { id: `${selectedAgent.value.key}-4`, time: '10:31:47', level: 'WARN', message: '最近一次配置变更尚未发布到生产环境' }
@@ -138,7 +137,7 @@ function runSample(agent: AgentManifest): void {
   const checks = checksForAgent(agent);
   const passed = checks.length > 0 && checks.every(check => check.passed);
   if (agent.status !== 'published') setAgentStatus(agent.key, passed ? 'pending-release' : 'testing');
-  recentTests.value = [{ id: `recent-${Date.now()}`, name: `${agent.name}标准样例`, agent: `${agent.name} ${agent.version}`, time: '刚刚', status: passed ? '通过' : '未通过' }, ...recentTests.value].slice(0, 4);
+  recentTests.value = [{ id: `recent-${Date.now()}`, name: `${agent.name}标准样例`, agent: agent.name, time: '刚刚', status: passed ? '通过' : '未通过' }, ...recentTests.value].slice(0, 4);
   modal.value = 'test';
 }
 function publishAgent(agent: AgentManifest): void {

@@ -7,10 +7,10 @@ export const botConfigs: Record<string, BotConfig> = {
     id: 'home',
     ui: {
       title: '财资智能助手',
-      subtitle: '引导进入资金预测与融资管理',
+      subtitle: '引导进入资金头寸管理与融资管理助手',
       avatar: 'assets/bon-logo.png',
-      placeholder: '输入：资金预测 / 融资管理',
-      welcome: '您好，我是财资智能助手，您可以快速进入资金预测或融资管理。',
+      placeholder: '输入：资金头寸管理 / 融资管理助手',
+      welcome: '您好，我是财资智能助手，您可以快速进入资金头寸管理或融资管理助手。',
       mode: 'popover',
       placement: 'bottom-right',
       markdown: false,
@@ -23,10 +23,10 @@ export const botConfigs: Record<string, BotConfig> = {
       detail: false
     },
     capabilities: ['fastgpt-chat', 'file-upload', 'quick-actions'],
-    suggestedQuestions: ['当前页面有哪些可用 Agent？', '如何开始资金预测？', '融资管理可以处理哪些问题？'],
+    suggestedQuestions: ['当前页面有哪些可用 Agent？', '如何开始资金头寸管理？', '融资管理助手可以处理哪些问题？'],
     quickActions: [
-      { label: '资金预测', type: 'navigate', url: '/#/upload-review?target=forecast', reply: '正在打开资金预测资料入口。' },
-      { label: '融资管理', type: 'navigate', url: '/#/upload-review?target=financing', reply: '正在打开融资管理资料入口。' }
+      { label: '资金头寸管理', type: 'navigate', url: '/#/upload-review?target=forecast', reply: '正在打开资金头寸管理资料入口。' },
+      { label: '融资管理助手', type: 'navigate', url: '/#/upload-review?target=financing', reply: '正在打开融资管理助手资料入口。' }
     ]
   },
 
@@ -71,7 +71,7 @@ export const botConfigs: Record<string, BotConfig> = {
   forecast: {
     id: 'forecast',
     ui: {
-      title: '资金预测助手',
+      title: '资金头寸管理',
       subtitle: '13周现金流与沙盘推演',
       avatar: 'assets/bon-logo.png',
       placeholder: '例如：如果提款1500万会怎样？',

@@ -7,7 +7,7 @@
         <div class="agent-title-stack analysis-title-stack">
           <div class="agent-heading-row">
             <AgentBackButton />
-            <h1 class="display">经营分析智能体</h1>
+            <h1 class="display">数据指标动态看板</h1>
           </div>
           <!-- 口径切换（PRD 3.2）：集团合并 / 子公司拆分 -->
           <div class="mode-segment analysis-scope" role="group" aria-label="口径切换">
@@ -279,7 +279,7 @@ function handleKeydown(event: Event): void {
 useEventListeners([{ target: document, type: 'keydown', listener: handleKeydown }]);
 
 onMounted(() => {
-  document.title = '经营分析 · 财资智能体';
+  document.title = '数据指标动态看板 · 财资智能体';
   requestAnimationFrame(() => { revealed.value = true; });
   if (dataSource.value === 'empty') return;
   window.setTimeout(() => { void analysisBot.mount(); }, 300);

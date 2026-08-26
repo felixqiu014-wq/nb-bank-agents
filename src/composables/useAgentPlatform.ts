@@ -6,6 +6,7 @@ import {
   canManageDepartment, canOperateAgents, canUseAgent, createDemoTask, type AgentManifest, type DepartmentPolicy,
   type AgentDepartmentBinding, type DirectoryUser, type PlatformDepartment, type PlatformRole, type PlatformUser, type TaskRun
 } from '../domain/agent-platform';
+import { AGENT_DISPLAY_NAMES } from '../domain/agent-identity';
 
 const currentRole = ref<PlatformRole>(readRole());
 const policy = ref<DepartmentPolicy>(readPolicy());
@@ -34,8 +35,17 @@ function readTasks(): TaskRun[] {
   } catch {
     storedTasks = [];
   }
-  const storedTaskIds = new Set(storedTasks.map(task => task.taskId));
-  return [...MOCK_TASKS.filter(task => !storedTaskIds.has(task.taskId)), ...storedTasks];
+  const migratedTasks = storedTasks.map(migrateTaskName);
+  const storedTaskIds = new Set(migratedTasks.map(task => task.taskId));
+  return [...MOCK_TASKS.filter(task => !storedTaskIds.has(task.taskId)), ...migratedTasks];
+}
+function migrateTaskName(task: TaskRun): TaskRun {
+  const canonicalName = AGENT_DISPLAY_NAMES[task.agentKey];
+  if (!canonicalName) return task;
+  const result = task.result && task.result.title === `${task.agentName}结果`
+    ? { ...task.result, title: `${canonicalName}结果` }
+    : task.result;
+  return { ...task, agentName: canonicalName, result };
 }
 function isDepartmentPolicy(value: unknown): value is DepartmentPolicy {
   if (!value || typeof value !== 'object') return false;

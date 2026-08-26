@@ -8,7 +8,7 @@
         <div class="agent-title-stack audit-title-stack">
           <div class="agent-heading-row">
             <AgentBackButton />
-            <h1 class="display">申请辅助审核智能体</h1>
+            <h1 class="display">方案预审</h1>
           </div>
           <!-- 客户意见：各类申请材料入口放在智能体标题下方，一眼可见 -->
           <div class="scene-entry">
@@ -1019,7 +1019,7 @@ const auditBot = useAgentBot({
 
 /* ---------- 初始化 ---------- */
 onMounted(() => {
-  document.title = '申请辅助审核 · 财资智能体';
+  document.title = '方案预审 · 财资智能体';
   // 初始场景已经在 setup 阶段恢复；此处只初始化展示，避免在子组件 ready 后再次清空 panelReady。
   renderBasis();
   loadConfirmedMaterials();

@@ -8,7 +8,7 @@
         <div class="agent-title-stack forecast-title-stack">
           <div class="agent-heading-row">
             <AgentBackButton />
-            <h1 class="display">资金预测与决策</h1>
+            <h1 class="display">资金头寸管理</h1>
           </div>
           <div class="top-controls forecast-period-controls">
             <UiDatePicker :model-value="startDateIso" label="起始日期" :width="178" @update:model-value="onStartDateChange" />
@@ -797,7 +797,7 @@ function handleResize() {
 }
 
 onMounted(async () => {
-  document.title = '资金预测 · 财资智能体';
+  document.title = '资金头寸管理 · 财资智能体';
   if (dataSource.value === 'empty') {
     requestAnimationFrame(() => { revealed.value = true; });
     return;

@@ -197,6 +197,7 @@ export interface SavedBotConfig {
     detail: boolean;
   };
   knowledgeBaseIds: string[];
+  ruleDocs?: BotRuleDocument[];
   mappingTemplateId?: string;
   mappingCoverageUpdatedAt?: string;
   suggestedQuestions: string[];

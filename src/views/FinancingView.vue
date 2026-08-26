@@ -8,7 +8,7 @@
         <div class="agent-title-stack financing-title-stack">
           <div class="agent-heading-row">
             <AgentBackButton />
-            <h1 class="display">融资管理智能体</h1>
+            <h1 class="display">融资管理助手</h1>
           </div>
           <!-- F-01 主体筛选：标题下方，切换后全页图表与卡片联动 -->
           <EntityFilter
@@ -804,7 +804,7 @@ async function refreshFinancingData() {
 }
 
 onMounted(async () => {
-  document.title = '融资管理 · 财资智能体';
+  document.title = '融资管理助手 · 财资智能体';
   // demo 模式：若 setup 时同步加载了演示数据，这里重新装配看板。
   if (isDemoRequested() && localStorage.getItem(DEMO_KEY) && dataSource.value === 'empty') {
     await refreshFinancingData();

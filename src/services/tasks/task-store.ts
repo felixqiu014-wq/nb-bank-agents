@@ -2,6 +2,8 @@
 // 状态 = 数据实例（按智能体 + confirmedAt 标识），流转：upload → review → analysis。
 // 纯函数 + localStorage 持久化，不依赖 Vue / DOM，可直接单元测试。
 
+import { AGENT_DISPLAY_NAMES } from '../../domain/agent-identity';
+
 export type AgentKey = 'financing' | 'forecast' | 'analysis' | 'audit' | 'reimburse' | 'bill';
 export type TaskKind = 'upload' | 'review' | 'analysis';
 
@@ -43,12 +45,12 @@ export interface TaskAgentMeta {
 }
 
 export const TASK_AGENTS: TaskAgentMeta[] = [
-  { key: 'financing', label: '融资管理', href: '/financing', icon: '融' },
-  { key: 'forecast', label: '资金预测', href: '/forecast', icon: '测' },
-  { key: 'analysis', label: '经营分析', href: '/analysis', icon: '析' },
-  { key: 'audit', label: '辅助审核', href: '/audit', icon: '审' },
+  { key: 'financing', label: AGENT_DISPLAY_NAMES.financing, href: '/financing', icon: '融' },
+  { key: 'forecast', label: AGENT_DISPLAY_NAMES.forecast, href: '/forecast', icon: '测' },
+  { key: 'analysis', label: AGENT_DISPLAY_NAMES.analysis, href: '/analysis', icon: '析' },
+  { key: 'audit', label: AGENT_DISPLAY_NAMES.audit, href: '/audit', icon: '审' },
   { key: 'reimburse', label: '发票报销', href: '/reimburse', icon: '票' },
-  { key: 'bill', label: '票据管理', href: '/bill', icon: '据' }
+  { key: 'bill', label: AGENT_DISPLAY_NAMES.bill, href: '/bill', icon: '据' }
 ];
 
 export const TARGET_TO_AGENT: Record<string, AgentKey> = {

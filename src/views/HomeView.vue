@@ -5,7 +5,6 @@
       <div class="agent-workspace-grid" aria-label="最近使用">
         <article v-for="agent in recentAgents" :key="agent.key" class="agent-workspace-card">
           <button class="agent-workspace-card-main" type="button" @click="openAgentIntro(agent.key)">
-            <div class="agent-workspace-head"><span class="agent-workspace-status">已发布 {{ agent.version }}</span></div>
             <h3>{{ agent.name }}</h3><p>{{ agent.shortDescription }}</p>
             <div class="agent-tags"><span v-for="tag in agent.tags" :key="tag">{{ tag }}</span></div>
           </button>
@@ -14,16 +13,20 @@
       </div>
     </section>
     <section class="platform-toolbar"><div><h2>全部可用 Agent</h2><p>{{ user.departmentName }}</p></div><div class="platform-toolbar-actions"><input v-model="query" class="platform-search" type="search" placeholder="搜索 Agent" aria-label="搜索 Agent" /></div></section>
-    <section class="agent-workspace-grid" aria-label="全部可用 Agent">
-      <article v-for="agent in visibleAgents" :key="agent.key" class="agent-workspace-card">
-        <button class="agent-workspace-card-main" type="button" @click="openAgentIntro(agent.key)">
-          <div class="agent-workspace-head"><span class="agent-workspace-status">已发布 {{ agent.version }}</span></div>
-          <h3>{{ agent.name }}</h3><p>{{ agent.shortDescription }}</p>
-          <div class="agent-tags"><span v-for="tag in agent.tags" :key="tag">{{ tag }}</span></div>
-        </button>
-        <div class="agent-workspace-foot"><span class="agent-workspace-owner">{{ agent.owner }}</span><UiButton variant="primary" @click="openAgentIntro(agent.key)">进入 Agent</UiButton></div>
-      </article>
-    </section>
+    <div v-if="agentGroups.length" class="agent-category-list" aria-label="全部可用 Agent 分类">
+      <section v-for="group in agentGroups" :key="group.category" class="agent-category-section" :aria-label="`${group.category} Agent`">
+        <div class="platform-section-head agent-category-head"><div><h2>{{ group.category }}</h2></div><span>{{ group.agents.length }} 个 Agent</span></div>
+        <div class="agent-workspace-grid">
+          <article v-for="agent in group.agents" :key="agent.key" class="agent-workspace-card">
+            <button class="agent-workspace-card-main" type="button" @click="openAgentIntro(agent.key)">
+              <h3>{{ agent.name }}</h3><p>{{ agent.shortDescription }}</p>
+              <div class="agent-tags"><span v-for="tag in agent.tags" :key="tag">{{ tag }}</span></div>
+            </button>
+            <div class="agent-workspace-foot"><span class="agent-workspace-owner">{{ agent.owner }}</span><UiButton variant="primary" @click="openAgentIntro(agent.key)">进入 Agent</UiButton></div>
+          </article>
+        </div>
+      </section>
+    </div>
     <section v-if="!visibleAgents.length" class="empty-state">没有找到可用的 Agent</section>
   </main></div>
 
@@ -40,7 +43,6 @@
 
       <div class="agent-intro-body">
         <section class="agent-intro-facts" aria-label="Agent 信息">
-          <div><strong>{{ selectedAgent.version }}</strong><span>当前版本</span></div>
           <div><strong>{{ selectedAgent.owner }}</strong><span>负责团队</span></div>
           <div><strong>{{ selectedAgent.capabilities.length }} 项</strong><span>业务能力</span></div>
         </section>
@@ -92,6 +94,7 @@ import UiButton from '../components/ui/UiButton.vue';
 import { loadConfig } from '../bot/ai-config-data';
 import { useAgentPlatform } from '../composables/useAgentPlatform';
 import type { AgentManifest } from '../domain/agent-platform';
+import { AGENT_CATEGORY_ORDER } from '../domain/agent-identity';
 import '../styles/platform.css';
 
 const router = useRouter();
@@ -101,6 +104,9 @@ const query = ref('');
 const selectedAgentKey = ref<string | null>(null);
 const matchesQuery = (agent: AgentManifest): boolean => agent.name.includes(query.value.trim());
 const visibleAgents = computed(() => availableAgents.value.filter(matchesQuery));
+const agentGroups = computed(() => AGENT_CATEGORY_ORDER
+  .map(category => ({ category, agents: visibleAgents.value.filter(agent => agent.category === category) }))
+  .filter(group => group.agents.length));
 const recentAgents = computed(() => {
   const availableByKey = new Map(availableAgents.value.map(agent => [agent.key, agent]));
   const recentKeys = [...tasks.value]

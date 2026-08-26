@@ -12,7 +12,6 @@ applyPlatformAppearance(appearance.value);
 
 export function usePlatformAppearance() {
   const platformLogo = computed(() => appearance.value.platformLogo);
-  const robotLogo = computed(() => appearance.value.robotLogo);
 
   function setAppearance(next: PlatformAppearance): void {
     appearance.value = { ...next };
@@ -24,5 +23,5 @@ export function usePlatformAppearance() {
     setAppearance({ ...DEFAULT_PLATFORM_APPEARANCE });
   }
 
-  return { appearance, platformLogo, robotLogo, setAppearance, resetAppearance };
+  return { appearance, platformLogo, setAppearance, resetAppearance };
 }

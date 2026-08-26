@@ -1,6 +1,5 @@
 export interface PlatformAppearance {
   platformLogo: string;
-  robotLogo: string;
   theme: AppearanceThemeKey;
 }
 
@@ -19,7 +18,6 @@ export interface AppearanceTheme {
 export const PLATFORM_APPEARANCE_STORAGE_KEY = 'bon_platform_appearance_v1';
 export const DEFAULT_PLATFORM_APPEARANCE: PlatformAppearance = {
   platformLogo: '/assets/bon-logo.png',
-  robotLogo: '/assets/bon-logo.png',
   theme: 'orange'
 };
 
@@ -52,7 +50,6 @@ export function loadPlatformAppearance(storage: Storage = window.localStorage): 
     const candidate = value as Partial<PlatformAppearance>;
     return {
       platformLogo: isImageSource(candidate.platformLogo) ? candidate.platformLogo : DEFAULT_PLATFORM_APPEARANCE.platformLogo,
-      robotLogo: isImageSource(candidate.robotLogo) ? candidate.robotLogo : DEFAULT_PLATFORM_APPEARANCE.robotLogo,
       theme: isAppearanceThemeKey(candidate.theme) ? candidate.theme : DEFAULT_PLATFORM_APPEARANCE.theme
     };
   } catch {
@@ -86,8 +83,4 @@ export function applyPlatformAppearance(appearance: PlatformAppearance): void {
   root.style.setProperty('--shadow-brand', `0 12px 28px -10px rgba(${hexToRgb(theme.color)}, .35)`);
   const favicon = document.querySelector<HTMLLinkElement>('link[rel~="icon"]');
   if (favicon) favicon.href = appearance.platformLogo;
-}
-
-export function getPlatformAppearance(): PlatformAppearance {
-  return loadPlatformAppearance();
 }

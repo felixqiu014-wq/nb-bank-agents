@@ -83,11 +83,10 @@
         </div>
         <div class="platform-table-wrap">
           <table class="platform-table platform-admin-table platform-agent-department-table">
-            <thead><tr><th>Agent</th><th>版本</th><th>状态</th><th>当前归属部门</th><th>负责人</th></tr></thead>
+            <thead><tr><th>Agent</th><th>状态</th><th>当前归属部门</th><th>负责人</th></tr></thead>
             <tbody>
               <tr v-for="agent in agents" :key="agent.key">
                 <td><strong>{{ agent.name }}</strong><div class="table-subtext">{{ agent.category }} · {{ agent.shortDescription }}</div></td>
-                <td>{{ agent.version }}</td>
                 <td><span class="ops-badge" :class="statusClass(agent.status)">{{ statusLabel(agent.status) }}</span></td>
                 <td><UiSelect :model-value="developmentDepartment(agent.key)" :options="departmentOptions" :width="210" aria-label="选择归属部门" @update:model-value="changeAgentDevelopmentDepartment(agent.key, $event)" /></td>
                 <td>{{ developmentDepartmentManager(agent.key) }}</td>
@@ -99,7 +98,7 @@
 
       <section v-else class="platform-section platform-admin-section platform-customization-section">
         <div class="platform-section-head">
-          <div><h2>个性化配置</h2><p>统一维护平台标志、机器人标志和工作台主题色。</p></div>
+          <div><h2>个性化配置</h2><p>维护平台标志和工作台主题色。</p></div>
           <div class="platform-toolbar-actions">
             <UiButton @click="resetAppearanceDraft">恢复默认</UiButton>
             <UiButton variant="primary" :disabled="!appearanceDirty" @click="saveAppearanceConfig">保存配置</UiButton>
@@ -113,10 +112,6 @@
               <article class="platform-logo-field">
                 <div class="platform-logo-preview platform-logo-preview-platform"><img :src="appearanceDraft.platformLogo" alt="平台标志预览" /></div>
                 <div class="platform-logo-copy"><strong>平台 logo</strong><p>用于左侧导航和平台入口。</p><label class="platform-upload-button"><input class="sr-only" type="file" accept="image/png,image/jpeg,image/webp" @change="handleLogoUpload('platformLogo', $event)" />选择图片</label></div>
-              </article>
-              <article class="platform-logo-field">
-                <div class="platform-logo-preview"><img :src="appearanceDraft.robotLogo" alt="机器人标志预览" /></div>
-                <div class="platform-logo-copy"><strong>机器人 logo</strong><p>用于业务 Agent 对话窗口和悬浮入口。</p><label class="platform-upload-button"><input class="sr-only" type="file" accept="image/png,image/jpeg,image/webp" @change="handleLogoUpload('robotLogo', $event)" />选择图片</label></div>
               </article>
             </div>
           </section>
@@ -209,7 +204,7 @@ const tabs: Array<{ key: AdminTab; index: string; label: string }> = [
   { key: 'appearance', index: '04', label: '个性化配置' }
 ];
 const appearanceThemes = APPEARANCE_THEMES;
-const appearanceDirty = computed(() => appearanceDraft.platformLogo !== appearance.value.platformLogo || appearanceDraft.robotLogo !== appearance.value.robotLogo || appearanceDraft.theme !== appearance.value.theme);
+const appearanceDirty = computed(() => appearanceDraft.platformLogo !== appearance.value.platformLogo || appearanceDraft.theme !== appearance.value.theme);
 const themePreviewStyle = computed(() => {
   const theme = appearanceTheme(appearanceDraft.theme);
   return { '--preview-brand': theme.color, '--preview-brand-faint': `${theme.color}16`, '--preview-brand-deep': theme.deep };
@@ -284,7 +279,7 @@ function saveAppearanceConfig(): void {
 function resetAppearanceDraft(): void {
   Object.assign(appearanceDraft, { ...DEFAULT_PLATFORM_APPEARANCE });
 }
-function handleLogoUpload(field: 'platformLogo' | 'robotLogo', event: Event): void {
+function handleLogoUpload(field: 'platformLogo', event: Event): void {
   const input = event.target as HTMLInputElement;
   const file = input.files?.[0];
   input.value = '';

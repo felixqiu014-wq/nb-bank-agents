@@ -18,9 +18,9 @@
 .knowledge-item-uploaded { border-color: var(--line-gold); background: var(--brand-faint); }
 @media (prefers-reduced-motion: reduce) { .knowledge-tabs-pill, .knowledge-slide-left-enter-active, .knowledge-slide-left-leave-active, .knowledge-slide-right-enter-active, .knowledge-slide-right-leave-active { transition: none; } }
 
-/* Agent 配置中的三库视图沿用 old 版的面板、操作栏和文档卡层级。 */
-.kb-seg { position: relative; display: grid; grid-template-columns: repeat(3, 1fr); margin-top: 14px; padding: 3px; border: 1px solid var(--line); border-radius: 99px; background: var(--paper-2); }
-.kb-seg-pill { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 3); border: 1px solid var(--line-gold); border-radius: 99px; background: var(--paper-1); box-shadow: var(--elev-1); transition: transform .45s var(--expo); }
+/* Agent 配置中的知识库视图沿用 old 版的面板、操作栏和文档卡层级。 */
+.kb-seg { position: relative; display: grid; grid-template-columns: repeat(2, 1fr); margin-top: 14px; padding: 3px; border: 1px solid var(--line); border-radius: 99px; background: var(--paper-2); }
+.kb-seg-pill { position: absolute; top: 3px; bottom: 3px; left: 3px; width: calc((100% - 6px) / 2); border: 1px solid var(--line-gold); border-radius: 99px; background: var(--paper-1); box-shadow: var(--elev-1); transition: transform .45s var(--expo); }
 .kb-seg button { position: relative; z-index: 1; height: 32px; border: 0; background: transparent; color: var(--ink-mute); font: inherit; font-size: 12px; cursor: pointer; transition: color .25s var(--expo); }
 .kb-seg button:hover, .kb-seg button.active { color: var(--brand-deep); }
 .kb-seg button.active { color: var(--ink); font-weight: 650; }
@@ -33,8 +33,11 @@
 .kb-empty p { margin: 0; color: var(--ink-soft); font-size: 12px; font-weight: 650; }
 .kb-empty span { max-width: 440px; color: var(--ink-mute); font-size: 10px; line-height: 1.7; }
 .kb-card-list { display: grid; gap: 8px; }
+.kb-pagination { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-top: 6px; color: var(--ink-mute); font-family: var(--mono); font-size: 10px; }
+.kb-pagination > div { display: flex; gap: 6px; }
 .kb-card { min-width: 0; overflow: hidden; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper-1); transition: border-color .18s var(--expo), background .18s var(--expo); }
 .kb-card:hover, .kb-card.active { border-color: var(--line-gold); }
+.kb-card.knowledge-record-focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-faint), var(--elev-1); }
 .kb-card.active { background: var(--brand-faint); }
 .kb-card.parsing { border-color: var(--line-gold); }
 .kc-head { display: flex; align-items: center; gap: 12px; min-height: 66px; padding: 14px 16px; }
@@ -43,6 +46,11 @@
 .kc-title strong { display: block; overflow: hidden; font-size: 13px; letter-spacing: .03em; text-overflow: ellipsis; white-space: nowrap; }
 .kc-title span { display: block; margin-top: 4px; overflow: hidden; color: var(--ink-mute); font-size: 10px; line-height: 1.4; text-overflow: ellipsis; white-space: nowrap; }
 .kc-status { flex: 0 0 auto; color: var(--ink-mute); font-family: var(--mono); font-size: 9px; white-space: nowrap; }
+.kc-actions { display: inline-flex; align-items: center; justify-content: flex-end; flex: 0 0 auto; gap: 6px; min-height: var(--ctrl-h-sm); }
+.kc-delete-button { color: var(--risk) !important; }
+.kc-delete-button:hover:not(:disabled) { border-color: var(--risk) !important; color: var(--risk) !important; }
+.kc-delete-button.is-confirm { border-color: var(--risk); background: var(--risk-faint); }
+.kc-delete-confirm { display: inline-flex; align-items: center; gap: 5px; color: var(--risk); font-size: 10px; white-space: nowrap; }
 .kc-mount { display: inline-flex; align-items: center; flex: 0 0 auto; gap: 6px; color: var(--ink-mute); font-size: 10px; cursor: pointer; }
 .kc-mount input { position: absolute; width: 1px; height: 1px; opacity: 0; }
 .kc-mount i { display: inline-grid; place-items: center; width: 15px; height: 15px; border: 1px solid var(--line-strong); border-radius: 50%; color: transparent; font-size: 9px; font-style: normal; }
@@ -59,7 +67,7 @@
 .kb-slide-left-leave-to { transform: translateX(-36px); opacity: 0; }
 .kb-slide-right-enter-from { transform: translateX(-36px); opacity: 0; }
 .kb-slide-right-leave-to { transform: translateX(36px); opacity: 0; }
-@media (max-width: 720px) { .kc-head { align-items: flex-start; flex-wrap: wrap; } .kc-title { min-width: calc(100% - 50px); } .kc-status { margin-left: 48px; } }
+@media (max-width: 720px) { .kc-head { align-items: flex-start; flex-wrap: wrap; } .kc-title { min-width: calc(100% - 50px); } .kc-status { margin-left: 48px; } .kc-actions { margin-left: 48px; } }
 @media (prefers-reduced-motion: reduce) { .kb-seg-pill, .kb-slide-left-enter-active, .kb-slide-left-leave-active, .kb-slide-right-enter-active, .kb-slide-right-leave-active, .kb-card { transition: none; } }
 .knowledge-preview-context { display: grid; gap: 14px; margin: 28px 0 18px; }
 .knowledge-preview-back { color: var(--ink-mute); font-size: 11px; text-decoration: none; }
@@ -68,22 +76,8 @@
 .knowledge-preview-agent .agent-mark { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border: 1px solid var(--line-gold); border-radius: var(--r-ctrl); background: var(--brand-faint); color: var(--brand-deep); font-size: 13px; font-weight: 650; }
 .knowledge-preview-agent h2 { margin: 0; font-family: var(--serif); font-size: 20px; }
 .knowledge-preview-agent p { margin: 5px 0 0; color: var(--ink-mute); font-size: 11px; line-height: 1.5; }
-.knowledge-preview-layout { display: grid; grid-template-columns: minmax(260px, .72fr) minmax(0, 1.28fr); align-items: start; gap: 14px; padding-bottom: 28px; }
-.knowledge-document-index, .knowledge-document-preview, .knowledge-preview-empty { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-ctrl); background: var(--paper-1); box-shadow: var(--elev-1); }
-.knowledge-preview-section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 16px; border-bottom: 1px solid var(--line); background: var(--paper-2); }
-.knowledge-preview-section-head > div { display: grid; gap: 5px; min-width: 0; }
-.knowledge-preview-section-head span { color: var(--brand); font-family: var(--mono); font-size: 9px; letter-spacing: .12em; }
-.knowledge-preview-section-head h2 { margin: 0; font-family: var(--serif); font-size: 16px; }
-.knowledge-preview-section-head strong { color: var(--brand-deep); font-family: var(--mono); font-size: 10px; font-weight: 500; white-space: nowrap; }
-.knowledge-document-list { display: grid; gap: 7px; padding: 10px; }
-.knowledge-document-row { display: grid; grid-template-columns: 38px minmax(0, 1fr); align-items: start; gap: 10px; width: 100%; min-height: 72px; padding: 10px; border: 1px solid transparent; border-radius: var(--r-ctrl); background: transparent; color: var(--ink); font: inherit; text-align: left; cursor: pointer; transition: transform .18s var(--expo), border-color .18s var(--expo), background .18s var(--expo); }
-.knowledge-document-row:hover { border-color: var(--line-gold); background: var(--paper-2); transform: translateY(-1px); }
-.knowledge-document-row.active { border-color: var(--brand); background: var(--brand-faint); }
-.knowledge-document-icon { display: inline-grid; place-items: center; width: 38px; height: 38px; border: 1px solid var(--line-gold); border-radius: var(--r-ctrl); background: var(--paper); color: var(--brand-deep); font-family: var(--mono); font-size: 9px; }
-.knowledge-document-copy { display: grid; min-width: 0; gap: 4px; }
-.knowledge-document-copy strong { overflow: hidden; font-size: 11px; text-overflow: ellipsis; white-space: nowrap; }
-.knowledge-document-copy small { overflow: hidden; color: var(--ink-mute); font-size: 9px; line-height: 1.45; text-overflow: ellipsis; white-space: nowrap; }
-.knowledge-document-copy em { color: var(--ink-mute); font-family: var(--mono); font-size: 9px; font-style: normal; }
+.knowledge-preview-layout { display: block; padding-bottom: 28px; }
+.knowledge-document-preview, .knowledge-preview-empty { min-width: 0; border: 1px solid var(--line); border-radius: var(--r-ctrl); background: var(--paper-1); box-shadow: var(--elev-1); }
 .knowledge-document-preview { overflow: hidden; }
 .knowledge-document-preview-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 22px 24px 18px; border-bottom: 1px solid var(--line); }
 .knowledge-document-preview-head > div { display: grid; min-width: 0; gap: 7px; }
@@ -105,6 +99,5 @@
 .knowledge-preview-empty { display: grid; justify-items: center; gap: 8px; padding: 60px 24px; text-align: center; }
 .knowledge-preview-empty strong { font-family: var(--serif); font-size: 18px; }
 .knowledge-preview-empty p { margin: 0 0 8px; color: var(--ink-mute); font-size: 11px; }
-@media (max-width: 820px) { .knowledge-preview-layout { grid-template-columns: 1fr; } .knowledge-document-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 560px) { .knowledge-config-toolbar { align-items: flex-start; flex-direction: column; } .knowledge-config-toolbar .ui-button { width: 100%; } .knowledge-preview-section-head, .knowledge-document-preview-head { flex-direction: column; } .knowledge-document-list { grid-template-columns: 1fr; } .knowledge-document-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 18px; } .knowledge-document-preview-head { padding-inline: 18px; } .knowledge-content-preview { margin-inline: 18px; } }
-@media (prefers-reduced-motion: reduce) { .knowledge-document-row, .knowledge-file-picker { transition: none; } }
+@media (max-width: 560px) { .knowledge-config-toolbar { align-items: flex-start; flex-direction: column; } .knowledge-config-toolbar .ui-button { width: 100%; } .knowledge-document-preview-head { flex-direction: column; } .knowledge-document-meta { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-inline: 18px; } .knowledge-document-preview-head { padding-inline: 18px; } .knowledge-content-preview { margin-inline: 18px; } }
+@media (prefers-reduced-motion: reduce) { .knowledge-file-picker { transition: none; } }

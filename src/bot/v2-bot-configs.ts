@@ -6,11 +6,11 @@ export const v2BotConfigs: Record<string, BotConfig> = {
     forecast: {
       id: 'forecast',
       ui: {
-        title: '预测助手',
+        title: '资金头寸管理',
         subtitle: '修改预测基线，或进行沙盘推演提问；我会先识别并确认您的意图。',
         avatar: 'assets/bon-logo.png',
         placeholder: '如：把给供应商A的100万付款推迟15天',
-        welcome: '您好，我是预测助手。请选择核心功能，或直接输入您的问题。',
+        welcome: '您好，我是资金头寸管理。请选择核心功能，或直接输入您的问题。',
         mode: 'popover',
         placement: 'bottom-right',
         markdown: true,
@@ -32,11 +32,11 @@ export const v2BotConfigs: Record<string, BotConfig> = {
     financing: {
       id: 'financing',
       ui: {
-        title: '融资助手',
+        title: '融资管理助手',
         subtitle: '可对话触发补传文件、补录信息、修改信息；我会先识别并确认您的意图。',
         avatar: 'assets/bon-logo.png',
         placeholder: '输入问题，或说「修改…」「补录…」',
-        welcome: '您好，我是融资助手。可以先从下方快捷入口快速开始，也可以直接对话让我补传文件、补录或修改信息。',
+        welcome: '您好，我是融资管理助手。可以先从下方快捷入口快速开始，也可以直接对话让我补传文件、补录或修改信息。',
         mode: 'popover',
         placement: 'bottom-right',
         markdown: true,
@@ -51,11 +51,11 @@ export const v2BotConfigs: Record<string, BotConfig> = {
     analysis: {
       id: 'analysis',
       ui: {
-        title: '经营分析助手',
+        title: '数据指标动态看板',
         subtitle: '点击图表锁定锚点，再选择追问或手动提问。',
         avatar: 'assets/bon-logo.png',
         placeholder: '输入自然语言问题…',
-        welcome: '您好，我是经营分析助手。点击看板中的图表或卡片锁定分析对象，再选择追问按钮，或直接输入您的问题。',
+        welcome: '您好，我是数据指标动态看板。点击看板中的图表或卡片锁定分析对象，再选择追问按钮，或直接输入您的问题。',
         mode: 'popover',
         placement: 'bottom-right',
         markdown: true,
@@ -72,11 +72,11 @@ export const v2BotConfigs: Record<string, BotConfig> = {
     bill: {
       id: 'bill',
       ui: {
-        title: '票据助手',
+        title: '票据管理助手',
         subtitle: '回答票据台账、到期预警与状态流转类问题。',
         avatar: 'assets/bon-logo.png',
         placeholder: '如：本月有哪些票据到期？',
-        welcome: '您好，我是票据助手。可以查看本月到期、逾期票据、已贴现明细和承兑人集中度。',
+        welcome: '您好，我是票据管理助手。可以查看本月到期、逾期票据、已贴现明细和承兑人集中度。',
         mode: 'popover',
         placement: 'bottom-right',
         markdown: true,
@@ -118,11 +118,11 @@ export const v2BotConfigs: Record<string, BotConfig> = {
     audit: {
       id: 'audit',
       ui: {
-        title: '审核助手',
+        title: '方案预审',
         subtitle: '解答材料清单、审核规则与制度依据；可提示缺失材料。',
         avatar: 'assets/bon-logo.png',
         placeholder: '如：开户需要哪些材料？白名单怎么维护？',
-        welcome: '您好，我是审核助手。可以问我当前场景的必交材料、校验规则或制度依据，例如「开户需要哪些材料？」',
+        welcome: '您好，我是方案预审。可以问我当前场景的必交材料、校验规则或制度依据，例如「开户需要哪些材料？」',
         mode: 'popover',
         placement: 'bottom-right',
         markdown: true,

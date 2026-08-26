@@ -1,7 +1,17 @@
 import type { KnowledgeBaseMeta } from '../bot/ai-config-data';
+import { parseRuleDocument } from '../bot/rule-knowledge';
 
 export type KnowledgeDocumentStatus = 'ready' | 'processing' | 'failed' | 'local';
 export type KnowledgeDocumentCategory = 'business' | 'rule' | 'mapping';
+
+export interface AgentKnowledgeRule {
+  id: string;
+  article: string;
+  text: string;
+  group: string;
+  enabled: boolean;
+  confirmed: boolean;
+}
 
 export interface AgentKnowledgeDocument {
   id: string;
@@ -17,6 +27,7 @@ export interface AgentKnowledgeDocument {
   chunks: number;
   status: KnowledgeDocumentStatus;
   previewText: string;
+  rules?: AgentKnowledgeRule[];
 }
 
 export interface AgentKnowledgeProfile {
@@ -59,7 +70,8 @@ function isKnowledgeDocument(value: unknown): value is AgentKnowledgeDocument {
 
 function normalizeKnowledgeDocument(value: AgentKnowledgeDocument): AgentKnowledgeDocument {
   const category = (value as Partial<AgentKnowledgeDocument>).category;
-  return { ...value, category: category === 'rule' || category === 'mapping' ? category : 'business' };
+  const rules = Array.isArray(value.rules) ? value.rules.filter(rule => rule && typeof rule.id === 'string' && typeof rule.article === 'string' && typeof rule.text === 'string').map(rule => ({ ...rule, enabled: rule.enabled !== false, confirmed: rule.confirmed === true })) : undefined;
+  return { ...value, category: category === 'rule' || category === 'mapping' ? category : 'business', rules };
 }
 
 export function loadAgentKnowledgeDocuments(): AgentKnowledgeDocument[] {
@@ -104,8 +116,10 @@ export function catalogKnowledgeDocument(agentKey: string, meta: KnowledgeBaseMe
 export function createUploadedKnowledgeDocument(agentKey: string, file: File, description: string, previewText: string, category: KnowledgeDocumentCategory = 'business'): AgentKnowledgeDocument {
   const now = new Date();
   const text = previewText.trim();
+  const documentId = `uploaded-${agentKey}-${Date.now()}`;
+  const parsedRules = category === 'rule' ? parseRuleDocument(file.name, text).rules.map((rule, index) => ({ ...rule, id: `rule-${documentId}-${index + 1}`, enabled: true, confirmed: false })) : undefined;
   return {
-    id: `uploaded-${agentKey}-${Date.now()}`,
+    id: documentId,
     agentKey,
     category,
     name: file.name,
@@ -117,7 +131,8 @@ export function createUploadedKnowledgeDocument(agentKey: string, file: File, de
     updatedAt: now.toISOString().slice(0, 10),
     chunks: text ? Math.max(1, text.split(/\n{2,}/).filter(Boolean).length) : 0,
     status: 'local',
-    previewText: text || '文件已登记到当前 Agent，等待知识库解析服务生成内容预览。'
+    previewText: text || '文件已登记到当前 Agent，等待知识库解析服务生成内容预览。',
+    rules: parsedRules
   };
 }
 

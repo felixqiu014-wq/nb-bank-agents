@@ -260,7 +260,7 @@ export function parseFinancingSceneResult(value: unknown): FinancingSceneResult 
 
 export function formatFinancingSceneAnswer(result: FinancingSceneResult): string {
   if (result.kind === 'clarification') return result.question || '请补充完成该操作所需的信息。';
-  if (result.kind === 'unsupported') return result.message || '当前融资助手暂不支持该请求。';
+  if (result.kind === 'unsupported') return result.message || '当前融资管理助手暂不支持该请求。';
   if (result.kind !== 'answer') return result.message || '';
   const answer = String(result.answer || '').trim();
   if (!answer) return '当前没有可展示的数据。';

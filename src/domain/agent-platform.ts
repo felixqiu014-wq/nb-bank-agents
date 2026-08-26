@@ -1,4 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router';
+import { AGENT_CATEGORY_BY_KEY, AGENT_DISPLAY_NAMES } from './agent-identity';
 
 export type PlatformRole = 'business' | 'department_admin' | 'operator' | 'super_admin';
 export type AgentTemplate = 'task' | 'review' | 'dashboard' | 'chat';
@@ -58,7 +59,7 @@ export const MOCK_TASKS: TaskRun[] = [
   {
     taskId: 'mock-task-financing-analysis',
     agentKey: 'financing',
-    agentName: '融资管理',
+    agentName: AGENT_DISPLAY_NAMES.financing,
     status: 'running',
     startedAt: '2026-08-20T09:18:00+08:00',
     updatedAt: '2026-08-20T09:26:00+08:00',
@@ -70,7 +71,7 @@ export const MOCK_TASKS: TaskRun[] = [
   {
     taskId: 'mock-task-forecast-analysis',
     agentKey: 'forecast',
-    agentName: '资金预测',
+    agentName: AGENT_DISPLAY_NAMES.forecast,
     status: 'running',
     startedAt: '2026-08-20T09:05:00+08:00',
     updatedAt: '2026-08-20T09:23:00+08:00',
@@ -82,7 +83,7 @@ export const MOCK_TASKS: TaskRun[] = [
   {
     taskId: 'mock-task-audit-analysis',
     agentKey: 'audit',
-    agentName: '申请辅助审核',
+    agentName: AGENT_DISPLAY_NAMES.audit,
     status: 'running',
     startedAt: '2026-08-20T08:52:00+08:00',
     updatedAt: '2026-08-20T09:21:00+08:00',
@@ -94,7 +95,7 @@ export const MOCK_TASKS: TaskRun[] = [
   {
     taskId: 'mock-task-financing-confirmation',
     agentKey: 'financing',
-    agentName: '融资管理',
+    agentName: AGENT_DISPLAY_NAMES.financing,
     status: 'awaiting_confirmation',
     startedAt: '2026-08-19T16:42:00+08:00',
     updatedAt: '2026-08-19T17:08:00+08:00',
@@ -106,7 +107,7 @@ export const MOCK_TASKS: TaskRun[] = [
       taskId: 'mock-task-financing-confirmation',
       agentKey: 'financing',
       status: 'ready',
-      title: '融资管理结果',
+      title: `${AGENT_DISPLAY_NAMES.financing}结果`,
       summary: '融资台账分析已完成，结果等待人工确认。',
       highlights: ['融资台账已整理', '到期风险已识别'],
       generatedAt: '2026-08-19T17:08:00+08:00',
@@ -116,7 +117,7 @@ export const MOCK_TASKS: TaskRun[] = [
   {
     taskId: 'mock-task-bill-completed',
     agentKey: 'bill',
-    agentName: '票据管理',
+    agentName: AGENT_DISPLAY_NAMES.bill,
     status: 'completed',
     startedAt: '2026-08-18T10:12:00+08:00',
     updatedAt: '2026-08-18T10:28:00+08:00',
@@ -128,7 +129,7 @@ export const MOCK_TASKS: TaskRun[] = [
       taskId: 'mock-task-bill-completed',
       agentKey: 'bill',
       status: 'confirmed',
-      title: '票据管理结果',
+      title: `${AGENT_DISPLAY_NAMES.bill}结果`,
       summary: '票据台账分析已完成并确认。',
       highlights: ['到期票据已汇总', '承兑风险已检查'],
       generatedAt: '2026-08-18T10:28:00+08:00',
@@ -222,23 +223,23 @@ export const DIRECTORY_USERS: DirectoryUser[] = [
 
 export const AGENT_MANIFESTS: AgentManifest[] = [
   {
-    key: 'financing', name: '融资管理', shortDescription: '统一处理融资台账、利率风险、还款计划和报告。', description: '上传融资资料后，形成融资结构、到期安排和风险提示。', category: '资金管理', mark: '融', template: 'dashboard', route: { name: 'financing', query: { demo: '1' } }, status: 'published', version: 'v1.2', owner: '财务数字化组', tags: ['融资台账', '利率风险'], requiresUpload: true, needsConfirmation: true,
+    key: 'financing', name: AGENT_DISPLAY_NAMES.financing, shortDescription: '统一处理融资台账、利率风险、还款计划和报告。', description: '上传融资资料后，形成融资结构、到期安排和风险提示。', category: AGENT_CATEGORY_BY_KEY.financing, mark: '融', template: 'dashboard', route: { name: 'financing', query: { demo: '1' } }, status: 'published', version: 'v1.2', owner: '财务数字化组', tags: ['融资台账', '利率风险'], requiresUpload: true, needsConfirmation: true,
     capabilities: [{ key: 'ledger', name: '融资台账', description: '归集合同、授信和还款数据' }, { key: 'report', name: '分析报告', description: '生成可复核的融资分析报告' }]
   },
   {
-    key: 'forecast', name: '资金预测', shortDescription: '滚动预测现金水位，支持沙盘推演和风险预警。', description: '基于资金底表预测未来水位，辅助每日资金安排。', category: '资金管理', mark: '测', template: 'dashboard', route: { name: 'forecast', query: { demo: '1' } }, status: 'published', version: 'v1.1', owner: '资金管理组', tags: ['现金流', '沙盘推演'], requiresUpload: true, needsConfirmation: false,
+    key: 'forecast', name: AGENT_DISPLAY_NAMES.forecast, shortDescription: '滚动预测现金水位，支持沙盘推演和风险预警。', description: '基于资金底表预测未来水位，辅助每日资金安排。', category: AGENT_CATEGORY_BY_KEY.forecast, mark: '测', template: 'dashboard', route: { name: 'forecast', query: { demo: '1' } }, status: 'published', version: 'v1.1', owner: '资金管理组', tags: ['现金流', '沙盘推演'], requiresUpload: true, needsConfirmation: false,
     capabilities: [{ key: 'forecast', name: '滚动预测', description: '形成未来周期的现金水位' }, { key: 'scenario', name: '沙盘推演', description: '比较提款、延期等情景影响' }]
   },
   {
-    key: 'analysis', name: '经营分析', shortDescription: '从成本、利润和现金流看板定位经营变化。', description: '进入看板查看关键变化、归因和预警；正式数据仍通过上传审阅进入。', category: '经营分析', mark: '析', template: 'dashboard', route: { name: 'analysis', query: { demo: '1' } }, status: 'published', version: 'v1.0', owner: '经营分析组', tags: ['成本归因', '利润分析'], requiresUpload: true, needsConfirmation: false,
+    key: 'analysis', name: AGENT_DISPLAY_NAMES.analysis, shortDescription: '从成本、利润和现金流看板定位经营变化。', description: '进入看板查看关键变化、归因和预警；正式数据仍通过上传审阅进入。', category: AGENT_CATEGORY_BY_KEY.analysis, mark: '析', template: 'dashboard', route: { name: 'analysis', query: { demo: '1' } }, status: 'published', version: 'v1.0', owner: '经营分析组', tags: ['成本归因', '利润分析'], requiresUpload: true, needsConfirmation: false,
     capabilities: [{ key: 'cost', name: '成本分析', description: '查看成本结构和异常变化' }, { key: 'profit', name: '利润分析', description: '定位利润变化和业财差异' }]
   },
   {
-    key: 'bill', name: '票据管理', shortDescription: '查看票据台账、到期预警和承兑风险。', description: '进入票据看板查看台账结构、到期分布和风险提示；正式数据仍通过上传审阅进入。', category: '资金管理', mark: '据', template: 'dashboard', route: { name: 'bill', query: { demo: '1' } }, status: 'published', version: 'v1.0', owner: '资金管理组', tags: ['票据台账', '到期预警'], requiresUpload: true, needsConfirmation: false,
+    key: 'bill', name: AGENT_DISPLAY_NAMES.bill, shortDescription: '查看票据台账、到期预警和承兑风险。', description: '进入票据看板查看台账结构、到期分布和风险提示；正式数据仍通过上传审阅进入。', category: AGENT_CATEGORY_BY_KEY.bill, mark: '据', template: 'dashboard', route: { name: 'bill', query: { demo: '1' } }, status: 'published', version: 'v1.0', owner: '资金管理组', tags: ['票据台账', '到期预警'], requiresUpload: true, needsConfirmation: false,
     capabilities: [{ key: 'ledger', name: '票据台账', description: '查看票据余额与状态流转' }, { key: 'warning', name: '到期预警', description: '定位即将到期和逾期票据' }]
   },
   {
-    key: 'audit', name: '申请辅助审核', shortDescription: '校验申请材料并生成可复核的审批意见。', description: '接收申请材料，完成要素校验、规则比对和意见生成。', category: '内控审核', mark: '审', template: 'review', route: { name: 'audit', query: { demo: '1' } }, status: 'published', version: 'v1.3', owner: '内控管理组', tags: ['材料校验', '审批意见'], requiresUpload: true, needsConfirmation: true,
+    key: 'audit', name: AGENT_DISPLAY_NAMES.audit, shortDescription: '校验申请材料并生成可复核的审批意见。', description: '接收申请材料，完成要素校验、规则比对和意见生成。', category: AGENT_CATEGORY_BY_KEY.audit, mark: '审', template: 'review', route: { name: 'audit', query: { demo: '1' } }, status: 'published', version: 'v1.3', owner: '内控管理组', tags: ['材料校验', '审批意见'], requiresUpload: true, needsConfirmation: true,
     capabilities: [{ key: 'check', name: '材料校验', description: '识别缺失材料和关键要素' }, { key: 'opinion', name: '审批意见', description: '形成带依据的审核意见' }]
   },
   {
@@ -308,6 +309,9 @@ export function loadAgentRegistry(): AgentManifest[] {
     return override ? {
       ...agent,
       ...override,
+      name: agent.name,
+      category: agent.category,
+      mark: agent.mark,
       capabilities: override.capabilities.map(item => ({ ...item })),
       tags: [...override.tags]
     } : { ...agent, capabilities: agent.capabilities.map(item => ({ ...item })), tags: [...agent.tags] };

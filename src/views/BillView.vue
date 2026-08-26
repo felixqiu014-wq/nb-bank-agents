@@ -7,7 +7,7 @@
         <div class="agent-title-stack bill-title-stack">
           <div class="agent-heading-row">
             <AgentBackButton />
-            <h1 class="display">票据管理智能体</h1>
+            <h1 class="display">票据管理助手</h1>
           </div>
           <!-- 主体筛选（PRD 4.1）：标题下方，多选，台账/统计/预警/图表全联动 -->
           <EntityFilter
@@ -420,7 +420,7 @@ function handleKeydown(event: Event): void {
 useEventListeners([{ target: document, type: 'keydown', listener: handleKeydown }]);
 
 onMounted(async () => {
-  document.title = '票据管理 · 财资智能体';
+  document.title = '票据管理助手 · 财资智能体';
   requestAnimationFrame(() => { revealed.value = true; });
   if (dataSource.value === 'empty') return;
   window.setTimeout(() => { void billBot.mount(); }, 300);

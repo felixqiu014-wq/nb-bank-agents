@@ -1,6 +1,7 @@
 import { botConfigs } from './bots.config';
 import { v2BotConfigs } from './v2-bot-configs';
-import type { BotCapability, BotConfig, BotBasicProfile, BotQuickAction, SavedBotConfig } from '../types/bot';
+import type { BotCapability, BotConfig, BotBasicProfile, BotQuickAction, BotRuleDocument, SavedBotConfig } from '../types/bot';
+import { AGENT_DISPLAY_NAMES } from '../domain/agent-identity';
 
 export interface AbilityMeta {
   label: string;
@@ -34,23 +35,23 @@ export const allBotConfigs: Record<string, BotConfig> = {
 export const abilityMeta: Record<string, AbilityMeta> = {
   'fastgpt-chat': { label: 'AI问答', desc: '允许机器人向 FastGPT 发起问答。' },
   'file-upload': { label: '文件上传', desc: '允许在机器人里选择文件并发送。' },
-  'quick-actions': { label: '快捷按钮', desc: '展示资金预测、融资管理等快捷入口。' },
+  'quick-actions': { label: '快捷按钮', desc: '展示资金头寸管理、融资管理助手等快捷入口。' },
   'markdown-render': { label: 'Markdown展示', desc: '让机器人回复支持标题、列表和表格。' },
   'field-annotation': { label: '字段标注', desc: '用于上传审阅页的字段识别和映射。' },
   'local-actions': { label: '页面动作', desc: '可以调用当前页面已有的本地功能。' },
   'task-queue': { label: '任务过程', desc: '展示解析、生成、修改等过程提示。' },
-  'scenario-simulation': { label: '沙盘推演', desc: '用于资金预测页的提款、延期等模拟。' },
+  'scenario-simulation': { label: '沙盘推演', desc: '用于资金头寸管理页的提款、延期等模拟。' },
   'report-edit': { label: '报告修改', desc: '用于融资管理页的报告润色和调整。' }
 };
 
 export const botLabels: Record<string, string> = {
   home: '首页助手',
   'upload-review': '字段映射助手',
-  forecast: '资金预测助手',
+  forecast: '资金头寸管理',
   financing: '融资管理助手',
-  analysis: '经营分析助手',
-  audit: '审核助手',
-  bill: '票据助手'
+  analysis: '数据指标动态看板',
+  audit: '方案预审',
+  bill: '票据管理助手'
 };
 
 // 配置页展示知识库的挂载关系，数据来源对应旧版配置页的字段映射库和业务知识库目录。
@@ -72,12 +73,12 @@ export const knowledgeBaseCatalog: KnowledgeBaseMeta[] = [
 ];
 
 const promptDefaults: Record<string, { system: string; userExample: string }> = {
-  home: { system: '你是财资智能助手，只基于已确认的业务上下文回答。', userExample: '请解释当前页面的关键入口，并告诉我如何开始资金预测。' },
+  home: { system: '你是财资智能助手，只基于已确认的业务上下文回答。', userExample: '请解释当前页面的关键入口，并告诉我如何开始资金头寸管理。' },
   'upload-review': { system: '你是文档与字段审阅助手，只按目标页面声明的字段规则进行归一，并按文档 Section 保留原文证据。', userExample: '请检查当前表格中尚未确认的字段，并说明需要人工复核的原因。' },
-  forecast: { system: '你是资金预测助手，回答必须区分预测值、人工调整值与已确认事实。', userExample: '如果未来 15 天有一笔 100 万付款延期，对最低水位有什么影响？' },
+  forecast: { system: '你是资金头寸管理，回答必须区分预测值、人工调整值与已确认事实。', userExample: '如果未来 15 天有一笔 100 万付款延期，对最低水位有什么影响？' },
   financing: { system: '你是融资管理助手，优先引用融资台账、授信和还款计划中的已确认数据。', userExample: '请说明未来三个月的还款压力，并提示利率风险。' },
-  analysis: { system: '你是经营分析助手，回答需绑定当前图表锚点，并给出指标口径。', userExample: '请解释本月毛利率下降的主要原因，并给出下一步建议。' },
-  audit: { system: '你是审核助手，只依据当前场景的材料清单、制度规则和白名单回答。', userExample: '开户申请缺少一项材料时，审核意见应该如何表达？' },
+  analysis: { system: '你是数据指标动态看板，回答需绑定当前图表锚点，并给出指标口径。', userExample: '请解释本月毛利率下降的主要原因，并给出下一步建议。' },
+  audit: { system: '你是方案预审，只依据当前场景的材料清单、制度规则和白名单回答。', userExample: '开户申请缺少一项材料时，审核意见应该如何表达？' },
   reimburse: { system: '你是报销复核助手，只依据费用制度、发票校验规则与当前单据事实回答。', userExample: '这张发票为什么被打回？' },
   bill: { system: '你是票据管理助手，只依据当前票据台账和已确认的业务事实回答。', userExample: '请列出未来 30 天内到期的票据，并按承兑人汇总。' }
 };
@@ -154,6 +155,7 @@ export function normalizeBotConfig(bot: BotConfig): SavedBotConfig {
       detail: bot.transport.detail ?? false
     },
     knowledgeBaseIds: [...(knowledgeDefaults[bot.id] || [])],
+    ruleDocs: [],
     mappingCoverageUpdatedAt: undefined,
     suggestedQuestions: [...(bot.suggestedQuestions || [])],
     quickActions: (bot.quickActions || []).map((action, index) => ({ ...action, enabled: action.enabled ?? true, id: action.id || `action-${index + 1}` } as BotQuickAction))
@@ -166,7 +168,7 @@ export function mergeBotConfig(base: SavedBotConfig, saved: Partial<SavedBotConf
     ...saved,
     id: asString(saved.id) || base.id,
     avatar: asString(saved.avatar) || base.avatar,
-    name: asString(saved.name) || base.name,
+    name: AGENT_DISPLAY_NAMES[base.id] || asString(saved.name) || base.name,
     subtitle: typeof saved.subtitle === 'string' ? saved.subtitle : base.subtitle,
     greetings: Array.isArray(saved.greetings) && saved.greetings.length
       ? saved.greetings.filter(isString)
@@ -180,11 +182,25 @@ export function mergeBotConfig(base: SavedBotConfig, saved: Partial<SavedBotConf
     knowledgeBaseIds: Array.isArray(saved.knowledgeBaseIds)
       ? saved.knowledgeBaseIds.filter(isString)
       : base.knowledgeBaseIds,
+    ruleDocs: normalizeRuleDocs(saved.ruleDocs, base.ruleDocs || []),
     mappingTemplateId: isString(saved.mappingTemplateId) ? saved.mappingTemplateId : base.mappingTemplateId,
     mappingCoverageUpdatedAt: isString(saved.mappingCoverageUpdatedAt) ? saved.mappingCoverageUpdatedAt : base.mappingCoverageUpdatedAt,
     suggestedQuestions: normalizeSuggestedQuestions(saved.suggestedQuestions, base.suggestedQuestions),
     quickActions: normalizeQuickActions(saved.quickActions, base.quickActions)
   };
+}
+
+function normalizeRuleDocs(value: unknown, fallback: BotRuleDocument[]): BotRuleDocument[] {
+  if (!Array.isArray(value)) return fallback;
+  return value.filter(item => isRecord(item) && typeof item.fileName === 'string' && (item.status === 'parsing' || item.status === 'done') && Array.isArray(item.rules)).map(item => ({
+    id: typeof item.id === 'string' ? item.id : `rule-doc-${item.fileName}`,
+    fileName: item.fileName as string,
+    docName: typeof item.docName === 'string' ? item.docName : item.fileName as string,
+    size: typeof item.size === 'number' ? item.size : 0,
+    uploadedAt: typeof item.uploadedAt === 'string' ? item.uploadedAt : '',
+    status: item.status as BotRuleDocument['status'],
+    rules: item.rules as BotRuleDocument['rules']
+  }));
 }
 
 export function loadConfig(): SavedAIConfig {
@@ -219,6 +235,7 @@ function readSavedConfig(raw: string | null): { bots: Record<string, Partial<Sav
         prompt: isRecord(bot.prompt) ? bot.prompt as SavedBotConfig['prompt'] : undefined,
         runtime: isRecord(bot.runtime) ? bot.runtime as SavedBotConfig['runtime'] : undefined,
         knowledgeBaseIds: Array.isArray(bot.knowledgeBaseIds) ? bot.knowledgeBaseIds.filter(isString) : undefined,
+        ruleDocs: Array.isArray(bot.ruleDocs) ? bot.ruleDocs as BotRuleDocument[] : undefined,
         mappingTemplateId: isString(bot.mappingTemplateId) ? bot.mappingTemplateId : undefined,
         mappingCoverageUpdatedAt: isString(bot.mappingCoverageUpdatedAt) ? bot.mappingCoverageUpdatedAt : undefined,
         suggestedQuestions: Array.isArray(bot.suggestedQuestions) ? bot.suggestedQuestions.filter(isString) : undefined,
