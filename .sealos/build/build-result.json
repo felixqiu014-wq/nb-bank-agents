@@ -3,11 +3,11 @@
   "registry": "ghcr",
   "build": {
     "image_name": "nb-bank-agents",
-    "started_at": "2026-08-21T04:13:05.533Z"
+    "started_at": "2026-08-26T02:27:07.914Z"
   },
   "push": {
-    "remote_image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260821-121305",
-    "pushed_at": "2026-08-21T04:13:37.267Z"
+    "remote_image": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260826-102707",
+    "pushed_at": "2026-08-26T02:27:37.030Z"
   },
-  "finished_at": "2026-08-21T04:13:37.267Z"
+  "finished_at": "2026-08-26T02:27:37.030Z"
 }
