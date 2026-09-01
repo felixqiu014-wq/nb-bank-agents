@@ -1,43 +1,20 @@
     /* ================= 页面骨架（已上收 page-shell.css） ================= */
-    /* 客户意见：各类申请材料入口放到「申请辅助审核智能体」标题下方 */
-    .audit-title-stack { gap: 0; }
-    .scene-entry { margin-top: 16px; display: grid; gap: 6px; justify-items: start; }
-    .audit-page .scene-entry .mode-segment button.active {
-      background: transparent;
-      box-shadow: none;
-    }
-    .audit-page .scene-entry .mode-segment button.active:hover { background: transparent; }
-
-    .panel-head-title { display: flex; align-items: center; gap: 14px; min-width: 0; }
-    .basis-toggle {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      height: 30px;
-      padding: 0 9px;
-      border: 1px solid var(--line);
-      border-radius: 2px;
-      background: transparent;
-      color: var(--ink-mute);
-      font-size: 11px;
-      line-height: 1;
-      cursor: pointer;
-      transition: color .18s var(--expo), border-color .18s var(--expo), background .18s var(--expo);
-    }
-    .basis-toggle:hover,
-    .basis-toggle.open { border-color: var(--line-gold); background: rgba(255, 133, 3, .045); color: var(--brand); }
-    .basis-toggle:focus-visible { outline: 2px solid var(--brand); outline-offset: 2px; }
-    .bt-mark { color: currentColor; font-size: 14px; line-height: 1; }
-    .bt-caret { font-size: 12px; font-style: normal; line-height: 1; transition: transform .18s var(--expo); }
-    .basis-toggle.open .bt-caret { transform: rotate(180deg); }
+    /* 审批页与所有 Agent 详情页共用同一顶部标题栏标尺。 */
+    .audit-page .stage-top { min-height: 94px; padding-top: 20px; padding-bottom: 20px; }
+    .audit-page .title-band { padding: 12px clamp(22px, 3.5vw, 52px) 12px; align-items: center; }
+    .audit-page .title-band .display { font-size: clamp(22px, 2.6vw, 34px); }
 
     .main-flow {
       display: grid; gap: 16px; min-width: 0;
-      padding: 4px 0 0;
+      padding: 4px var(--stage-gutter, clamp(22px, 3.5vw, 52px)) 0;
     }
 
-    /* ============ 步骤条（从 v2.css 迁入） ============ */
-    .step-rail {
+    /* ============ 步骤条（从 v2.css 迁入） ============
+     * I7：样式孤儿挂载到 ScopeRails steps 形态（scope-rails-spec §1.1 / audit A-01）。
+     * ScopeRails 渲染 .sr-steps/.sr-step/.sr-step-no/.sr-step-label，
+     * 通过共享选择器复用下列既有 .step-rail 视觉，零新增平行样式。 */
+    .step-rail,
+    .audit-page .sr-steps {
       display: flex;
       gap: 0;
       border: 1px solid var(--line);
@@ -45,7 +22,8 @@
       background: var(--paper-1);
       overflow: hidden;
     }
-    .step-item {
+    .step-item,
+    .audit-page .sr-step {
       position: relative;
       flex: 1;
       display: flex;
@@ -56,7 +34,8 @@
       cursor: pointer;
       transition: background .18s var(--expo), transform .18s var(--expo);
     }
-    .step-item::before {
+    .step-item::before,
+    .audit-page .sr-step::before {
       content: "";
       position: absolute;
       left: 0;
@@ -68,8 +47,10 @@
       transform-origin: center;
       transition: transform .25s var(--expo);
     }
-    .step-item:last-child { border-right: 0; }
-    .step-item .si-no {
+    .step-item:last-child,
+    .audit-page .sr-step:last-child { border-right: 0; }
+    .step-item .si-no,
+    .audit-page .sr-step .sr-step-no {
       width: 22px;
       height: 22px;
       display: grid;
@@ -83,18 +64,31 @@
       transition: transform .18s var(--expo), border-color .18s var(--expo),
                   color .18s var(--expo), box-shadow .18s var(--expo);
     }
-    .step-item .si-title { font-size: 12px; color: var(--ink-2); }
-    .step-item:hover { background: rgba(42, 36, 28, .03); transform: translateY(-1px); }
-    .step-item.is-active { background: rgba(255, 133, 3, .08); }
-    .step-item.is-active::before { transform: scaleY(1); }
-    .step-item.is-active .si-no {
+    .step-item .si-title,
+    .audit-page .sr-step .sr-step-label { font-size: 12px; color: var(--ink-2); }
+    .step-item:hover,
+    .audit-page .sr-step:hover { background: rgba(42, 36, 28, .03); transform: translateY(-1px); }
+    .step-item.is-active,
+    .audit-page .sr-step.is-active { background: rgba(255, 133, 3, .08); }
+    .step-item.is-active::before,
+    .audit-page .sr-step.is-active::before { transform: scaleY(1); }
+    .step-item.is-active .si-no,
+    .audit-page .sr-step.is-active .sr-step-no {
       border-color: var(--gold);
-      color: var(--gold);
+      color: #fff;
       transform: scale(1.05);
       box-shadow: 0 8px 18px -14px rgba(255, 133, 3, .7);
     }
-    .step-item.is-done .si-no { background: var(--up); border-color: var(--up); color: var(--paper-1); }
-    .step-item:active { transform: translateY(0) scale(.99); }
+    .step-item.is-done .si-no,
+    .audit-page .sr-step.is-done .sr-step-no { background: var(--up); border-color: var(--up); color: var(--paper-1); }
+    .step-item:active,
+    .audit-page .sr-step:active { transform: translateY(0) scale(.99); }
+    /* I7：steps 形态项间箭头最小适配（规格 §1.1：→ color:var(--ink-placeholder)） */
+    .audit-page .sr-step-arrow {
+      flex: 0 0 auto;
+      padding: 0 4px;
+      color: var(--ink-placeholder);
+    }
 
     /* ================= Step1 材料接收与分类（左添加文件 / 右审核依据） ================= */
     .step1-grid { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px; align-items: start; }
@@ -141,72 +135,49 @@
     .basis-item .bi-name { color: var(--ink); font-weight: 600; margin-top: 3px; line-height: 1.6; }
     .basis-note { margin-top: 10px; font-size: 10px; color: var(--ink-mute); line-height: 1.7; }
 
-    .basis-modal-layer {
-      position: fixed;
-      inset: 0;
-      z-index: var(--z-modal);
-      display: grid;
-      place-items: center;
-      padding: 32px;
-      background: rgba(42, 36, 28, .28);
-    }
-    .basis-modal-panel {
-      width: min(720px, calc(100vw - 64px));
-      max-height: min(620px, calc(100vh - 64px));
-      overflow: auto;
-      border: 1px solid var(--line-strong);
-      border-radius: 4px;
-      background: var(--paper-1);
-      box-shadow: 0 20px 55px -24px rgba(42, 36, 28, .45);
-    }
-    .basis-modal-head {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 18px;
-      padding: 18px 20px 15px;
-      border-bottom: 1px solid var(--line);
-      background: var(--paper-1);
-    }
-    .basis-modal-head > div > span {
-      color: var(--brand);
-      font-family: var(--mono);
-      font-size: 10px;
-      letter-spacing: .14em;
-    }
-    .basis-modal-head h2 { margin: 7px 0 0; font-family: var(--serif); font-size: 20px; letter-spacing: .04em; }
-    .basis-modal-head p { margin: 5px 0 0; color: var(--ink-mute); font-size: 11px; line-height: 1.6; }
-    .basis-modal-close {
-      display: inline-grid;
-      place-items: center;
-      flex: 0 0 auto;
-      width: 34px;
-      height: 34px;
-      padding: 0;
-      border: 1px solid var(--line-strong);
-      border-radius: 3px;
-      background: transparent;
-      color: var(--ink-soft);
-      font-size: 22px;
-      line-height: 1;
-      cursor: pointer;
-      transition: background .18s var(--expo), color .18s var(--expo), transform .18s var(--expo);
-    }
-    .basis-modal-close:hover { background: var(--paper); color: var(--gold); }
-    .basis-modal-close:active { transform: scale(.96); }
-    .basis-modal-body { display: grid; gap: 0; padding: 6px 20px 16px; }
-    .basis-modal-item {
-      display: flex;
+    /* 审批意见左栏：申请表 + 一句话总结，元数据卡不展示（客户意见：元数据这块不要） */
+    .audit-review-panel .metadata-review-panel { display: none; }
+
+    /* 审核依据：收在审批意见标题旁的小按钮，点击展开 */
+    .panel-head-title { display: flex; align-items: center; gap: 12px; }
+    .basis-toggle {
+      display: inline-flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      min-height: 76px;
-      padding: 12px 0;
+      gap: 5px;
+      padding: 3px 10px;
+      border: 1px solid var(--line);
+      border-radius: 99px;
+      background: transparent;
+      color: var(--ink-mute);
+      font-size: 11px;
+      cursor: pointer;
+      letter-spacing: .06em;
+      transition: color .25s var(--expo), border-color .25s var(--expo), background .25s var(--expo);
+    }
+    .basis-toggle:hover { border-color: var(--gold); color: var(--gold-deep); }
+    .basis-toggle.open { border-color: var(--line-gold); background: var(--brand-faint); color: var(--gold-deep); }
+    .basis-toggle .bt-mark { font-size: 12px; line-height: 1; }
+    .basis-toggle .bt-caret { font-style: normal; font-size: 9px; transition: transform .3s var(--expo); }
+    .basis-toggle.open .bt-caret { transform: rotate(180deg); }
+
+    .basis-drawer {
+      padding: 0 18px 12px;
       border-bottom: 1px solid var(--line);
     }
-    .basis-modal-item:last-child { border-bottom: 0; }
-    .basis-modal-item > div { min-width: 0; }
-    .basis-modal-item .bi-name { max-width: 510px; overflow-wrap: anywhere; }
+    .basis-drawer .basis-card { max-width: 760px; }
+
+    /* 未上传材料的空状态（引导去统一上传入口） */
+    .audit-empty {
+      display: grid;
+      justify-items: center;
+      gap: 10px;
+      padding: 56px 20px;
+      text-align: center;
+    }
+    .audit-empty .ae-icon { font-size: 28px; line-height: 1; color: var(--gold); }
+    .audit-empty p { margin: 0; font-size: 16px; font-weight: 600; letter-spacing: .04em; }
+    .audit-empty .ae-sub { max-width: 480px; color: var(--ink-mute); font-size: 12px; line-height: 1.8; }
+    .audit-empty .primary-btn { margin-top: 10px; }
 
     /* ================= Step2 审批意见（顶部总体意见 / 左原文 / 右结论卡） ================= */
     .overall-band {
@@ -229,40 +200,44 @@
     .ob-hint { flex: 0 0 100%; font-size: 10px; color: var(--ink-mute); }
 
     /* 原文为主、结论为辅：右侧栏收窄，释放横向空间给正文阅读。 */
-    .opinion-grid { display: grid; grid-template-columns: minmax(0, 2.35fr) minmax(220px, .65fr); gap: 14px; align-items: stretch; }
+    .opinion-grid { display: grid; grid-template-columns: minmax(0, 1.9fr) minmax(320px, .95fr); gap: 16px; align-items: stretch; }
     /* 左侧：原文件审阅（UploadReviewPanel 同窗口内嵌，复用其解析 + 批注能力）
        正文区高度随视口弹性伸展（不再写死 660px），长合同阅读不拥挤。 */
+    /* 合同正文区：加长三倍（≥2000px），一页合同能一次性看全；页面整体滚动，正文不再内部滚动 */
     .doc-frame-wrap {
-      position: relative; border: 1px solid var(--line); border-radius: 3px; overflow: hidden;
-      background: var(--paper); height: calc(100vh - 208px); min-height: 480px;
+      position: relative; border: 1px solid var(--line); border-radius: 3px; overflow: visible;
+      background: var(--paper); height: auto; min-height: 2000px;
     }
-    .audit-review-panel { display: block; width: 100%; height: 100%; overflow-y: auto; }
+    .audit-review-panel { display: block; width: 100%; height: auto; min-height: 2000px; overflow: visible; }
+    .audit-review-panel .review-body { min-height: 2000px; }
+    .audit-review-panel .review-content { overflow: visible; }
+    .audit-review-panel .review-body.document-mode { min-height: 2000px; height: auto; }
     /* 内嵌模式下去掉与外层「审批意见」重复的审阅头主标题区，正文净高再省约 90px */
     .audit-review-panel .review-head-main { display: none; }
     .audit-review-panel .review-head { padding: 8px 16px; gap: 12px; }
-    .audit-review-panel .review-head-center { justify-content: space-between; padding: 0; flex: 1 1 auto; }
+    .audit-review-panel .review-head-center { justify-content: flex-start; padding: 0; flex: 0 0 auto; }
     .audit-review-panel .review-head-add-file { min-width: 0; height: 34px; }
     /* 宽屏审阅：结论列收为底部横排网格带，正文占满全宽 */
     .opinion-grid.is-wide { grid-template-columns: minmax(0, 1fr); }
     .opinion-grid.is-wide .conclusion-col { max-height: 240px; position: static; }
     .opinion-grid.is-wide .cc-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 10px; }
     /* 右侧：AI 审批结论明细卡片列，约为原栏宽度的一半。 */
-    .conclusion-col { display: grid; gap: 8px; align-content: start; max-height: calc(100vh - 208px); overflow-y: auto; padding-right: 2px; position: sticky; top: 12px; min-width: 0; }
+    .conclusion-col { display: grid; gap: 8px; align-content: start; max-height: calc(100vh - 150px); overflow-y: auto; padding-right: 2px; position: sticky; top: 12px; min-width: 0; }
     .conclusion-col::-webkit-scrollbar { width: 4px; }
     .conclusion-col::-webkit-scrollbar-thumb { background: var(--line-strong); border-radius: 2px; }
     .cc-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-    .cc-head h3 { margin: 0; font-family: var(--serif); font-size: 15px; }
-    .cc-head span { font-family: var(--mono); font-size: 10px; color: var(--ink-mute); }
+    .cc-head h3 { margin: 0; font-family: var(--serif); font-size: 16px; }
+    .cc-head span { font-family: var(--mono); font-size: 11px; color: var(--ink-mute); }
     .conclusion-card {
       position: relative; border: 1px solid var(--line); border-radius: 3px; background: var(--paper-1);
-      padding: 7px 9px; cursor: pointer; transition: all .25s var(--expo);
+      padding: 14px 16px; cursor: pointer; transition: all .25s var(--expo);
     }
     .conclusion-card:hover { border-color: var(--line-gold); transform: translateY(-1px); box-shadow: 0 8px 20px -16px rgba(42, 36, 28, .4); }
     .conclusion-card.is-active { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold), 0 10px 24px -16px rgba(255, 133, 3, .5); }
-    .cc-top { display: flex; align-items: center; gap: 5px; margin-bottom: 5px; }
-    .cc-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 8px; letter-spacing: .06em; padding: 2px 5px; border-radius: 2px; color: var(--ink-soft); border: 1px solid var(--line); }
+    .cc-top { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+    .cc-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--mono); font-size: 11px; letter-spacing: .05em; padding: 3px 8px; border-radius: 2px; color: var(--ink-soft); border: 1px solid var(--line); }
     .cc-type.is-manual { color: var(--gold); border-color: var(--line-gold); }
-    .cc-status { flex: 0 0 auto; font-family: var(--mono); font-size: 8px; letter-spacing: .06em; padding: 2px 5px; border-radius: 2px; }
+    .cc-status { flex: 0 0 auto; font-family: var(--mono); font-size: 11px; letter-spacing: .05em; padding: 3px 8px; border-radius: 2px; }
     .cc-status.is-pass { color: var(--up); border: 1px solid rgba(22, 179, 60, .4); }
     .cc-status.is-warn { color: var(--gold); border: 1px solid var(--line-gold); }
     .cc-status.is-fail { color: var(--risk); border: 1px solid rgba(242, 75, 68, .4); }
@@ -271,12 +246,12 @@
       font-size: 13px; cursor: pointer; padding: 0 2px; line-height: 1; transition: color .2s;
     }
     .cc-del:hover { color: var(--risk); }
-    /* 卡片主体只放审核说明；识别值和原文定位不在右栏重复展示。 */
+    /* 卡片主体放审核说明，字号/行高放大到可清晰审阅 */
     .cc-explanation {
       min-width: 0;
-      color: var(--ink-mute);
-      font-size: 9px;
-      line-height: 1.5;
+      color: var(--ink-2);
+      font-size: 13px;
+      line-height: 1.8;
       overflow-wrap: anywhere;
     }
     /* 结论列空态：一句话承担原「手动录入提示条 + 操作提示卡」的引导职责 */
@@ -284,6 +259,42 @@
       padding: 22px 14px; border: 1px dashed var(--line-strong); border-radius: 3px;
       color: var(--ink-mute); font-size: 11px; line-height: 1.8; text-align: center;
     }
+
+    /* A-04 结论分组 + 一句话总结 */
+    .cc-head-left { display: flex; align-items: baseline; gap: 8px; }
+    .cc-head-left h3 { margin: 0; font-family: var(--serif); font-size: 15px; }
+    .cc-head-left span { font-family: var(--mono); font-size: 10px; color: var(--ink-mute); }
+    .cc-export { display: inline-flex; gap: 6px; }
+    .cc-export .ghost-btn { height: 24px; padding: 0 8px; font-size: 10px; }
+    .cc-overall {
+      padding: 10px 12px; border-radius: 3px;
+      background: var(--brand-faint); border: 1px solid var(--line-gold);
+      color: var(--ink-2); font-size: 13px; line-height: 1.7;
+    }
+    .cc-group {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 8px 2px 6px; font-size: 12px; font-weight: 600; letter-spacing: .08em;
+    }
+    .cc-group i { font-style: normal; font-family: var(--mono); font-size: 11px; padding: 0 7px; border-radius: 999px; }
+    .cc-group-risk { color: var(--risk); }
+    .cc-group-risk i { background: rgba(242, 75, 68, .1); }
+    .cc-group-pass { color: var(--up); }
+    .cc-group-pass i { background: rgba(22, 179, 60, .1); }
+    .conclusion-card.is-pass-item { opacity: .82; }
+    .conclusion-card.is-pass-item:hover { opacity: 1; }
+
+    /* A-05 触发的制度规则，点击查看原文 */
+    .cc-rule {
+      display: flex; align-items: center; gap: 8px; width: 100%;
+      margin-top: 8px; padding: 8px 10px;
+      border: 1px dashed var(--line); border-radius: 3px; background: var(--paper-2);
+      color: var(--ink-soft); font-size: 12px; cursor: pointer; text-align: left;
+      transition: border-color .2s ease, background .2s ease;
+    }
+    .cc-rule:hover { border-color: var(--line-gold); background: var(--brand-faint); }
+    .cc-rule-name { flex: 0 0 auto; color: var(--brand-deep); font-weight: 600; }
+    .cc-rule-ref { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-mute); }
+    .cc-rule-go { flex: 0 0 auto; color: var(--gold); font-size: 11px; }
 
     /* ================= Step3 一键导出（报告预览 · WPS 风格内嵌批注） ================= */
     .export-actions { display: flex; gap: 8px; flex-wrap: wrap; }
@@ -344,6 +355,7 @@
       .conclusion-col { max-height: none; }
       .anno-para { grid-template-columns: 1fr; }
       .anno-bubble { margin-left: 18px; }
+      /* 步骤条窄屏竖排仅对独立 .step-rail 生效；挂载到轨道的 .sr-steps 由 rails.css 内置横滑降级，不重复处理 */
       .step-rail { flex-direction: column; }
       .step-item { border-right: 0; border-bottom: 1px solid var(--line); }
     }

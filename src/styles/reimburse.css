@@ -1,0 +1,188 @@
+/* 付款审核（发票报销复核）页面样式。
+   布局骨架复用 base.css / page-shell.css（.panel / .section-head / 按钮体系）；
+   本文件只写付款审核业务布局：材料来源条、KPI 卡阵、报销单列表与证据抽屉入口。 */
+
+.layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; padding: 4px var(--stage-gutter, clamp(22px, 3.5vw, 52px)) 0; align-items: start; }
+.main-flow { display: grid; gap: 16px; min-width: 0; }
+
+/* 报告导出动作区：导出当前清单的复核结论与规则明细 */
+.reimb-export-zone {
+  display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap;
+  padding: 14px 18px;
+}
+.reimb-export-head { display: grid; gap: 4px; }
+.reimb-export-head h3 { margin: 0; font-family: var(--serif); font-size: 15px; letter-spacing: .05em; }
+.reimb-export-head span { color: var(--ink-mute); font-size: 11px; }
+.reimb-export-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+.reimb-export-actions .soft-btn, .reimb-export-actions .ghost-btn { height: 32px; padding: 0 14px; font-size: 12px; }
+
+/* I5 吸顶层级轨道（ScopeRails 公共组件接入，页面只传配置） */
+.reimburse-rails {
+  margin: 0 clamp(22px, 3.5vw, 52px);
+  border-bottom: 1px solid var(--line);
+}
+/* 清单锚点容器：保持 .main-flow 区块间距（供 scrollspy 锚点挂载） */
+.reimb-anchor { display: grid; gap: 16px; min-width: 0; }
+
+/* ================= KPI 卡阵 ================= */
+.reimb-stats { padding: 14px 18px 16px; }
+.reimb-kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+.reimb-kpi-card {
+  display: grid; gap: 8px; justify-items: start; text-align: left;
+  padding: 14px 16px; border: 1px solid var(--line); border-radius: 3px; background: var(--paper-1);
+  cursor: pointer; transition: all .25s var(--expo);
+}
+.reimb-kpi-card:hover { border-color: var(--gold); transform: translateY(-1px); box-shadow: 0 12px 24px -20px rgba(34, 39, 53, .35); }
+.reimb-kpi-card:active { transform: translateY(0) scale(.98); box-shadow: none; }
+.reimb-kpi-card .rk-label { font-family: var(--mono); font-size: 10px; letter-spacing: .14em; color: var(--ink-mute); }
+.reimb-kpi-card .rk-value { font-family: var(--serif); font-size: 26px; color: var(--ink); line-height: 1.1; }
+.reimb-kpi-card .rk-value i { font-style: normal; font-size: 11px; color: var(--ink-mute); margin-left: 4px; }
+.reimb-kpi-card .rk-sub { font-size: 10px; color: var(--ink-mute); }
+.reimb-kpi-card.is-pass .rk-value { color: var(--up); }
+.reimb-kpi-card.is-warn .rk-value { color: var(--down); }
+.reimb-kpi-card.is-reject .rk-value { color: var(--risk); }
+/* 当前过滤态高亮（F3-2：点击 KPI 卡过滤后给出可见反馈） */
+.reimb-kpi-card.is-active { border-color: var(--gold); box-shadow: inset 0 0 0 1px var(--gold); }
+
+/* ================= 报销单列表 ================= */
+.reimb-claim-list { display: grid; gap: 10px; }
+.reimb-claim-card {
+  display: grid; grid-template-columns: 4px minmax(0, 1fr) auto; gap: 0;
+  border: 1px solid var(--line); border-radius: 3px; background: var(--paper-1);
+  cursor: pointer; overflow: hidden; transition: all .25s var(--expo);
+}
+.reimb-claim-card:hover { border-color: var(--gold); transform: translateY(-1px); box-shadow: 0 12px 24px -20px rgba(34, 39, 53, .35); }
+.reimb-claim-card:active { transform: translateY(0) scale(.995); box-shadow: none; }
+.reimb-claim-card.is-active { border-color: var(--brand); box-shadow: 0 0 0 1px var(--brand); }
+.reimb-claim-card .cc-bar { background: var(--line); }
+.reimb-claim-card.is-pass .cc-bar { background: var(--up); }
+.reimb-claim-card.is-warn .cc-bar { background: var(--gold); }
+.reimb-claim-card.is-reject .cc-bar { background: var(--risk); }
+.reimb-claim-card .cc-body { padding: 12px 16px; min-width: 0; }
+.reimb-claim-card .cc-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.reimb-claim-card .cc-title b { font-size: 13px; color: var(--ink); }
+.reimb-claim-card .cc-title span { font-family: var(--mono); font-size: 10px; color: var(--ink-mute); letter-spacing: .06em; }
+.reimb-claim-card .cc-meta { margin-top: 5px; font-size: 11px; color: var(--ink-mute); }
+.reimb-claim-card .cc-note { margin-top: 7px; font-size: 11px; color: var(--ink-2); line-height: 1.7; }
+/* 支付项（支付记录条目）：可点击打开 review 抽屉查看发票与支付记录 */
+.reimb-claim-card .cc-payment-link {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 8px; padding: 6px 10px;
+  width: 100%; text-align: left;
+  border: 1px dashed var(--line-strong, #d9d6d0); border-radius: 3px;
+  background: rgba(34, 39, 53, .02);
+  font: inherit; font-size: 11px; color: var(--ink-2, #434a57);
+  cursor: pointer; transition: all .2s var(--expo);
+}
+.reimb-claim-card .cc-payment-link:hover {
+  border-color: var(--brand, #2f6fed);
+  background: rgba(47, 111, 237, .05);
+  color: var(--brand, #2f6fed);
+}
+.reimb-claim-card .cc-payment-dot {
+  width: 6px; height: 6px; border-radius: 50%; flex: 0 0 auto;
+  background: var(--brand, #2f6fed);
+}
+.reimb-claim-card .cc-payment-no { font-family: var(--mono, monospace); letter-spacing: .04em; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.reimb-claim-card .cc-payment-view { margin-left: auto; flex: 0 0 auto; font-size: 10px; color: var(--ink-mute, #707684); }
+.reimb-claim-card .cc-payment-link:hover .cc-payment-view { color: var(--brand, #2f6fed); }
+.reimb-claim-card .cc-side { padding: 12px 16px; display: grid; align-content: center; justify-items: end; gap: 6px; }
+.reimb-claim-card .cc-amount { font-family: var(--serif); font-size: 19px; color: var(--ink); }
+.reimb-list-empty { margin: 0; padding: 26px 0; text-align: center; color: var(--ink-mute); font-size: 12px; }
+
+/* 结论状态签 */
+.st-tag { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; padding: 4px 9px; border-radius: 2px; white-space: nowrap; }
+.st-tag.is-pass { color: var(--up); border: 1px solid rgba(22, 179, 60, .45); }
+.st-tag.is-warn { color: var(--gold); border: 1px solid var(--line-gold); }
+.st-tag.is-reject { color: var(--risk); border: 1px solid rgba(242, 75, 68, .45); }
+
+/* ================= 复核详情面板 ================= */
+.reimb-detail { scroll-margin-top: 96px; }
+.reimb-match-block { scroll-margin-top: 96px; }
+.match-compare {
+  border: 1px solid var(--line); border-radius: 3px; overflow: hidden; background: var(--paper);
+}
+.match-compare table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.match-compare th {
+  padding: 8px 10px; text-align: left; font-family: var(--mono); font-size: 10px;
+  letter-spacing: .12em; color: var(--ink-mute); font-weight: 500;
+  background: var(--paper-2); border-bottom: 1px solid var(--line);
+}
+.match-compare td {
+  padding: 8px 10px; font-size: 11px; color: var(--ink-2); border-bottom: 1px solid var(--line);
+  word-break: break-all;
+}
+.match-compare tbody tr:last-child td { border-bottom: 0; }
+.match-compare .mc-field { color: var(--ink-mute); font-size: 10px; }
+.match-compare td.is-bad { color: var(--risk); font-weight: 600; }
+.match-compare .mc-conclusion {
+  text-align: center; vertical-align: middle; font-weight: 600; font-size: 11px; line-height: 1.7;
+  border-left: 1px solid var(--line);
+}
+.match-compare.is-ok .mc-conclusion { color: var(--up); background: rgba(14, 122, 79, .06); }
+.match-compare.is-bad .mc-conclusion { color: var(--risk); background: rgba(242, 75, 68, .05); }
+.reimb-detail-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap; margin-bottom: 12px; }
+.reimb-detail-head .dh-title { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.reimb-detail-head .dh-title b { font-family: var(--serif); font-size: 19px; color: var(--ink); }
+.reimb-detail-head .dh-title span { font-family: var(--mono); font-size: 10px; color: var(--ink-mute); letter-spacing: .08em; }
+
+/* 专项校验卡阵：状态色左边条（pass 绿 / warn 金 / fail 红），紧凑三列网格 */
+.reimb-validation-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.reimb-validation-card {
+  display: grid; gap: 5px; align-content: start;
+  padding: 10px 12px; border: 1px solid var(--line); border-left: 3px solid var(--line-strong);
+  border-radius: 3px; background: var(--paper);
+}
+.reimb-validation-card.is-pass { border-left-color: var(--up); }
+.reimb-validation-card.is-warn { border-left-color: var(--gold); background: rgba(255, 214, 90, .06); }
+.reimb-validation-card.is-fail { border-left-color: var(--risk); background: rgba(242, 75, 68, .05); }
+.reimb-validation-card .rv-head { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink); }
+.reimb-validation-card .rv-icon { font-size: 11px; }
+.reimb-validation-card .rv-body { font-size: 11px; color: var(--ink-2); line-height: 1.6; }
+.reimb-validation-card .rv-ref { font-size: 10px; color: var(--ink-mute); }
+
+/* AI 建议动作 */
+.reimb-action-strip { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 10px 0; }
+.action-chip { font-family: var(--mono); font-size: 10px; letter-spacing: .1em; padding: 5px 10px; border-radius: 2px; }
+.action-chip.is-approve { color: var(--up); border: 1px solid rgba(22, 179, 60, .45); }
+.action-chip.is-adjust { color: var(--gold); border: 1px solid var(--line-gold); }
+.action-chip.is-return { color: var(--risk); border: 1px solid rgba(242, 75, 68, .45); }
+.action-note { font-size: 10px; color: var(--ink-mute); }
+
+/* AI 意见（流式打字机） */
+.reimb-opinion-doc {
+  padding: 14px 16px; border-left: 2px solid var(--gold); background: rgba(255, 133, 3, .06);
+  font-size: 12px; line-height: 2; color: var(--ink-2); white-space: pre-wrap; min-height: 80px;
+}
+.reimb-opinion-doc::after { content: "▌"; color: var(--gold); animation: reimb-blink 1s steps(2) infinite; }
+@keyframes reimb-blink { 50% { opacity: 0; } }
+
+/* 人工判定 */
+.reimb-detail-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.reimb-detail-actions .flow-hint { font-size: 10px; color: var(--ink-mute); margin-left: auto; }
+
+/* ================= 详情区块（规则命中 / AI 意见） ================= */
+.reimb-check-block, .reimb-opinion-block { margin-bottom: 12px; }
+.block-title {
+  margin: 0 0 8px; font-family: var(--mono); font-size: 10px; letter-spacing: .14em;
+  color: var(--ink-mute); font-weight: 500;
+}
+
+/* ================= 费用标准内联（RB-14）：当前单类别标准，规则命中对照依据 ================= */
+.reimb-standard {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 8px 12px; border: 1px dashed var(--line-gold); border-radius: 3px;
+  background: var(--paper-2); font-size: 11px; color: var(--ink-2);
+}
+.reimb-standard .rs-label { display: inline-flex; align-items: center; gap: 4px; }
+.reimb-standard b { font-family: var(--mono); font-size: 11px; color: var(--gold); font-weight: 600; white-space: nowrap; }
+
+/* 标题区：eyebrow 小标 + 主标题纵向排列（原独立 stage-top 条已并入） */
+.reimburse-page .title-block-col { flex-direction: column; align-items: flex-start; gap: 10px; }
+
+/* 标题行动作区（上传入口） */
+.title-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; }
+
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: 1fr; }
+}

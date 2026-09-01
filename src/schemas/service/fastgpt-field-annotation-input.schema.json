@@ -1,0 +1,32 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/service/fastgpt-field-annotation-input.schema.json",
+  "title": "FastGPTFieldAnnotationServiceInput",
+  "description": "fastgpt.fieldAnnotation 服务的调用选项层入参（executeService 直接收到的 payload）。业务入参（action/columns 等）由服务内部从 prompt/payload 派生并发送给 Workflow（见 payload/field-annotation-input.schema.json），此层只约束调用选项形状；signal/onText/onEvent/findSchemaFromEvent/shouldSkipDelta 等运行时字段属于宽松边界，不做类型断言，由 additionalProperties 放行。",
+  "type": "object",
+  "properties": {
+    "prompt": { "type": "string" },
+    "payload": {
+      "description": "业务载荷：可为表格、文档或图片字段提取入参，形状交由业务 payload schema 描述，这里不重复约束。"
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["type", "name", "url", "fileType"],
+        "properties": {
+          "type": { "const": "file_url" },
+          "name": { "type": "string" },
+          "url": { "type": "string" },
+          "fileType": { "const": "file" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "variables": { "type": "object", "additionalProperties": true },
+    "chatId": { "type": "string" },
+    "stream": { "type": "boolean" },
+    "detail": { "type": "boolean" }
+  },
+  "additionalProperties": true
+}

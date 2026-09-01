@@ -2,6 +2,7 @@
 
 import { registerService } from '../../registry/service-registry';
 import { resolveFastGPTConfig } from './config-loader';
+import { isRecord } from '../../utils/coerce';
 import { FastGPTClient } from './fastgpt-client';
 import type {
   FastGPTChatOptions,
@@ -120,10 +121,6 @@ function isMessage(value: unknown): value is FastGPTMessage {
 
 function isFile(value: unknown): value is File {
   return typeof File !== 'undefined' && value instanceof File;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function asString(value: unknown): string {

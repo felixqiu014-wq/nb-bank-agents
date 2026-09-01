@@ -72,13 +72,15 @@ export function createUploadReviewTagActions(deps: TagDeps) {
         event.dataTransfer?.setData('text/plain', data.key);
         if (event.dataTransfer) event.dataTransfer.effectAllowed = 'copyMove';
       });
-      button.addEventListener('click', () => (
+      button.addEventListener('click', () => {
+        // 外置标签只用于提示 AI 映射结果，不允许写入字段映射或进入计算链路。
+        if (button.dataset.external === 'true') return;
         deps.applyTagToColumn(
           deps.getActiveColumnIndex(),
           button.dataset.key || '',
           button.dataset.label || button.textContent?.trim() || ''
-        )
-      ));
+        );
+      });
     });
   }
 

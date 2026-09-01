@@ -2,7 +2,8 @@
 
 import { agentData } from '../../domain/agent-data';
 import { readJson, writeJson } from '../../utils/storage';
-import { localFinancingRepository } from './local-financing-repository';
+import { isRecord, text } from '../../utils/coerce';
+import { loadReviewDataset, saveReviewDataset } from '../storage/review-dataset-store';
 
 export interface UploadMapping {
   key?: string;
@@ -90,20 +91,12 @@ export interface FinancingAuxiliaryData extends Record<string, unknown> {
   updatedAt: string;
 }
 
-const DATA_KEY = 'bon_review_confirmed_dataset_v2_financing';
-const LEGACY_KEY = 'bon_review_confirmed_dataset_v1';
+// 融资底表（确认数据集）key 由 review-dataset-store 统一管理（saveReviewDataset / loadReviewDataset），
+// 本文件不再直读任何旧 key。
 const AUXILIARY_KEYS: Record<string, string> = {
-  lpr: 'bon_financing_lpr_v1',
-  'report-template': 'bon_financing_report_template_v1'
+  lpr: 'bon_financing_lpr_v3',
+  'report-template': 'bon_financing_report_template_v3'
 };
-
-function readDataset(key: string): FinancingUploadDataset | null {
-  return normalizeDataset(readJson<unknown>(key, null));
-}
-
-function text(value: unknown): string {
-  return String(value ?? '').trim();
-}
 
 function normalized(value: unknown): string {
   return text(value).replace(/[,，\s]/g, '');
@@ -127,11 +120,11 @@ function toNumber(value: unknown): number | '' {
 }
 
 export function readCurrentFinancingUpload(): FinancingUploadDataset | null {
-  const repositorySnapshot = localFinancingRepository.loadCurrentSnapshot();
-  const scoped = normalizeDataset(repositorySnapshot?.data) || readDataset(DATA_KEY);
-  if (scoped?.target === 'financing' && !agentData.isSyntheticDataset(scoped)) return scoped;
-  const legacy = readDataset(LEGACY_KEY);
-  return legacy?.target === 'financing' && !agentData.isSyntheticDataset(legacy) ? legacy : null;
+  // 严格单链路：底表只从 review-dataset-store 读取（缓存 → localStorage → IDB 权威链路），
+  // 旧快照 key（bon_financing_snapshot_v3）/ 旧全局 key 不作为业务底表来源。
+  const unified = loadReviewDataset('financing');
+  if (!unified || agentData.isSyntheticDataset(unified)) return null;
+  return normalizeDataset(unified);
 }
 
 function tableId(table: UploadTable): string {
@@ -225,10 +218,13 @@ function appendContractRecord(
 
   const old = previous || emptyDataset();
   const tables = old.tables || [];
-  const ledger = tables.find(table => tableId(table) === 'financingLedger');
+  // 7-sheet 模版：外币合同（USD/EUR 等）落入独立外币贷款表（tableId=forex），本币合同落入 financingLedger。
+  const foreignCcy = record.currency && !['CNY', 'RMB', '人民币'].includes(String(record.currency));
+  const targetTableId = foreignCcy ? 'forex' : 'financingLedger';
+  const ledger = tables.find(table => tableId(table) === targetTableId);
   const nextLedger: UploadTable = ledger
     ? { ...ledger, records: [...(ledger.records || [])] }
-    : { tableId: 'financingLedger', records: [] };
+    : { tableId: targetTableId, records: [] };
   const records = nextLedger.records || [];
   const duplicateIndex = records.findIndex(item => (
     item.contractNo
@@ -266,9 +262,11 @@ export function saveMergedFinancingData(
   }
 
   if (result.data) {
-    localFinancingRepository.saveSnapshot(result.data as Record<string, unknown>);
+    // 统一收口：底表写入走 review-dataset-store（统一 key + 缓存 + IDB 异步持久），
+    // 不再双写 bon_financing_snapshot_v3（该 key 仅作迁移期兼容只读源）。
+    saveReviewDataset(result.data);
   } else if (previous) {
-    localFinancingRepository.saveSnapshot(previous as Record<string, unknown>);
+    saveReviewDataset(previous);
   }
   return result;
 }
@@ -428,8 +426,7 @@ function normalizeHeader(value: unknown): string {
   return text(value).replace(/[\s_（）()]/g, '').toLowerCase();
 }
 
-function emptyDataset(): FinancingUploadDataset {
-  return {
+function emptyDataset(): FinancingUploadDataset {  return {
     target: 'financing',
     version: 3,
     tables: [],
@@ -492,10 +489,6 @@ function uniqueBy<T>(items: T[], keyOf: (item: T) => string): T[] {
     seen.add(key);
     return true;
   });
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export const financingUpload = {

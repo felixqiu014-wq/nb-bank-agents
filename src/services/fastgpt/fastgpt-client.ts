@@ -2,6 +2,7 @@
 
 import { assertFastGPTConfig, normalizeFastGPTConfig } from './config-loader';
 import { readSseText } from './sse-parser';
+import { isRecord } from '../../utils/coerce';
 import type {
   FastGPTChatOptions,
   FastGPTChatResult,
@@ -105,8 +106,4 @@ function extractContentPartText(value: unknown): string | null {
   if (typeof value.text === 'string') return value.text;
   if (isRecord(value.text) && typeof value.text.content === 'string') return value.text.content;
   return null;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

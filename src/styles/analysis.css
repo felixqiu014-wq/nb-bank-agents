@@ -2,33 +2,8 @@
    表格 / 模态 / 面板基座复用 financing.css 与 page-shell.css（由 AnalysisView 一并引入）。 */
 
 /* 口径切换 + 期间选择 */
-.analysis-page .analysis-title-stack { justify-items: start; }
-.analysis-scope {
-  display: inline-flex;
-  gap: 3px;
-  margin-left: 0;
-  padding: 3px;
-  border: 1px solid var(--line);
-  border-radius: 4px;
-  background: var(--paper-2);
-  overflow: visible;
-}
-.analysis-scope button {
-  height: 30px;
-  min-width: 104px;
-  padding: 0 16px;
-  border: 0;
-  border-radius: 2px;
-  background: transparent;
-  color: var(--ink-mute);
-  font-size: 11px;
-  letter-spacing: .03em;
-}
-.analysis-scope button::after { left: 12px; right: 12px; bottom: -1px; height: 2px; border-radius: 0; }
-.analysis-scope button:last-child { border-right: 0; }
-.analysis-scope button:hover { background: rgba(255, 253, 249, .72); color: var(--brand); }
-.analysis-scope button.active { background: var(--paper-1); color: var(--brand); box-shadow: var(--elev-1); }
-.analysis-scope button.active:hover { background: var(--paper-1); }
+.analysis-scope { margin-left: 6px; }
+.analysis-scope button { height: 30px; padding: 0 14px; font-size: 11px; }
 .analysis-sub-select {
   height: 30px; padding: 0 8px; border: 1px solid var(--line); border-radius: 2px;
   background: var(--paper-1); color: var(--ink-2); font-size: 11px; outline: none;
@@ -44,36 +19,8 @@
 .analysis-period select:focus { border-color: var(--gold); }
 
 /* 模块 Tab（四模块） */
-.analysis-chart-switcher { min-width: 0; }
-.analysis-module-tabs {
-  display: inline-flex;
-  width: fit-content;
-  max-width: 100%;
-  margin: 0;
-  border: 0;
-  border-bottom: 1px solid var(--line);
-  border-radius: 0;
-  background: transparent;
-  overflow-x: auto;
-  overflow-y: hidden;
-  scrollbar-width: none;
-}
-.analysis-module-tabs::-webkit-scrollbar { display: none; }
-.analysis-module-tabs button {
-  flex: 0 0 auto;
-  min-width: 128px;
-  height: 42px;
-  padding: 0 22px;
-  border: 0;
-  background: transparent;
-  color: var(--ink-mute);
-  font-size: 12px;
-  letter-spacing: .04em;
-}
-.analysis-module-tabs button::after { left: 18px; right: 18px; bottom: -1px; height: 2px; border-radius: 0; }
-.analysis-module-tabs button:hover { color: var(--brand); background: rgba(255, 133, 3, .045); }
-.analysis-module-tabs button.active { color: var(--brand); background: transparent; box-shadow: none; }
-.analysis-module-tabs button.active:hover { background: transparent; }
+.analysis-module-tabs { margin: 0 0 14px; }
+.analysis-module-tabs button { height: 38px; padding: 0 26px; font-size: 13px; }
 
 /* 口径切换演示提示 */
 .analysis-scope-note {
@@ -97,7 +44,7 @@
 }
 .metric-grid {
   display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px;
-  padding: 14px 18px 18px;
+  padding: 0 18px 18px;
 }
 .metric-card {
   position: relative;
@@ -139,13 +86,22 @@
 }
 .metric-manual-row input:focus { border-color: var(--gold); }
 
-/* 图表分析（图表 + 下方 AI 分析卡融入） */
+/* 图表分析：按 PRD 的模块画布复用同一套卡片，只切换卡片排列。 */
 .analysis-chart-grid { display: grid; gap: 14px; }
-.analysis-chart-grid.is-cashflow { grid-template-columns: repeat(3, 1fr); }
+.analysis-chart-grid--finance { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.analysis-chart-grid--finance .analysis-chart-card--finance-radar { grid-column: 1 / -1; }
+.analysis-chart-grid--revenue,
+.analysis-chart-grid--cost { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.analysis-chart-grid--revenue .analysis-chart-card:first-child,
+.analysis-chart-grid--cost .analysis-chart-card:first-child { grid-column: 1 / -1; }
+.analysis-chart-grid.is-cashflow { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 .analysis-chart-grid.is-cashflow .analysis-chart-card .chart-body { min-height: 0; }
-.analysis-chart-card { display: grid; gap: 0; }
+.analysis-chart-card { display: grid; gap: 0; min-width: 0; overflow: hidden; }
 .analysis-chart-card .chart-head { padding: 14px 18px 0; }
 .analysis-chart-box { height: 300px; padding: 10px 8px 0; }
+.analysis-chart-grid--finance .analysis-chart-card--finance-radar .analysis-chart-box { height: 330px; }
+.analysis-chart-grid--revenue .analysis-chart-box,
+.analysis-chart-grid--cost .analysis-chart-box { height: 250px; }
 .analysis-chart-grid.is-cashflow .analysis-chart-box { height: 240px; }
 .chart-insight {
   margin: 0; padding: 0 18px 14px; color: var(--ink-soft); font-size: 11px; line-height: 1.8;
@@ -156,6 +112,7 @@
 .analysis-data-center { position: sticky; top: 16px; }
 .analysis-data-center .panel { overflow: hidden; }
 .dc-body { padding: 14px 16px 16px; display: grid; gap: 14px; }
+.dc-upload { display: inline-flex; align-items: center; justify-content: center; height: 36px; text-decoration: none; }
 .dc-group h3 { margin: 0 0 8px; font-size: 12px; color: var(--ink); }
 .dc-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
 .dc-list li {
@@ -180,14 +137,12 @@
 .analysis-conclusion .section-head {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
 }
-.conclusion-body { padding: 14px 18px 18px; display: grid; gap: 18px; }
-.conclusion-block { min-width: 0; }
+.conclusion-body { padding: 18px 18px 18px; display: grid; gap: 18px; }
 .conclusion-block h3 { margin: 0 0 8px; font-size: 14px; color: var(--ink); font-family: var(--serif); }
 .conclusion-block p { margin: 0 0 8px; font-size: 12px; color: var(--ink-soft); line-height: 1.9; }
 .conclusion-suggestions { margin: 0; padding: 0 0 0 20px; display: grid; gap: 8px; }
 .conclusion-suggestions li { font-size: 12px; color: var(--ink-soft); line-height: 1.8; }
-.conclusion-risk-table-wrap { min-width: 0; max-width: 100%; overflow-x: auto; }
-.conclusion-risk-table { min-width: 760px; }
+.conclusion-risk-table { min-width: 0; }
 .risk-level {
   display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 10px;
 }
@@ -215,26 +170,31 @@
 .drill-pending-tag { font-style: normal; font-size: 9px; margin-left: 6px; padding: 1px 6px; border-radius: 999px; color: #9a6f14; background: rgba(200, 147, 42, .14); }
 .drill-table { min-width: 0; }
 
+/* 图表空态：与 ChartEmptyState 组件保持同一视觉语言，避免空数据出现空白坐标轴。 */
+.chart-empty {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 120px; height: 100%; margin: 14px 18px;
+  border: 1px dashed var(--line); border-radius: 3px;
+  background: rgba(42, 36, 28, .02); color: var(--ink-mute); font-size: 11px;
+  text-align: center; padding: 10px 14px; box-sizing: border-box;
+}
+.chart-empty-block { height: 160px; }
+
 @media (max-width: 1280px) {
   .analysis-layout { grid-template-columns: 1fr; }
   .analysis-data-center { position: static; }
-  .analysis-chart-grid.is-cashflow { grid-template-columns: 1fr; }
+  .analysis-chart-grid--finance,
+  .analysis-chart-grid--revenue,
+  .analysis-chart-grid--cost,
+  .analysis-chart-grid.is-cashflow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
-@media (max-width: 760px) {
-  .analysis-page .title-band { gap: 16px; }
-  .analysis-period-actions { align-items: stretch; width: 100%; }
-  .analysis-period { flex: 1 1 150px; min-width: 0; }
-  .analysis-period .ui-select { width: 100%; }
-  .analysis-period-actions > .primary-btn { width: 100%; justify-content: center; }
-  .analysis-chart-switcher { width: 100%; }
-  .analysis-module-tabs { width: 100%; overflow-x: auto; }
-  .analysis-module-tabs button { flex: 0 0 auto; }
-  .metric-grid { grid-template-columns: 1fr; padding-inline: 14px; }
-  .analysis-chart-card .chart-head { padding-inline: 14px; }
-  .analysis-chart-box { padding-inline: 4px; }
-  .chart-insight { padding-inline: 14px; }
-  .dc-body { padding-inline: 14px; }
-  .conclusion-body { padding-inline: 14px; }
-  .conclusion-risk-table { min-width: 680px; }
+@media (max-width: 720px) {
+  .analysis-chart-grid--finance,
+  .analysis-chart-grid--revenue,
+  .analysis-chart-grid--cost,
+  .analysis-chart-grid.is-cashflow { grid-template-columns: 1fr; }
+  .analysis-chart-grid--finance .analysis-chart-card--finance-radar,
+  .analysis-chart-grid--revenue .analysis-chart-card:first-child,
+  .analysis-chart-grid--cost .analysis-chart-card:first-child { grid-column: auto; }
 }

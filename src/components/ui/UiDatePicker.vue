@@ -8,7 +8,7 @@
       :disabled="disabled"
       :aria-expanded="open"
       aria-haspopup="dialog"
-      :aria-label="label || '选择日期'"
+      :aria-label="ariaLabel || label || '选择日期'"
       @click="toggle"
       @keydown="onTriggerKeydown"
     >
@@ -85,10 +85,12 @@ interface CalendarDay {
 const props = withDefaults(defineProps<{
   modelValue: string;
   label?: string;
+  ariaLabel?: string;
   disabled?: boolean;
   width?: number;
 }>(), {
   label: '',
+  ariaLabel: '',
   disabled: false,
   width: 178
 });
@@ -127,6 +129,7 @@ function pad2(value: number): string { return String(value).padStart(2, '0'); }
 
 function parseDateKey(value: string): Date {
   const [year, month, day] = value.split('-').map(Number);
+  if (![year, month, day].every(Number.isFinite)) return new Date();
   return new Date(year, month - 1, day);
 }
 

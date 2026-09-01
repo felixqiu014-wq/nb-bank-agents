@@ -4,9 +4,29 @@
   "title": "FieldAnnotationInput",
   "description": "表格字段归一极简入参：只给 AI 当前文件、Sheet、动作和列数组。前端不传 key/label/allowedFields 等元数据大对象。",
   "type": "object",
-  "required": ["action", "columns"],
+  "required": ["action"],
   "properties": {
-    "action": { "enum": ["annotate_current_table", "ask"] },
+    "action": { "enum": ["annotate_current_table", "annotate_current_field", "extract_image_fields", "ask"] },
+    "sourceKind": { "enum": ["table", "document", "image"] },
+    "sourceId": { "type": "string" },
+    "fileName": { "type": "string" },
+    "imageCount": { "type": "integer", "minimum": 0 },
+    "images": {
+      "type": "array",
+      "description": "图片流元数据；URL 和文件名由上传服务写入，fields 由 VLM 回填。",
+      "items": {
+        "type": "object",
+        "required": ["url"],
+        "properties": {
+          "imageId": { "type": "string" },
+          "url": { "type": "string", "minLength": 1 },
+          "filename": { "type": "string" },
+          "pageIndex": { "type": "integer", "minimum": 0 },
+          "fields": { "type": "array", "items": { "type": "object", "additionalProperties": true } }
+        },
+        "additionalProperties": true
+      }
+    },
     "filename": { "type": "string" },
     "sheetName": { "type": "string" },
     "question": { "type": "string" },

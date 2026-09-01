@@ -1,5 +1,5 @@
 <template>
-  <div ref="rootEl" class="entity-filter" :class="`is-${placement}`">
+  <div class="entity-filter" :class="`is-${placement}`">
     <button
       class="ef-trigger"
       type="button"
@@ -39,13 +39,15 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 /**
  * 主体筛选下拉组件（F-01 / B-01）
  * - 支持单选 / 多选 / 全选，默认全选
  * - placement: 'top'（票据置顶） | 'right'（融资右侧）
- * - 确定后 emit('change', ids) 由页面联动 store 过滤
+ * - 真正 v-model 契约：确定后 emit('update:modelValue', ids)（页面 v-model 同步）；
+ *   同时保留 emit('change', ids) 兼容旧接入（页面联动 store 过滤 / toast）。
+ * - 空数组语义 = 全部主体（页面契约），defaultSelectAll 决定外部未给值时组件内的默认勾选。
  */
 export interface EntityItem {
   id: string;
@@ -72,12 +74,12 @@ const props = withDefaults(defineProps<{
 
 const emit = defineEmits<{
   change: [ids: string[]];
+  'update:modelValue': [ids: string[]];
 }>();
 
-const rootEl = ref<HTMLElement | null>(null);
 const open = ref(false);
 /** 面板内暂存选择，点「确定」才提交，避免误触。 */
-const draft = ref<string[]>(props.modelValue.length ? [...props.modelValue] : allIds());
+const draft = ref<string[]>(props.modelValue.length ? [...props.modelValue] : (props.defaultSelectAll ? allIds() : []));
 
 function allIds(): string[] {
   return props.entities.map(entity => entity.id);
@@ -86,6 +88,11 @@ function allIds(): string[] {
 function syncDraft(): void {
   draft.value = props.modelValue.length ? [...props.modelValue] : (props.defaultSelectAll ? allIds() : []);
 }
+
+/* 外部 props 同步：页面（store 过滤 / 重置）修改 modelValue 时，面板内暂存随之更新。 */
+watch(() => props.modelValue, ids => {
+  draft.value = ids.length ? [...ids] : (props.defaultSelectAll ? allIds() : []);
+});
 
 const isAll = computed(() => draft.value.length === props.entities.length);
 const displayText = computed(() => {
@@ -101,13 +108,6 @@ const displayText = computed(() => {
 function toggle(): void {
   syncDraft();
   open.value = !open.value;
-}
-
-function closeOnOutsidePointerDown(event: PointerEvent): void {
-  const target = event.target;
-  if (open.value && target instanceof Node && !rootEl.value?.contains(target)) {
-    open.value = false;
-  }
 }
 
 function toggleAll(): void {
@@ -130,32 +130,31 @@ function clear(): void {
 
 function apply(): void {
   open.value = false;
+  emit('update:modelValue', draft.value);
   emit('change', draft.value);
 }
-
-onMounted(() => document.addEventListener('pointerdown', closeOnOutsidePointerDown));
-onBeforeUnmount(() => document.removeEventListener('pointerdown', closeOnOutsidePointerDown));
 </script>
 
 <style scoped>
 .entity-filter { position: relative; display: inline-flex; }
 .ef-trigger {
   display: inline-flex; align-items: center; gap: 8px;
-  height: 32px; padding: 0 12px;
+  height: 34px; padding: 0 12px;
   border: 1px solid var(--line); border-radius: var(--r-ctrl);
-  background: var(--paper-1); color: var(--ink);
+  background: var(--surface-panel, var(--paper-1)); color: var(--ink);
   font-size: 12px; cursor: pointer;
   transition: border-color .25s var(--expo), box-shadow .25s var(--expo);
 }
-.ef-trigger:hover { border-color: var(--line-gold); }
-.ef-trigger[aria-expanded="true"] { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(255, 133, 3, .12); }
+.ef-trigger:hover,
+.ef-trigger[aria-expanded="true"] { border-color: var(--accent-primary, var(--brand)); }
+.ef-trigger[aria-expanded="true"] { box-shadow: var(--focus-ring, 0 0 0 3px var(--brand-faint)); }
 .ef-label { color: var(--ink-mute); font-size: 11px; }
 .ef-value { font-weight: 600; color: var(--ink-2); }
 .ef-caret { color: var(--ink-mute); font-size: 10px; transition: transform .25s var(--expo); }
 .ef-trigger[aria-expanded="true"] .ef-caret { transform: rotate(180deg); }
 
 .ef-pop {
-  position: absolute; top: calc(100% + 6px); right: 0; z-index: 60;
+  position: absolute; top: calc(100% + 6px); right: 0; z-index: var(--z-popover, 1200);
   width: 260px; max-height: 320px;
   display: flex; flex-direction: column;
   background: var(--glass-bg-strong); backdrop-filter: var(--glass-blur);

@@ -8,6 +8,8 @@
         </div>
       </div>
       <div class="dc-body">
+        <RouterLink v-if="!readonly" class="primary-btn dc-upload" :to="{ name: 'upload-review', query: { target: 'analysis' } }">＋ 上传资料</RouterLink>
+
         <div class="dc-group" v-for="group in groups" :key="group.key">
           <h3>{{ group.title }}</h3>
           <ul class="dc-list">
@@ -35,9 +37,10 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
 import type { AnalysisStore } from '../../types/business-analysis';
 
-const props = defineProps<{ store: AnalysisStore; tick?: number }>();
+const props = defineProps<{ store: AnalysisStore; tick?: number; /** 只读查看模式：隐藏上传入口。 */ readonly?: boolean }>();
 
 const dataCenter = computed(() => {
   void props.tick;

@@ -1,0 +1,192 @@
+/* FastGPT / shadcn-style visual layer.
+   This file intentionally changes presentation only; page structure and behavior stay local to each view. */
+
+:root {
+  --surface-page: #F4F4F7;
+  --surface-subtle: #F7F8FA;
+  --surface-panel: #FBFBFC;
+  --text-primary: #111824;
+  --text-body: #485264;
+  --text-muted: #667085;
+  --border-default: #E8EBF0;
+  --border-strong: #C4CBD7;
+  --accent-primary: #3370FF;
+  --accent-hover: #2B5FD9;
+  --focus-ring: 0 0 0 2.4px rgba(51, 112, 255, .15);
+
+  --rail-bg: #171A21;
+  --rail-surface: #202631;
+  --rail-surface-hover: #252D3A;
+  --rail-line: rgba(255, 255, 255, .09);
+  --rail-line-strong: rgba(255, 255, 255, .18);
+  --rail-text: #F2F4F7;
+  --rail-muted: #98A2B3;
+}
+
+body,
+.platform-page,
+.stage { background: var(--surface-page); color: var(--text-primary); }
+
+/* Consistent control language: equal-height controls keep their existing dimensions. */
+button,
+input,
+select,
+textarea { font-family: var(--sans); }
+
+select {
+  appearance: none;
+  background-color: var(--surface-panel);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'%3E%3Cpath d='m3 4.5 3 3 3-3' fill='none' stroke='%23667085' stroke-width='1.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 10px center;
+  padding-right: 30px !important;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible { outline: 0; box-shadow: var(--focus-ring); }
+
+/* Tabs keep a visible keyboard cue without a heavy outer frame. */
+.platform-admin-tabs button:focus-visible,
+.knowledge-tabs button:focus-visible,
+.kb-seg button:focus-visible { outline: 0; box-shadow: inset 0 -2px 0 var(--accent-primary); }
+
+.platform-rail,
+.rail { background: var(--surface-subtle); border-color: var(--border-default); }
+
+.platform-rail-nav a.active,
+.platform-rail-nav a:hover,
+.rail-nav a.active,
+.rail-nav button.rail-nav-queue.active { color: var(--accent-primary); background: #F0F4FF; }
+
+.platform-top,
+.stage-top { border-color: var(--border-default); background: transparent !important; backdrop-filter: none; }
+
+/* 所有 Agent 详情页使用同一标题栏标尺，避免页面级结构造成高度和按钮错位。 */
+.stage-top { min-height: 94px; padding-top: 20px; padding-bottom: 20px; box-sizing: border-box; }
+.stage-top .agent-title-heading { min-height: 34px; }
+.stage-top .agent-title-heading .display { font-size: 32px; line-height: 1.04; }
+.stage-top .agent-title-back { flex: 0 0 auto; width: auto; height: 34px; min-height: 34px; }
+.stage-top-actions > .primary-btn,
+.stage-top-actions > .soft-btn,
+.stage-top-actions > .ghost-btn,
+.stage-top-actions > .back-upload-btn,
+.stage-top-actions > .rails-upload,
+.stage-top .title-actions > .primary-btn,
+.stage-top .title-actions > .soft-btn,
+.stage-top .title-actions > .ghost-btn,
+.stage-top .title-actions > .back-upload-btn { height: var(--ctrl-h-md); border-radius: var(--r-ctrl); }
+.stage-top .back-upload-btn { background: var(--surface-panel); border-color: var(--border-default); color: var(--text-body); }
+.stage-top .back-upload-btn:hover { background: #F0F4FF; border-color: #94B5FF; color: #2450B5; }
+
+.platform-admin-stat,
+.platform-customization-panel,
+.platform-modal,
+.agent-workspace-card,
+.task-row,
+.panel,
+.panel-ink { background: var(--surface-panel); border-color: var(--border-default); box-shadow: 0 1px 2px rgba(17, 24, 36, .05); }
+
+.platform-section-head,
+.section-head,
+.panel-head { border-color: var(--border-default); }
+
+.platform-search,
+.platform-field input,
+.platform-field textarea,
+.config-field input,
+.config-field select,
+.config-field textarea,
+.suggested-question-add input,
+.suggested-question-row input,
+.ui-select-trigger,
+.ui-date-trigger { background: var(--surface-panel); border-color: var(--border-default); color: var(--text-primary); }
+
+.platform-search:focus,
+.platform-field input:focus,
+.platform-field textarea:focus,
+.config-field input:focus,
+.config-field select:focus,
+.config-field textarea:focus,
+.suggested-question-add input:focus,
+.suggested-question-row input:focus,
+.ui-select-trigger:hover,
+.ui-select-trigger:focus,
+.ui-date-trigger:hover,
+.ui-date-trigger:focus-visible { border-color: var(--accent-primary); box-shadow: var(--focus-ring); }
+
+.ui-button.is-primary,
+.primary-btn,
+button.primary,
+.review-actions .primary,
+.mini-btn.is-primary { background: var(--accent-primary); border-color: var(--accent-primary); }
+
+.ui-button.is-primary:hover:not(:disabled),
+.primary-btn:hover:not(:disabled),
+button.primary:hover,
+.review-actions .primary:hover,
+.mini-btn.is-primary:hover { background: var(--accent-hover); border-color: var(--accent-hover); filter: none; box-shadow: 0 8px 20px -12px rgba(51, 112, 255, .55); }
+
+.ui-button.is-secondary,
+.soft-btn,
+.mini-btn.is-gold { background: #F0F4FF; border-color: #C5D7FF; color: #2450B5; }
+
+.ui-button.is-quiet,
+.ghost-btn,
+.mini-btn { background: var(--surface-panel); border-color: var(--border-default); color: var(--text-body); }
+
+.ui-button.is-quiet:hover:not(:disabled),
+.ghost-btn:hover:not(:disabled),
+.mini-btn:hover:not(:disabled) { border-color: #94B5FF; background: #F0F4FF; color: #2450B5; }
+
+.ui-select-menu,
+.ui-date-popover,
+.account-popover,
+.agent-status-panel { background: var(--surface-panel); border-color: var(--border-default); box-shadow: 0 16px 40px -18px rgba(17, 24, 36, .24); }
+
+.ui-select-option:hover,
+.ui-select-option.selected,
+.account-item:hover { background: #F0F4FF; color: #2450B5; }
+
+table th,
+.platform-table th,
+.ledger-table th { background: var(--surface-subtle); color: var(--text-body); border-color: var(--border-default); }
+
+.agent-intro-tags span,
+.config-tags span,
+.platform-role-list span,
+.platform-permission-tag { border-color: #C5D7FF; background: #F0F4FF; color: #2450B5; }
+
+.task-progress-track,
+.as-bar { background: #E8EBF0; }
+
+.task-progress-track i,
+.as-bar i,
+.pg-bar i { background: var(--accent-primary); }
+
+.modal-layer,
+.tpl-layer,
+.platform-modal-layer,
+.agent-intro-layer,
+.task-detail-layer { background: rgba(17, 24, 36, .28); }
+
+.risk-analysis,
+.task-detail-statusbar { border-color: var(--accent-primary); background: transparent; }
+
+.ui-toggle.is-on { border-color: var(--accent-primary); background: #E1EAFF; }
+.ui-toggle.is-on > span { background: var(--accent-primary); }
+
+/* 页面特有筛选器沿用平台控件语言。 */
+.ef-trigger { height: 34px; border-color: var(--border-default); background: var(--surface-panel); }
+.ef-trigger:hover,
+.ef-trigger[aria-expanded="true"] { border-color: var(--accent-primary); }
+.ef-trigger[aria-expanded="true"] { box-shadow: var(--focus-ring); }
+.ef-pop { background: var(--surface-panel); border-color: var(--border-default); box-shadow: 0 16px 40px -18px rgba(17, 24, 36, .24); }
+.ef-pop-head,
+.ef-pop-foot { border-color: var(--border-default); }
+.ef-option:hover { background: #F0F4FF; }
+
+/* 轨道上传入口与平台主按钮同形，避免旧渐变胶囊混入详情页。 */
+.rails-upload { border: 1px solid var(--accent-primary); border-radius: var(--r-ctrl); background: var(--accent-primary); color: #fff; }
+.rails-upload:hover { background: var(--accent-hover); border-color: var(--accent-hover); filter: none; }

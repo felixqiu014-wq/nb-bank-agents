@@ -2,21 +2,16 @@
 
 import type { AuditConclusion } from './audit-data';
 import type { AuditReviewConfirmation } from './audit-review-session';
+import { clearReviewDataset, loadReviewDataset, saveReviewDataset } from '../storage/review-dataset-store';
+import { isRecord, text } from '../../utils/coerce';
 
-export const AUDIT_REVIEW_SESSION_STORAGE_KEY = 'bon_audit_review_confirmation_v1';
+/** 审核确认结果作为 audit 确认数据集的扩展字段保存，禁止另起业务存储 key。 */
+const AUDIT_CONFIRMATIONS_FIELD = 'auditConfirmations';
 
 export interface AuditReviewSessionStore {
   load(scene: string): AuditReviewConfirmation | null;
   save(value: AuditReviewConfirmation): void;
   clear(scene?: string): void;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function text(value: unknown): string {
-  return String(value ?? '').trim();
 }
 
 function explanationText(value: unknown): string {
@@ -64,24 +59,33 @@ function normalizeConfirmation(value: unknown): AuditReviewConfirmation | null {
 export function createAuditReviewSessionStore(
   storage: Storage = window.localStorage
 ): AuditReviewSessionStore {
+  // 保留 storage 参数兼容旧调用方；业务数据实际统一由 review-dataset-store 管理。
+  void storage;
+
   function read(): AuditReviewConfirmation[] {
-    try {
-      const raw = storage.getItem(AUDIT_REVIEW_SESSION_STORAGE_KEY);
-      const value: unknown = raw ? JSON.parse(raw) : [];
-      return Array.isArray(value)
-        ? value.map(normalizeConfirmation).filter((item): item is AuditReviewConfirmation => Boolean(item))
-        : [];
-    } catch {
-      return [];
-    }
+    const dataset = loadReviewDataset('audit');
+    const value = dataset?.[AUDIT_CONFIRMATIONS_FIELD];
+    return Array.isArray(value)
+      ? value.map(normalizeConfirmation).filter((item): item is AuditReviewConfirmation => Boolean(item))
+      : [];
   }
 
   function write(values: AuditReviewConfirmation[]): void {
-    try {
-      storage.setItem(AUDIT_REVIEW_SESSION_STORAGE_KEY, JSON.stringify(values));
-    } catch {
-      // 存储不可用时保留内存流程，不阻断当前审核。
-    }
+    const current = loadReviewDataset('audit') || {
+      version: 3,
+      metadataVersion: 'audit-review-v1',
+      target: 'audit',
+      confirmedAt: new Date().toISOString(),
+      files: [],
+      tables: [],
+      documents: [],
+      extractions: { schemaVersion: 'document_metadata_v1', fields: [], errors: [] }
+    };
+    saveReviewDataset({
+      ...current,
+      target: 'audit',
+      auditConfirmations: values
+    });
   }
 
   function load(scene: string): AuditReviewConfirmation | null {
@@ -96,7 +100,7 @@ export function createAuditReviewSessionStore(
 
   function clear(scene?: string): void {
     if (!scene) {
-      try { storage.removeItem(AUDIT_REVIEW_SESSION_STORAGE_KEY); } catch { /* 忽略不可用存储 */ }
+      clearReviewDataset('audit');
       return;
     }
     write(read().filter(item => item.scene !== text(scene)));

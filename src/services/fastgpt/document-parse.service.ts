@@ -2,6 +2,7 @@
 
 import { registerService } from '../../registry/service-registry';
 import { renderPromptTemplate } from '../../registry/prompt-template-registry';
+import { isRecord } from '../../utils/coerce';
 import { isStreamEvent, readSseEvents } from './sse-parser';
 import { resolveFastGPTConfig } from './config-loader';
 import { readFastGPTConfig } from './config-loader';
@@ -16,6 +17,7 @@ export interface DocumentParseOptions {
   collectDetailSections?: (event: unknown, uploadedFiles: UploadedFileRef[]) => DocumentParseSection[];
   promptTemplateId?: string;
   instruction?: string;
+  signal?: AbortSignal;
 }
 
 export interface DocumentParseResult {
@@ -45,7 +47,8 @@ export async function parseUploadedDocuments(
     uploadedFiles = [],
     collectDetailSections = () => [],
     promptTemplateId = 'uploadReview.documentParseMarkdown',
-    instruction = ''
+    instruction = '',
+    signal
   } = options;
 
   const config = resolveDocumentParseConfig();
@@ -74,7 +77,8 @@ export async function parseUploadedDocuments(
           }))
         ]
       }]
-    })
+    }),
+    signal
   });
   if (!response.ok || !response.body) {
     throw new Error(`并发解析 Workflow 调用失败：${response.status}`);
@@ -123,7 +127,8 @@ function normalizeParsePayload(payload: unknown): DocumentParseOptions {
     promptTemplateId: typeof payload.promptTemplateId === 'string'
       ? payload.promptTemplateId
       : undefined,
-    instruction: typeof payload.instruction === 'string' ? payload.instruction : ''
+    instruction: typeof payload.instruction === 'string' ? payload.instruction : '',
+    signal: payload.signal instanceof AbortSignal ? payload.signal : undefined
   };
 }
 
@@ -131,8 +136,4 @@ function isUploadedFileRef(value: unknown): value is UploadedFileRef {
   return isRecord(value)
     && typeof value.name === 'string'
     && typeof value.url === 'string';
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

@@ -1,9 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import FinancingCreditPanel from './FinancingCreditPanel.vue';
 import FinancingLprPanel from './FinancingLprPanel.vue';
 import { createFinancingStore } from '../../services/financing/financing-store';
-import { LEDGER_TABS } from '../../views/financing-data';
+import { buildFinancingLedgerTabs } from '../../services/financing/financing-ledger-template';
 
 describe('融资拆分组件', () => {
   beforeEach(() => localStorage.clear());
@@ -11,7 +12,7 @@ describe('融资拆分组件', () => {
 
   function createStore() {
     return createFinancingStore({
-      tabs: LEDGER_TABS,
+      tabs: buildFinancingLedgerTabs(),
       sourceType: 'empty',
       lpr: {
         current: { date: '2026-01-01', y1: '3.35%', y5: '3.85%' },
@@ -51,7 +52,11 @@ describe('融资拆分组件', () => {
 
     const updateButton = wrapper.findAll('button').find(button => button.text() === '更新');
     await updateButton?.trigger('click');
-    await wrapper.get('input[type="date"]').setValue('2026-02-01');
+    await wrapper.get('.ui-date-trigger').trigger('click');
+    const dateDay = document.querySelector<HTMLButtonElement>('.ui-date-day[aria-label="2026-02-01"]');
+    expect(dateDay).toBeTruthy();
+    dateDay?.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    await nextTick();
     const rateInputs = wrapper.findAll('input[type="number"]');
     await rateInputs[0].setValue('3.20');
     await rateInputs[1].setValue('3.70');

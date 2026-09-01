@@ -7,6 +7,7 @@ import {
   type DocumentMetadataSectionInput
 } from '../../services/fastgpt/document-metadata.service';
 import type { SseEventHandler } from '../../services/fastgpt/sse-parser';
+import { isRecord } from '../../utils/coerce';
 import {
   normalizeMetadataTag,
   resolveMetadataTag
@@ -111,10 +112,6 @@ interface EvidenceMatch {
   quote: string;
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 function textOfBlock(block: UploadReviewDocumentModel['blocks'][number] | null | undefined): string {
   if (!block) return '';
   if (block.type === 'table') {
@@ -131,6 +128,8 @@ function textOfBlock(block: UploadReviewDocumentModel['blocks'][number] | null |
 // 传给 AI 的正文清洗：去除 markdown 强调符（含不闭合）、页脚噪音、多余空行。
 function cleanSectionText(value: unknown): string {
   return String(value || '')
+    // 图片走独立 VLM 链路；文字 Section 只保留可读占位，不把图片 URL/blob 带入正文协议。
+    .replace(/!\[([^\]]*)\]\([^)]*\)/g, (_full, alt) => `[图片：${String(alt || '未命名图片').trim()}]`)
     .replace(/\*{1,}/g, '')
     .replace(/PAGE\s*\\?\*\s*MERGEFORMAT\s*\d*/gi, '')
     .replace(/[ \t]+\n/g, '\n')
@@ -187,25 +186,21 @@ function textIncludes(blockText: unknown, value: unknown): boolean {
 
 function evidenceQuoteForBlock(
   block: UploadReviewDocumentModel['blocks'][number],
-  evidence: MetadataEvidenceReference = {},
-  values: string[] = []
+  evidence: MetadataEvidenceReference = {}
 ): string {
   const blockText = textOfBlock(block);
   const requestedQuote = String(evidence.quote || '').trim();
-  const valueCandidates = values
-    .map(value => String(value || '').trim())
-    .filter(value => value.length >= 2)
-    .sort((left, right) => right.length - left.length);
+  if (!requestedQuote) return '';
 
-  // 表格证据包含“|”或多行时，优先回传实际值片段，保证来源定位能落到具体单元格。
+  // 表格证据包含“|”或多行时，优先回传实际片段，保证来源定位能落到具体单元格。
   const requestedParts = requestedQuote
     .split(/[|\n]+/)
     .map(value => value.trim())
     .filter(value => value.length >= 2)
     .sort((left, right) => right.length - left.length);
   const candidates = requestedQuote.includes('|') || /\n/.test(requestedQuote)
-    ? [...valueCandidates, ...requestedParts, requestedQuote]
-    : [requestedQuote, ...valueCandidates, ...requestedParts];
+    ? [...requestedParts, requestedQuote]
+    : [requestedQuote];
 
   const found = candidates.find(candidate => textIncludes(blockText, candidate));
   return found ? quoteInText(blockText, found) : '';
@@ -215,49 +210,26 @@ function evidenceValue(value: unknown): MetadataEvidenceReference {
   return isRecord(value) ? value as MetadataEvidenceReference : {};
 }
 
+/**
+ * 定位 evidence 来源块：仅当 Workflow 明确返回 quote 且在 Section 内容中可定位时才生成 evidence。
+ * 禁止强行添加 evidence：Workflow 未返回 quote 或 quote 不在正文时返回空（fail-closed，
+ * 交由文档模型校验层标记为需人工确认），绝不按 value 反查正文强行伪造来源。
+ */
 function findEvidenceBlock(
   document: UploadReviewDocumentModel,
   section: SectionPayload,
-  evidence: MetadataEvidenceReference = {},
-  values: string[] = [],
-  tag = ''
+  evidence: MetadataEvidenceReference = {}
 ): EvidenceMatch {
   const blocks = section.blockIds
     .map(blockId => document.blocks.find(block => block.blockId === blockId))
     .filter((block): block is UploadReviewDocumentModel['blocks'][number] => Boolean(block));
   const quote = String(evidence.quote || '').trim();
+  if (!quote) return { block: null, quote: '' };
 
-  // 先按 Workflow 返回的 quote 精确定位，避免把证据错误落到 Section 标题。
-  const quoted = quote && blocks.find(block => textIncludes(textOfBlock(block), quote));
-  if (quoted) return { block: quoted, quote: evidenceQuoteForBlock(quoted, evidence, values) };
-
-  // 旧版 Workflow 可能只返回 tag/values，此时按实际值反查内容块。
-  const valueMatches = blocks.map((block, index) => {
-    const blockText = textOfBlock(block);
-    const matchedValues = values.filter(value => textIncludes(blockText, value));
-    const matchedTag = Boolean(tag && textIncludes(blockText, tag));
-    const longestValue = matchedValues.reduce(
-      (max, value) => Math.max(max, value.length),
-      0
-    );
-    return {
-      block,
-      index,
-      matchedValues,
-      matchedTag,
-      score: matchedValues.length * 1000 + longestValue * 10 + (matchedTag ? 1 : 0)
-    };
-  }).sort((left, right) => right.score - left.score || left.index - right.index);
-  const best = valueMatches[0];
-  if (!best || (!best.matchedValues.length && !best.matchedTag)) return { block: null, quote: '' };
-  return {
-    block: best.block,
-    quote: evidenceQuoteForBlock(
-      best.block,
-      evidence,
-      best.matchedValues.length ? best.matchedValues : values
-    )
-  };
+  // 仅按 Workflow 返回的 quote 精确定位，避免把证据错误落到 Section 标题或其他内容块。
+  const quoted = blocks.find(block => textIncludes(textOfBlock(block), quote));
+  if (!quoted) return { block: null, quote: '' };
+  return { block: quoted, quote: evidenceQuoteForBlock(quoted, evidence) };
 }
 
 function confidenceOf(value: unknown): number | null {
@@ -322,7 +294,7 @@ function normalizeDocumentResult(
         matchField: value => deps.matchMetadataField?.(target, tableId, value)
       });
       const evidenceInput = evidenceValue(annotation.evidence);
-      const evidenceMatch = findEvidenceBlock(document, section, evidenceInput, values, tag);
+      const evidenceMatch = findEvidenceBlock(document, section, evidenceInput);
       const block = evidenceMatch.block;
       const quote = evidenceMatch.quote;
       const blockText = block ? textOfBlock(block) : '';
@@ -379,14 +351,10 @@ function mergeFields(
       same.status = next.status;
       same.note = next.note || same.note;
       same.__sourceOrder = next.__sourceOrder;
+      // 禁止跨 Section 全局聚合 evidence：值来源切换时证据随来源替换（单 Section 单证据），
+      // 不把多个 Section 的证据累积到同一条字段，避免人工确认时无法定位唯一原文。
+      if (next.evidence?.length) same.evidence = next.evidence;
     }
-    const evidence = [...(same.evidence || []), ...(next.evidence || [])];
-    same.evidence = evidence.filter((item, index, list) => {
-      const key = [item.documentId, item.blockId, item.quote].join('::');
-      return list.findIndex(candidate => (
-        [candidate.documentId, candidate.blockId, candidate.quote].join('::') === key
-      )) === index;
-    });
     if (
       next.confidence != null
       && (same.confidence == null || next.confidence > same.confidence)
@@ -591,7 +559,7 @@ export function createUploadReviewDocumentMetadataActions(
       ...current,
       schemaVersion: 'document_metadata_v1',
       fields: mergeFields(current.fields, extractedFields)
-    }, { persist: true, render: true, abortAnnotation: false });
+    }, { persist: false, render: true, abortAnnotation: false });
   }
 
   function appendBatchErrors(errors: string[]): void {
@@ -600,7 +568,7 @@ export function createUploadReviewDocumentMetadataActions(
     deps.setDocumentMetadataResults({
       ...current,
       errors: [...new Set([...current.errors, ...errors])]
-    }, { persist: true, render: true, abortAnnotation: false });
+    }, { persist: false, render: true, abortAnnotation: false });
   }
 
   async function extractActiveDocumentMetadata(
@@ -632,9 +600,15 @@ export function createUploadReviewDocumentMetadataActions(
   async function extractAllDocumentMetadata(
     options: MetadataExtractionOptions = {}
   ): Promise<MetadataExtractionResult> {
+    // 图片文件的 Markdown 只包含预览 URL，不应被 document_metadata Workflow 当正文提交；
+    // 图片字段统一由上传审阅页点击「AI 辅助对齐」时批量走 VLM。
     const documents = deps.getReviewFiles()
       .map(file => file.document)
-      .filter((document): document is UploadReviewDocumentModel => Boolean(document));
+      .filter((document): document is UploadReviewDocumentModel => {
+        if (!document) return false;
+        return !/^(?:png|jpe?g|webp|bmp|gif)$/i.test(document.fileType || '')
+          && !/(?:png|jpe?g|webp|bmp|gif)$/i.test(document.fileName || '');
+      });
     if (!documents.length) return deps.getDocumentMetadataResults();
 
     resetDocumentsMetadata(documents);

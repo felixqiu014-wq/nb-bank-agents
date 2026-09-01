@@ -139,7 +139,7 @@ function extractArticles(text: string): ParsedRuleDocument | null {
 }
 
 /** 按条款内容猜测规则分组。 */
-function guessGroup(text: string): string {
+export function guessGroup(text: string): string {
   if (/材料|提交|附件|清单|报告/.test(text)) return '材料完整性';
   if (/审批|决议|审议|报批|程序|备案/.test(text)) return '流程程序';
   if (/%|％|元|倍|率|额度|标准|不得超/.test(text)) return '标准限额';

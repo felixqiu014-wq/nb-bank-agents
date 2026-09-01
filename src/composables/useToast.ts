@@ -9,7 +9,7 @@ export interface ToastController {
 /** 统一业务页提示条，避免每个页面重复维护定时器和清理逻辑。 */
 export function useToast(duration = 2200): ToastController {
   const visible = ref(false);
-  const text = ref('已更新');
+  const text = ref('');
   let timer: ReturnType<typeof setTimeout> | undefined;
 
   function show(message: string): void {

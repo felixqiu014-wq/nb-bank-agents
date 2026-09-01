@@ -1,11 +1,24 @@
 // 文稿元数据 Service：按 sectionId 提交文稿片段，返回 sectionId 对齐的 tag/value/evidence。
 
 import { registerService } from '../../registry/service-registry';
+import { registerSchema } from '../../registry/schema-registry';
 import { isStreamEvent, readSseEvents } from './sse-parser';
+import { isRecord } from '../../utils/coerce';
 import type { SseEventHandler } from './sse-parser';
 import { resolveFastGPTConfig } from './config-loader';
 import { readFastGPTConfig } from './config-loader';
 import type { FastGPTConfig } from '../../types/fastgpt';
+import {
+  findDocumentMetadataCollection,
+  findCollectionsFromText,
+  normalizeDocumentMetadataCollection,
+  type DocumentMetadataAnnotation,
+  type DocumentMetadataCollection
+} from './schema-collection';
+// 调用选项层 schema：描述 executeService 直接收到的 payload（含 signal/onText/onEvent 等运行时宽松字段）。
+// 业务入参 schema 仍由 payload/document-metadata-extraction-input.schema.json 描述（服务内部 normalize 后发送给 Workflow）。
+import serviceInputSchema from '../../schemas/service/fastgpt-document-metadata-input.schema.json';
+import serviceOutputSchema from '../../schemas/service/fastgpt-document-metadata-output.schema.json';
 
 export const DOCUMENT_METADATA_SERVICE = 'fastgpt.documentMetadata';
 
@@ -28,18 +41,12 @@ export interface DocumentMetadataOptions {
   onEvent?: SseEventHandler;
 }
 
-interface DocumentMetadataCollection {
-  templateType: 'document_metadata_collection';
-  schemaVersion?: string;
-  documentId?: string;
-  results?: Array<Record<string, unknown>>;
-  [key: string]: unknown;
-}
-
 export interface DocumentMetadataCollectionResult {
   templateType: 'document_metadata_collection';
   schemaVersion: string;
   documentId: string;
+  /** 按 Section 归属的后方记录模型；results 保留兼容旧消费方。 */
+  records?: DocumentMetadataCollection['records'];
   results: Array<{
     sectionId: string;
     annotations: Array<{
@@ -136,9 +143,9 @@ export async function extractDocumentMetadata(
   function mergeCollection(candidate: DocumentMetadataCollection | null): void {
     if (!candidate || !Array.isArray(candidate.results)) return;
     candidate.results.forEach(item => {
-      if (!isRecord(item) || typeof item.sectionId !== 'string') return;
+      if (typeof item.sectionId !== 'string') return;
       const incoming = Array.isArray(item.annotations)
-        ? item.annotations.filter(isRecord)
+        ? (item.annotations as unknown[]).filter(isRecord)
         : [];
       const existing = mergedBySection.get(item.sectionId) || [];
       const byTag = new Map<string, Record<string, unknown>>();
@@ -154,7 +161,7 @@ export async function extractDocumentMetadata(
     onEvent?.(event);
     if (event.parseError || !isStreamEvent(event)) return;
 
-    const eventCollection = findMetadataCollection(event);
+    const eventCollection = findDocumentMetadataCollection(event);
     if (eventCollection) {
       collection = eventCollection;
       mergeCollection(eventCollection);
@@ -164,136 +171,41 @@ export async function extractDocumentMetadata(
     if (delta) {
       answer += delta;
       onText?.(delta);
-      findCollectionsFromText(answer).forEach(textCollection => {
-        collection = textCollection;
-        mergeCollection(textCollection);
-      });
+      // 每个 SSE 片段按单 Section 的 sectionId 渐进解码：同一 section 重复输出按 tag 去重，
+      // 不同 section 保持独立结果（不做跨 section 全局聚合）。
+      findCollectionsFromText(answer, 'document_metadata_collection', { wrapSingleSection: true })
+        .forEach(textCollection => {
+          const parsed = textCollection as DocumentMetadataCollection;
+          collection = parsed;
+          mergeCollection(parsed);
+        });
     }
   });
 
   const latestCollection = collection as DocumentMetadataCollection | null;
+  const textCollections = findCollectionsFromText(
+    answer,
+    'document_metadata_collection',
+    { wrapSingleSection: true }
+  );
   const mergedCollection: DocumentMetadataCollection | null = mergedBySection.size
     ? {
         templateType: 'document_metadata_collection',
         schemaVersion: latestCollection?.schemaVersion || '1.0',
         documentId: latestCollection?.documentId || documentId,
+        // 按单 Section 的 sectionId 渐进合并：annotations 为原始结构，归一化在 normalizeResult 统一进行。
         results: [...mergedBySection.entries()].map(([sectionId, annotations]) => ({
           sectionId,
-          annotations
+          annotations: annotations as unknown as DocumentMetadataAnnotation[]
         }))
       }
-    : collection || findCollectionFromText(answer);
-
+    : (collection || (textCollections[0] as DocumentMetadataCollection | undefined) || null);
+  // fail-closed：API 成功但流结束仍未解码到 document_metadata_collection 外壳时显式失败，
+  // 不得把「无 schema」当成成功空结果返回给页面（空 results 外壳仍属合法空结果）。
+  if (!mergedCollection) {
+    throw new Error('文稿元数据抽取未返回 document_metadata_collection schema');
+  }
   return normalizeResult(mergedCollection, sections, documentId);
-}
-
-function findMetadataCollection(
-  value: unknown,
-  visited = new Set<object>()
-): DocumentMetadataCollection | null {
-  if (value == null) return null;
-
-  if (typeof value === 'string') {
-    const text = value.trim();
-    if (!text.includes('document_metadata_collection')) return null;
-    try {
-      return findMetadataCollection(JSON.parse(text), visited);
-    } catch {
-      return null;
-    }
-  }
-
-  if (typeof value !== 'object' || visited.has(value)) return null;
-  visited.add(value);
-
-  if (Array.isArray(value)) {
-    for (const item of value) {
-      const found = findMetadataCollection(item, visited);
-      if (found) return found;
-    }
-    return null;
-  }
-
-  const record = value as Record<string, unknown>;
-  if (record.templateType === 'document_metadata_collection' && Array.isArray(record.results)) {
-    return record as unknown as DocumentMetadataCollection;
-  }
-  if (typeof record.sectionId === 'string' && Array.isArray(record.annotations)) {
-    return {
-      templateType: 'document_metadata_collection',
-      results: [{ sectionId: record.sectionId, annotations: record.annotations }]
-    };
-  }
-  if (isRecord(record.result) && record.result.templateType === 'document_metadata_collection') {
-    return record.result as unknown as DocumentMetadataCollection;
-  }
-  if (isRecord(record.result)
-    && typeof record.result.sectionId === 'string'
-    && Array.isArray(record.result.annotations)) {
-    return {
-      templateType: 'document_metadata_collection',
-      results: [{ sectionId: record.result.sectionId, annotations: record.result.annotations }]
-    };
-  }
-  if (isRecord(record.schema) && record.schema.templateType === 'document_metadata_collection') {
-    return record.schema as unknown as DocumentMetadataCollection;
-  }
-
-  for (const item of Object.values(record)) {
-    const found = findMetadataCollection(item, visited);
-    if (found) return found;
-  }
-  return null;
-}
-
-function extractJsonCandidates(text = ''): string[] {
-  const raw = String(text || '').trim();
-  if (!raw) return [];
-  const candidates = [raw];
-  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fenced) candidates.unshift(fenced[1].trim());
-  for (let start = raw.indexOf('{'); start >= 0; start = raw.indexOf('{', start + 1)) {
-    let depth = 0;
-    let inString = false;
-    let escape = false;
-    for (let index = start; index < raw.length; index += 1) {
-      const char = raw[index];
-      if (escape) { escape = false; continue; }
-      if (char === '\\') { escape = true; continue; }
-      if (char === '"') { inString = !inString; continue; }
-      if (inString) continue;
-      if (char === '{') depth += 1;
-      if (char === '}') depth -= 1;
-      if (depth === 0) {
-        candidates.unshift(raw.slice(start, index + 1));
-        break;
-      }
-    }
-  }
-  return candidates;
-}
-
-function findCollectionsFromText(text: string): DocumentMetadataCollection[] {
-  const collections: DocumentMetadataCollection[] = [];
-  const seen = new Set<string>();
-
-  for (const candidate of extractJsonCandidates(text)) {
-    try {
-      const found = findMetadataCollection(JSON.parse(candidate));
-      if (!found) continue;
-      const signature = JSON.stringify(found);
-      if (seen.has(signature)) continue;
-      seen.add(signature);
-      collections.push(found);
-    } catch {
-      // 继续尝试下一个候选。
-    }
-  }
-  return collections;
-}
-
-function findCollectionFromText(text: string): DocumentMetadataCollection | null {
-  return findCollectionsFromText(text)[0] || null;
 }
 
 function normalizeResult(
@@ -302,53 +214,39 @@ function normalizeResult(
   fallbackDocumentId = ''
 ): DocumentMetadataCollectionResult {
   const sectionIds = new Set(sections.map(section => section.sectionId));
-  const results = Array.isArray(collection?.results) ? collection.results : [];
+  const normalized = normalizeDocumentMetadataCollection(collection, sectionIds);
   const firstSectionDocumentId = sections[0] && typeof sections[0].documentId === 'string'
     ? sections[0].documentId
     : '';
   return {
     templateType: 'document_metadata_collection',
-    schemaVersion: collection?.schemaVersion || '1.0',
-    documentId: collection?.documentId || fallbackDocumentId || firstSectionDocumentId,
-    results: results
-      .filter((item): item is Record<string, unknown> => (
-        isRecord(item)
-        && typeof item.sectionId === 'string'
-        && sectionIds.has(item.sectionId)
-      ))
-      .map(item => ({
-        sectionId: item.sectionId as string,
-        annotations: Array.isArray(item.annotations)
-          ? item.annotations
-              .filter(isRecord)
-              .map(annotation => ({
-                tag: String(annotation.tag || '').trim(),
-                values: Array.isArray(annotation.values)
-                  ? annotation.values.map(value => String(value ?? '').trim()).filter(Boolean)
-                  : annotation.value == null
-                    ? []
-                    : [String(annotation.value).trim()].filter(Boolean),
-                confidence: annotation.confidence ?? null,
-                reason: String(annotation.reason || '').trim(),
-                requiresReview: Boolean(annotation.requiresReview),
-                evidence: annotation.evidence || null
-              }))
-              .filter(annotation => annotation.tag && annotation.values.length)
-          : []
+    schemaVersion: normalized?.schemaVersion || collection?.schemaVersion || '1.0',
+    documentId: normalized?.documentId || collection?.documentId || fallbackDocumentId || firstSectionDocumentId,
+    records: normalized?.records,
+    results: (normalized?.results || []).map(item => ({
+      sectionId: item.sectionId,
+      annotations: item.annotations.map(annotation => ({
+        tag: annotation.tag,
+        values: annotation.values,
+        confidence: annotation.confidence,
+        reason: annotation.reason,
+        requiresReview: annotation.requiresReview,
+        evidence: annotation.evidence
       }))
+    }))
   };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
+// 调用选项层 schema 由本文件注册（schema-registry 为内置注册，不重复维护双轨）。
+registerSchema('service/fastgpt-document-metadata-input.schema.json', serviceInputSchema);
+registerSchema('service/fastgpt-document-metadata-output.schema.json', serviceOutputSchema);
 
 registerService(DOCUMENT_METADATA_SERVICE, {
   provider: 'fastgpt',
   protocol: 'document-metadata+sse',
   configKey: 'FASTGPT_DOCUMENT_METADATA_CONFIG',
-  inputSchemaId: 'payload/document-metadata-extraction-input.schema.json',
-  outputSchemaId: 'payload/document-metadata-extraction-output.schema.json',
+  inputSchemaId: 'service/fastgpt-document-metadata-input.schema.json',
+  outputSchemaId: 'service/fastgpt-document-metadata-output.schema.json',
   execute: (payload: unknown) => extractDocumentMetadata(normalizeMetadataPayload(payload))
 });
 

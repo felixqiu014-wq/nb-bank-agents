@@ -9,6 +9,12 @@ interface TabDeps {
   saveMappingDraft: () => unknown;
   setActiveReviewIndex: (value: number) => void;
   setActiveSheetIndex: (value: number) => void;
+  /** 多 Sheet 文件的「合并 Sheets」视图开关（字段归一合并审阅视图）。 */
+  setMergedSheetView?: (value: boolean) => void;
+  /** 多个 DOCX/文档的合并审阅视图。 */
+  setMergedDocumentView?: (value: boolean) => void;
+  /** 多个表格文件 / Sheet 的合并审阅视图。 */
+  setMergedTableView?: (value: boolean) => void;
   renderTabs: () => unknown;
   renderActiveFile: () => unknown;
   getReviewFiles: () => TabReviewFile[];
@@ -25,6 +31,29 @@ export function createUploadReviewTabEvents(deps: TabDeps) {
     deps.fileTabs.querySelectorAll<HTMLButtonElement>('button').forEach(button => (
       button.addEventListener('click', () => {
         deps.saveMappingDraft();
+        if (button.dataset.mergeDocument !== undefined) {
+          deps.setMergedDocumentView?.(true);
+          deps.setMergedTableView?.(false);
+          deps.renderTabs();
+          deps.renderActiveFile();
+          return;
+        }
+        if (button.dataset.mergeTable !== undefined) {
+          deps.setMergedTableView?.(true);
+          deps.setMergedDocumentView?.(false);
+          deps.renderTabs();
+          deps.renderActiveFile();
+          return;
+        }
+        if (button.dataset.exitMergeView !== undefined) {
+          deps.setMergedTableView?.(false);
+          deps.setMergedDocumentView?.(false);
+          deps.renderTabs();
+          deps.renderActiveFile();
+          return;
+        }
+        deps.setMergedDocumentView?.(false);
+        deps.setMergedTableView?.(false);
         deps.setActiveReviewIndex(Number(button.dataset.index));
         deps.setActiveSheetIndex(0);
         deps.renderTabs();
@@ -60,6 +89,26 @@ export function createUploadReviewTabEvents(deps: TabDeps) {
     container.querySelectorAll<HTMLButtonElement>('button').forEach(button => (
       button.addEventListener('click', () => {
         deps.saveMappingDraft();
+        // 「合并 Sheets」虚拟 tab：切换到合并审阅视图，不改变真实 sheet 下标。
+        if (button.dataset.mergeSheet !== undefined) {
+          deps.setMergedSheetView?.(true);
+          deps.setMergedTableView?.(false);
+          deps.renderActiveFile();
+          return;
+        }
+        if (button.dataset.mergeTable !== undefined) {
+          deps.setMergedTableView?.(true);
+          deps.setMergedSheetView?.(false);
+          deps.renderTabs();
+          deps.renderActiveFile();
+          return;
+        }
+        if (button.dataset.exitSheetMerge !== undefined) {
+          deps.setMergedSheetView?.(false);
+          deps.renderActiveFile();
+          return;
+        }
+        deps.setMergedSheetView?.(false);
         deps.setActiveSheetIndex(Number(button.dataset.sheet));
         deps.renderActiveFile();
       })

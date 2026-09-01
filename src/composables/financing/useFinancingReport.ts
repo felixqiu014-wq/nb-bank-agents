@@ -1,6 +1,6 @@
 // 融资报告 composable：统一报告生成、AI 改写草案、人工采纳、导出和生命周期。
 
-import { ref, type Ref } from 'vue';
+import { ref, nextTick, type Ref } from 'vue';
 import { buildFinancingAiContext } from '../../services/financing/financing-ai-context';
 import { buildFinancingReportText } from '../../services/financing/financing-use-cases';
 import type { FinancingStore } from '../../types/financing';
@@ -165,9 +165,12 @@ export function useFinancingReport({
     return { type: 'edit-report', instruction: value };
   }
 
-  function generateReport(): void {
+  async function generateReport(): Promise<void> {
     cancelReportEdit();
     modalOpen.reportModal = true;
+    // 模态 v-if 挂载是异步的：reportDoc 需等子组件 onMounted(attachReportElements) 后才可用，
+    // 首次点击必须等待挂载完成再读取 DOM，否则流式生成逻辑会被提前 return 跳过。
+    if (!reportDoc.value) await nextTick();
     const doc = reportDoc.value;
     if (!doc) return;
     doc.textContent = '';

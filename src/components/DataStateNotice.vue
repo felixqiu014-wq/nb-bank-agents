@@ -1,9 +1,17 @@
 <template>
+  <!--
+    R4 状态收敛（审阅架构重构计划 §R4）：本组件职责收敛为「空态专用」。
+    - empty：保留空态卡 + 上传入口（业务数据缺失时的唯一引导）；
+    - uploaded：不再渲染 banner——业务态的数据来源提示已由各页 SnapshotCapsule
+      快照胶囊统一表达（如「台账看板 · 业务数据」），此处再渲染即重复。
+  -->
   <section v-if="source === 'empty'" class="data-state data-state-empty" role="status">
     <span class="data-state-kicker">DATA REQUIRED</span>
     <h2>暂无可用业务数据</h2>
-    <p>当前没有已确认的业务数据，请先完成资料上传与审阅。</p>
-    <RouterLink class="data-state-action" :to="uploadRoute">上传资料</RouterLink>
+    <p>{{ readonly ? '当前结果没有已确认的业务数据。' : '当前没有已确认的业务数据，请先完成资料上传与审阅。' }}</p>
+    <div v-if="!readonly" class="data-state-actions">
+      <RouterLink class="data-state-action" :to="uploadRoute">上传资料</RouterLink>
+    </div>
   </section>
 </template>
 
@@ -14,6 +22,8 @@ import { RouterLink } from 'vue-router';
 const props = defineProps<{
   source: 'uploaded' | 'empty';
   target: string;
+  /** 只读查看模式（任务链路进入）：隐藏上传引导，仅保留空态说明。 */
+  readonly?: boolean;
 }>();
 
 const uploadRoute = computed(() => ({
@@ -27,23 +37,6 @@ const uploadRoute = computed(() => ({
   border: 1px solid var(--line, rgba(42, 36, 28, 0.14));
   background: var(--paper-1, rgba(255, 255, 255, 0.9));
   color: var(--ink, #2a241c);
-}
-
-.data-state-banner {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  margin: 0 0 14px;
-  padding: 9px 14px;
-  font-size: 12px;
-}
-
-.data-state-banner strong {
-  color: var(--brand, #ff8503);
-}
-
-.data-state-banner.is-uploaded strong {
-  color: var(--up, #16853a);
 }
 
 .data-state-empty {
@@ -67,6 +60,14 @@ const uploadRoute = computed(() => ({
   font-size: 11px;
   font-weight: 700;
   letter-spacing: 0.12em;
+}
+
+.data-state-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
 }
 
 /* 主行动：暖橙体系（与全站 .primary-btn 同语义），不再使用旧墨金冷色块 */

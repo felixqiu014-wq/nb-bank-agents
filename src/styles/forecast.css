@@ -1,12 +1,21 @@
     /* ================= 页面骨架（已上收 page-shell.css） ================= */
-    .forecast-title-stack { gap: 18px; }
     .top-controls { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .forecast-page .stage-top-actions { align-items: flex-end; }
+    .forecast-page .stage-top .back-upload-btn {
+      border-color: var(--brand);
+      background: var(--brand);
+      color: #fff;
+    }
+    .forecast-page .stage-top .back-upload-btn:hover {
+      border-color: var(--brand-warm);
+      background: var(--brand-warm);
+      color: #fff;
+    }
     .ctl { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-mute); font-family: var(--mono); font-size: 10px; letter-spacing: .14em; }
-    .forecast-page .info-tip { border: 0; border-radius: 0; }
 
     .workspace {
       display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px;
-      padding: 6px 0 0; align-items: start;
+      padding: 6px var(--stage-gutter, clamp(20px, 3.5vw, 48px)) 0; align-items: start;
     }
     .main-flow { display: grid; gap: 16px; min-width: 0; }
     .side-column { display: grid; gap: 16px; position: sticky; top: 16px; }
@@ -22,6 +31,7 @@
 
     /* 图表卡 */
     .chart-card { overflow: hidden; }
+    /* tooltip 边界约束已统一上收 system.css（.ec-tooltip，经 vendor-loader 统一注入类名） */
     .chart-head {
       display: flex; align-items: flex-start; justify-content: space-between; gap: 14px; flex-wrap: wrap;
       padding: 16px 18px 8px;
@@ -31,9 +41,14 @@
     .chart-body { padding: 0 10px 8px; }
     .chart-box { height: 340px; }
     .chart-box-sub { height: 220px; }
+    /* 图表卡动作区（FC-06 恢复）：导出按钮归位主图 foot，右上对齐 */
+    .chart-foot {
+      display: flex; justify-content: flex-end; align-items: center;
+      padding: 12px 18px 14px; border-top: 1px solid var(--line); margin-top: 2px;
+    }
+    .chart-foot .soft-btn { height: 30px; padding: 0 14px; font-size: 11px; }
     .chart-note { padding: 0 18px 12px; color: var(--ink-mute); font-size: 11px; }
     .chart-note::before { content: "◆ "; color: var(--gold); font-size: 8px; }
-    .chart-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 0 18px 14px; }
 
     .sub-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
     @media (max-width: 1250px) { .sub-grid { grid-template-columns: 1fr; } }
@@ -151,9 +166,93 @@
     .risk-cell.is-danger { border-color: rgba(242, 75, 68, .55); }
     .risk-cell.is-danger .rc-value { color: var(--risk); }
 
+    /* ============ 结论先行带 + 断言卡（FC-02/03，评审 85/88；.assert-card 形态） ============ */
+    .conclusion-band {
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: var(--paper-1);
+      padding: 14px 18px 16px;
+    }
+    .conclusion-lead {
+      margin: 0 0 12px;
+      font-size: 13px;
+      color: var(--ink);
+      line-height: 1.7;
+    }
+    .conclusion-tone { margin-left: 6px; font-size: 11px; font-weight: 600; }
+    .conclusion-tone.is-risk { color: var(--risk); }
+    .conclusion-tone.is-ok { color: var(--up); }
+
+    /* 荧光笔高亮（历史册 .highlight 变体，映射品牌橙低透明度 --brand-faint 系，准则十-2） */
+    .hl {
+      font-weight: 600;
+      color: var(--ink);
+      background: linear-gradient(180deg, transparent 62%, rgba(255, 133, 3, .16) 62%);
+      padding: 0 1px;
+    }
+
+    .assert-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+    }
+    .assert-card {
+      display: grid;
+      gap: 8px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      border-left: 2px solid var(--brand);
+      border-radius: 3px;
+      background: var(--paper);
+    }
+    .assert-head { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .assert-no {
+      flex: 0 0 auto;
+      width: 20px; height: 20px;
+      border-radius: 50%;
+      display: grid; place-items: center;
+      background: var(--brand);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 600;
+    }
+    .assert-head h3 { margin: 0; font-size: 13px; font-weight: 600; color: var(--ink); flex: 1; min-width: 0; }
+    .assert-conf {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 10px; letter-spacing: .04em;
+      color: var(--ink-soft);
+      white-space: nowrap;
+    }
+    .assert-conf i { width: 6px; height: 6px; border-radius: 50%; background: var(--brand); }
+    .assert-conf.is-confirmed i { background: var(--up); }
+    .assert-conf.is-confirmed { color: var(--up); }
+    .assert-conclusion { margin: 0; font-size: 12px; line-height: 1.7; color: var(--ink-2); }
+    .assert-evidence { margin: 0; font-size: 11px; }
+    .assert-evidence summary {
+      list-style: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      color: var(--ink-mute);
+      user-select: none;
+    }
+    .assert-evidence summary::-webkit-details-marker { display: none; }
+    .assert-evidence summary .expand-btn::before { content: '+ '; color: var(--brand); font-weight: 700; }
+    .assert-evidence[open] summary .expand-btn::before { content: '− '; }
+    .assert-evidence ul {
+      margin: 8px 0 0;
+      padding-left: 16px;
+      display: grid;
+      gap: 4px;
+      color: var(--ink-mute);
+      line-height: 1.6;
+    }
+
     @media (max-width: 1100px) {
       .workspace { grid-template-columns: 1fr; }
       .side-column { position: static; }
       .kpi-band { grid-template-columns: repeat(2, 1fr); }
       .risk-strip { grid-template-columns: repeat(2, 1fr); }
+      .assert-grid { grid-template-columns: 1fr; }
     }

@@ -15,16 +15,30 @@
           <div class="bill-status-now">
             当前状态：<span class="bill-status" :class="`st-${currentStatus}`">{{ statusLabels[currentStatus] }}</span>
           </div>
+          <!-- B04 状态流转路径（ScopeRails steps 子形态）：持有 →（背书/贴现/托收）→ 兑付；逾期恢复路径 risk 徽标 -->
+          <ScopeRails
+            class="bill-flow-steps"
+            :levels="flowStepLevels"
+            aria-label="票据状态流转路径"
+          />
           <div class="bill-status-options">
-            <button
-              v-for="next in nextStatuses"
-              :key="next"
-              type="button"
-              class="bill-status-option"
-              :class="{ active: nextStatus === next }"
-              @click="nextStatus = next"
-            >{{ statusLabels[next] }}</button>
-            <p v-if="!nextStatuses.length" class="bill-hint">当前状态为终态，不允许继续流转。</p>
+            <template v-if="nextStatuses.length">
+              <span class="bill-status-options-hint">下一步（术语释义见 ⓘ）</span>
+              <button
+                v-for="next in nextStatuses"
+                :key="next"
+                type="button"
+                class="bill-status-option"
+                :class="{ active: nextStatus === next }"
+                @click="nextStatus = next"
+              >{{ statusLabels[next] }}</button>
+              <span class="bill-flow-terms">
+                <GlossTooltip term="背书转让" variant="icon" />
+                <GlossTooltip term="贴现" variant="icon" />
+                <GlossTooltip term="托收" variant="icon" />
+              </span>
+            </template>
+            <p v-else class="bill-hint">当前状态为终态，不允许继续流转。</p>
           </div>
           <div v-if="extraFields.length" class="bill-extra-fields">
             <label v-for="field in extraFields" :key="field.key" class="bill-recog-field">
@@ -44,8 +58,14 @@
           </div>
         </template>
 
-        <!-- 详情模式：全部字段 + 生命周期 -->
+        <!-- 详情模式：票据影像（有 imageUrl 才展示） + 全部字段 + 生命周期 -->
         <template v-else>
+          <div v-if="record.imageUrl" class="bill-image-panel">
+            <p class="bill-image-label">{{ record.imageLabel || '票据影像' }}</p>
+            <div class="bill-image-box">
+              <img :src="record.imageUrl" :alt="record.imageLabel || '票据影像'" @error="onImageError" />
+            </div>
+          </div>
           <dl class="bill-field-grid">
             <div v-for="field in detailFields" :key="field.label"><dt>{{ field.label }}</dt><dd>{{ field.value || '--' }}</dd></div>
           </dl>
@@ -79,9 +99,13 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
+import ScopeRails from '../scope-rails/ScopeRails.vue';
+import GlossTooltip from '../scope-rails/GlossTooltip.vue';
+import type { RailsLevel } from '../scope-rails/types';
 import type { BillRecord, BillStatus, BillStore } from '../../types/bill';
 import { BILL_STATUS_EXTRA_FIELDS, BILL_STATUS_LABELS, BILL_STATUS_TRANSITIONS, BILL_TYPE_LABELS } from '../../types/bill';
-import { effectiveStatus } from '../../services/bill/bill-store';
+import { billLedgerFields, classifyBillType, effectiveStatus } from '../../services/bill/bill-store';
+import { buildBillFlowSteps } from './bill-flow-steps';
 
 export type BillDetailMode = 'detail' | 'status' | 'edit';
 
@@ -107,9 +131,16 @@ const currentStatus = computed<BillStatus>(() => {
   return value ? effectiveStatus(value, props.store.getState().today) : 'holding';
 });
 const nextStatuses = computed<BillStatus[]>(() => BILL_STATUS_TRANSITIONS[currentStatus.value]);
+/** B04：状态流转路径 steps（持有→背书/贴现/托收→兑付；逾期恢复路径）。 */
+const flowStepLevels = computed<RailsLevel[]>(() => [{
+  key: 'flow',
+  mode: 'steps',
+  items: buildBillFlowSteps(currentStatus.value)
+}]);
 const extraFields = computed(() => (nextStatus.value ? BILL_STATUS_EXTRA_FIELDS[nextStatus.value] || [] : []));
 
 const EDIT_DEFS = [
+  { key: 'acceptorName', label: '承兑人', type: 'text' },
   { key: 'amount', label: '票面金额(元)', type: 'number' },
   { key: 'dueDate', label: '到期日期', type: 'date' },
   { key: 'bizOrderNo', label: '关联业务单号', type: 'text' },
@@ -126,6 +157,7 @@ watch(
     const value = record.value;
     if (value) {
       editDraft.value = {
+        acceptorName: value.acceptorName || '',
         amount: String(value.amount),
         dueDate: value.dueDate,
         bizOrderNo: value.bizOrderNo || '',
@@ -140,29 +172,15 @@ watch(
 const detailFields = computed(() => {
   const value = record.value;
   if (!value) return [];
-  return [
-    { label: '持票主体', value: value.holder },
-    { label: '票据状态', value: statusLabels[currentStatus.value] },
-    { label: '票面金额(元)', value: value.amount.toLocaleString('zh-CN') },
-    { label: '出票日期', value: value.issueDate },
-    { label: '到期日期', value: value.dueDate },
-    { label: '出票人全称', value: value.drawerName },
-    { label: '出票人账号', value: value.drawerAccount },
-    { label: '出票人开户银行', value: value.drawerBank },
-    { label: '收款人全称', value: value.payeeName },
-    { label: '收款人账号', value: value.payeeAccount },
-    { label: '承兑人', value: value.acceptorName },
-    { label: '承兑人开户行', value: value.acceptorBank },
-    { label: '收票日期', value: value.receiveDate },
-    { label: '关联业务单号', value: value.bizOrderNo },
-    { label: '处理方式', value: value.handleMethod },
-    { label: '背书人 / 被背书人', value: value.endorser ? `${value.endorser} → ${value.endorsee || '--'}` : '' },
-    { label: '贴现日期 / 银行', value: value.discountDate ? `${value.discountDate} / ${value.discountBank || '--'}` : '' },
-    { label: '托收日期', value: value.collectionDate },
-    { label: '兑付日期', value: value.paidDate },
-    { label: '备注', value: value.remark }
-  ];
+  // 详情展示与台账展开 / 导出共用同一 23 字段定义（对齐 PRD docx 表格 4，3 类票据抬头一致）。
+  return billLedgerFields(value, props.store.getState().today);
 });
+
+function onImageError(event: Event): void {
+  // 影像加载失败时隐藏图片框，避免 demo 场景出现破图（无影像记录不渲染此区，不产生错误）
+  const img = event.target as HTMLElement;
+  img.style.display = 'none';
+}
 
 function submitStatus(): void {
   if (!nextStatus.value) return;
@@ -181,13 +199,20 @@ function submitStatus(): void {
 }
 
 function submitEdit(): void {
-  const result = props.store.updateRecord(props.recordId, {
+  const patch: Partial<BillRecord> = {
     amount: Number(editDraft.value.amount) || 0,
     dueDate: editDraft.value.dueDate,
     bizOrderNo: editDraft.value.bizOrderNo,
     handleMethod: editDraft.value.handleMethod,
     remark: editDraft.value.remark
-  });
+  };
+  // 承兑人决定归类：编辑承兑人后按关键词自动重判票据类型（与手动录入同一规则）
+  const acceptor = editDraft.value.acceptorName.trim();
+  if (acceptor) {
+    patch.acceptorName = acceptor;
+    patch.billType = classifyBillType(acceptor);
+  }
+  const result = props.store.updateRecord(props.recordId, patch);
   emit('changed', result.message);
   if (result.ok) emit('close');
 }

@@ -3,7 +3,7 @@
     <div class="section-head">
       <div>
         <h2>分析结论</h2>
-        <p>由 AI 基于已确认数据和当前口径生成 · 可复制 / 导出</p>
+        <p class="conclusion-note">基于当前确认数据与规则计算 · 可复制 / 导出</p>
       </div>
       <div class="chart-toolbar">
         <button class="ghost-btn" type="button" @click="copyAll">复制全文</button>
@@ -11,41 +11,25 @@
       </div>
     </div>
 
+    <!-- 结论/建议/风险统一由 AiResultCard 承载，避免同一结论重复渲染。
+         内容走统一 content 单对象：业务模型 → AiResultContent 的映射由本面板 adapter 完成。 -->
     <div class="conclusion-body">
-      <section class="conclusion-block">
-        <h3>综合结论</h3>
-        <p v-for="paragraph in conclusions?.overall || []" :key="paragraph">{{ paragraph }}</p>
-      </section>
-
-      <section class="conclusion-block">
-        <h3>优化建议</h3>
-        <ol class="conclusion-suggestions">
-          <li v-for="item in conclusions?.suggestions || []" :key="item.priority">{{ item.text }}</li>
-        </ol>
-      </section>
-
-    <section class="conclusion-block">
-      <h3>潜在风险预警</h3>
-      <div class="conclusion-risk-table-wrap">
-        <table class="ledger-table conclusion-risk-table">
-          <thead><tr><th>风险等级</th><th>风险事项</th><th>触发事实</th><th>建议关注动作</th></tr></thead>
-          <tbody>
-            <tr v-for="risk in conclusions?.risks || []" :key="risk.title">
-              <td class="cell-center"><span class="risk-level" :class="riskLevelClass(risk.level)">{{ risk.level }}</span></td>
-              <td class="cell-center">{{ risk.title }}</td>
-              <td>{{ risk.fact }}</td>
-              <td>{{ risk.action }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
+      <AiResultCard
+        :component-key="COMPONENT_KEY"
+        :result-id="RESULT_ID"
+        variant="card"
+        :stage="stage"
+        :provenance="provenance"
+        :content="cardContent"
+      />
     </div>
   </section>
 </template>
 
 <script setup lang="ts">
 import { computed } from 'vue';
+import AiResultCard from '../ai/AiResultCard.vue';
+import type { AiResultCardContent, AiResultItem, AiResultStage, Provenance } from '../../types/ai-result';
 import type { AnalysisModule, AnalysisStore } from '../../types/business-analysis';
 
 const props = defineProps<{ store: AnalysisStore; tick?: number }>();
@@ -57,11 +41,78 @@ const model = computed(() => {
 });
 const conclusions = computed(() => model.value?.conclusions);
 
-function riskLevelClass(level: string): string {
-  if (level === '高') return 'is-high';
-  if (level === '中') return 'is-mid';
-  return 'is-pending';
+/* ---------- AiResultCard 接入：消费当前确认数据的规则计算结果 ---------- */
+
+const COMPONENT_KEY = 'ai.analysisInsight';
+const RESULT_ID = 'analysis-conclusion-v1';
+
+/** 结论由当前确认数据经规则计算产生，不伪装成外部 AI 结果。 */
+const provenance: Provenance = {
+  origin: 'rule',
+  label: '规则分析',
+  // 契约 §2.1：rule/mock 必须显式说明「非 AI 生成」；同时保留来源口径描述
+  detail: '非 AI 生成 · 基于当前确认数据和经营分析规则计算',
+  engine: 'analysis-derivations',
+  streamed: false
+};
+
+/**
+ * 结果先以待确认状态展示，确认/拒绝交互由 AiConfirmationGate 承载；本面板不写回底表快照。
+ */
+const stage: AiResultStage = { kind: 'done', gate: 'pending' };
+
+/** 综合结论合并为 card 变体 summary（段落间以换行保留语义，内容完整）。 */
+const summaryText = computed(() => (conclusions.value?.overall || []).join('\n'));
+
+/** 风险等级 → AiResultItem.level（card 变体徽标：error=问题 / warn=风险 / info=提示）。 */
+function riskLevelToItem(level: string): AiResultItem['level'] {
+  if (level === '高') return 'error';
+  if (level === '中') return 'warn';
+  return 'info';
 }
+
+/**
+ * 建议 + 风险 → 结构化 items（契约 §3.2 AiResultItem）。
+ * 优化建议：level=info，title=「优化建议 N」；风险：level 按等级映射，
+ * title 保留原文等级（【高】【中】【待确认】），text=触发事实，action=建议关注动作。
+ * 一次渲染、无重复区块。
+ */
+const cardItems = computed<AiResultItem[]>(() => {
+  const c = conclusions.value;
+  if (!c) return [];
+  const items: AiResultItem[] = [];
+  c.suggestions.forEach((item, index) => {
+    items.push({
+      id: `suggestion-${item.priority}-${index}`,
+      level: 'info',
+      title: `优化建议 ${item.priority}`,
+      text: item.text
+    });
+  });
+  c.risks.forEach((risk, index) => {
+    items.push({
+      id: `risk-${index}-${risk.title}`,
+      level: riskLevelToItem(risk.level),
+      title: `【${risk.level}】${risk.title}`,
+      text: risk.fact,
+      action: risk.action
+    });
+  });
+  return items;
+});
+
+/**
+ * 业务模型 → content mapper（契约 §3.7.4：宿主 adapter 职责，组件不感知业务模型）。
+ * AnalysisConclusions → AiResultCardContent(card)：
+ * summary=综合结论（段落换行保留语义）、items=优化建议 + 风险（level 映射）、
+ * title 由 content 统一承载。输入为只读结论数据，不改变业务数据回流（本面板不写 Store）。
+ */
+const cardContent = computed<AiResultCardContent>(() => ({
+  variant: 'card',
+  title: '结论概览',
+  summary: summaryText.value,
+  items: cardItems.value
+}));
 
 function metricLine(module: AnalysisModule): string[] {
   const lines: string[] = [];
@@ -87,8 +138,9 @@ function buildReportText(): string {
     `分析期间： ${periods.current.label}`,
     `对比期间： ${periods.previous.label}（${periods.relation}）`,
     `数据完整度： ${value.completeness.level}`,
+    '数据来源：当前确认数据 + 经营分析规则',
     `生成时间： ${new Date().toLocaleString('zh-CN')}`,
-    '说明： 本报告基于已上传财务报表、总账/明细账、银行流水、销售及采购明细等资料生成。集团内部资金池归集及内部往来已单独标识，不计入对外经营现金流判断。',
+    '说明：本报告基于当前确认数据生成，集团内部资金池归集及内部往来已单独标识，不计入对外经营现金流判断。',
     ''
   ];
   const moduleNames: Record<string, string> = { finance: '一、财务指标分析', revenue: '二、收入分析', cost: '三、成本分析', cashflow: '四、现金流分析' };
@@ -122,7 +174,7 @@ function buildReportText(): string {
   parts.push('七、潜在风险预警');
   value.conclusions.risks.forEach(risk => parts.push(`【${risk.level}】${risk.title}：${risk.fact}。建议：${risk.action}。`));
   parts.push('');
-  parts.push('报告生成说明： 本报告仅覆盖用户选定的集团/子公司口径、本期及对比期间。每项指标、图表和异动结论均可在系统中回溯至对应的公式、数据来源、子公司、项目、客户/供应商及原始资料。');
+  parts.push('报告生成说明：本报告覆盖用户选定的集团/子公司口径、本期及对比期间，数据来源为当前确认数据与经营分析规则。');
   return parts.join('\n');
 }
 

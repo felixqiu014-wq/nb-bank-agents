@@ -4,6 +4,7 @@
 import {
   normalizeMetadataExtractions
 } from './upload-review-document-model';
+import { isRecord } from '../../utils/coerce';
 import type {
   MetadataExtractionResult,
   MetadataSchema,
@@ -94,8 +95,4 @@ function stringArray(value: unknown): string[] {
   return Array.isArray(value)
     ? value.map(item => String(item ?? '').trim()).filter(Boolean)
     : [];
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

@@ -117,8 +117,6 @@ export interface UploadReviewPageApi {
   handleTagGroupInputKeydown?: (event: KeyboardEvent) => unknown;
   confirmReviewAction?: (event?: Event) => unknown;
   nextStepAction?: (event: Event) => unknown;
-  closeMetadataReview?: (event?: Event) => unknown;
-  toggleMetadataReview?: (event?: Event) => unknown;
   handleReviewContentClick?: (event: MouseEvent) => unknown;
   handleReviewContentMouseUp?: (event: MouseEvent) => unknown;
   handleReviewContentKeyUp?: (event: KeyboardEvent) => unknown;
@@ -219,6 +217,8 @@ export interface UploadReviewConfirmedData {
   tables?: unknown[];
   documents?: UploadReviewDocumentModel[];
   extractions?: MetadataExtractionResult;
+  /** 报销材料与报销单的确定性关联清单；未关联材料必须人工处理。 */
+  reimburseMaterials?: unknown[];
   [key: string]: unknown;
 }
 
@@ -327,6 +327,17 @@ export interface DocumentChunk {
   charCount: number;
 }
 
+export interface DocumentImageMarker {
+  imageId: string;
+  type: 'image';
+  url: string;
+  filename: string;
+  sectionId: string;
+  headingPath: string[];
+  contextText: string;
+  uploadStatus: 'ready' | 'pending';
+}
+
 export interface DocumentModelSource {
   documentId?: string;
   fileId?: string;
@@ -334,6 +345,9 @@ export interface DocumentModelSource {
   fileType?: string;
   previewUrl?: string;
   url?: string;
+  /** 文档正文中解析出的 MinIO/远程图片地址，供点击 AI 辅助对齐时批量提交。 */
+  imageUrls?: string[];
+  imageMarkers?: DocumentImageMarker[];
   sourceKey?: string;
   key?: string;
   parseMode?: string;
@@ -353,6 +367,9 @@ export interface UploadReviewDocumentModel {
   fileName: string;
   fileType: string;
   previewUrl: string;
+  /** 文档视图内全部已标记图片 URL，不因切换到图片面板而丢失文档上下文。 */
+  imageUrls: string[];
+  imageMarkers: DocumentImageMarker[];
   sourceKey: string;
   parseMode: string;
   rawMarkdown: string;
@@ -368,6 +385,7 @@ export interface WorkflowDocumentPayloadFallback {
   name?: unknown;
   previewUrl?: unknown;
   url?: unknown;
+  imageUrls?: unknown;
   sourceKey?: unknown;
   key?: unknown;
   [key: string]: unknown;
@@ -432,6 +450,8 @@ export interface MetadataExtractionField {
 
 export interface MetadataExtractionResult {
   schemaVersion: 'document_metadata_v1' | string;
+  /** 文件/Section/图片记录集合；fields 保留兼容旧版平面字段消费。 */
+  records?: unknown;
   fields: MetadataExtractionField[];
   errors: string[];
   filledFieldCount: number;
@@ -485,3 +505,83 @@ export interface UploadReviewSlotManager {
 }
 
 export type UploadReviewBotRuntime = BotRuntimeLike;
+
+// ============ R0：审阅架构重构契约（ReviewPackage 数据边界） ============
+// 依据 docs/审阅架构重构计划.md R0：
+// - Review 只接收当前资料包，禁止从全局 reviewFiles 推断并展示所有包。
+// - 展示能力由 mode + features 参数化，能力必须收敛到 ReviewMode + ReviewFeatures。
+
+/** R0 审阅模式：page（独立页自渲染顶栏）/ drawer（抽屉外壳）/ embedded（场景内嵌）/ readonly（只读证据） */
+export type ReviewMode = 'page' | 'drawer' | 'embedded' | 'readonly';
+
+/** 展示能力参数化：mode 预设 + 局部覆盖；缺失字段视为关闭。 */
+export interface ReviewFeatures {
+  /** 当前包文件导航 */
+  showFileNav?: boolean;
+  /** 场景级包导航（仅 page 模式可选开启） */
+  showPackageNav?: boolean;
+  /** 元数据面板展示 */
+  showMetadata?: boolean;
+  /** 元数据可编辑（readonly 强制关闭） */
+  editableMetadata?: boolean;
+  /** 添加文件 */
+  showAddFile?: boolean;
+  /** 撤回 / 暂存 */
+  showUndo?: boolean;
+  /** 确认审阅 */
+  showConfirm?: boolean;
+  /** 进度 */
+  showProgress?: boolean;
+  /** 内容编辑 */
+  contentEditable?: boolean;
+  [key: string]: unknown;
+}
+
+/** R0 数据边界内的单文件最小契约（导航与归属所需字段；扩展字段走 index signature）。 */
+export interface ReviewPackageFile {
+  /** 包内稳定 id：优先 fileName，缺失回退 uploadId / 序号 */
+  fileId: string;
+  fileName: string;
+  uploadId?: string;
+  sourceKey?: string;
+  previewUrl?: string;
+  sourceKind?: string;
+  slotId?: string;
+  slotIndex?: number | null;
+  slotLabel?: string;
+  tableId?: string;
+  markdown?: string;
+  [key: string]: unknown;
+}
+
+/** R0 资料包：Review 的数据边界 —— 只展示当前包，不读取全局 reviewFiles。 */
+export interface ReviewPackage {
+  /** 包 id：slotId 或无 slot 包 id（'__noslot__'） */
+  packageId: string;
+  label: string;
+  files: ReviewPackageFile[];
+  /** 包内文件数（便捷派生，可选） */
+  fileCount?: number;
+  /** 场景包列表中的下标（可选） */
+  index?: number;
+  [key: string]: unknown;
+}
+
+/** 构建审阅上下文的输入。 */
+export interface ReviewContextOptions {
+  target?: string;
+  scene?: string;
+  mode?: ReviewMode | string;
+  package: ReviewPackage;
+  features?: ReviewFeatures;
+}
+
+/** 当前审阅上下文：场景 + 当前包 + 能力配置。 */
+export interface ReviewContext {
+  target: string;
+  scene: string;
+  mode: ReviewMode;
+  package: ReviewPackage;
+  features: ReviewFeatures;
+  [key: string]: unknown;
+}

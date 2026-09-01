@@ -9,7 +9,12 @@ vi.mock('./config-loader', () => ({
   readFastGPTConfig: mocks.readFastGPTConfig,
   resolveFastGPTConfig: mocks.resolveFastGPTConfig
 }));
-import { extractDocumentMetadata } from './document-metadata.service';
+import {
+  DOCUMENT_METADATA_SERVICE,
+  extractDocumentMetadata
+} from './document-metadata.service';
+import { executeService, validateServiceInput } from '../../registry/service-registry';
+import { SchemaValidationError } from '../../registry/schema-registry';
 
 describe('FastGPT 文档审阅 AI 能力', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -138,5 +143,105 @@ describe('FastGPT 文档审阅 AI 能力', () => {
       results: []
     });
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe('服务调用选项层与业务入参 Schema 契约', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  beforeEach(() => {
+    vi.clearAllMocks();
+    mocks.readFastGPTConfig.mockImplementation((key: string) => key === 'FASTGPT_DOCUMENT_METADATA_CONFIG'
+      ? { baseUrl: 'https://fastgpt.test', apiKey: 'secret', appId: 'metadata-app', path: '/chat' }
+      : null);
+    mocks.resolveFastGPTConfig.mockReturnValue({
+      baseUrl: 'https://fastgpt.test',
+      apiKey: 'secret',
+      appId: 'metadata-app',
+      path: '/chat'
+    });
+  });
+
+  it('合法调用选项（含 signal/onText/onEvent 运行时字段）通过 inputSchemaId 校验，不被业务入参 schema 误伤', () => {
+    const validOptions = {
+      documentId: 'doc-1',
+      filename: '申请材料.docx',
+      target: 'audit',
+      sections: [{ sectionId: 'section-1', headingPath: ['基本信息'], text: '借款人：甲公司' }],
+      // 运行时字段：不属于 JSON Schema 可表达范围，属宽松边界
+      signal: new AbortController().signal,
+      onText: () => {},
+      onEvent: () => {}
+    };
+    expect(validateServiceInput(DOCUMENT_METADATA_SERVICE, validOptions)).toEqual([]);
+  });
+
+  it('非法输入（sections 项缺 sectionId / 非对象 / null）返回校验问题', () => {
+    expect(validateServiceInput(DOCUMENT_METADATA_SERVICE, { sections: [{}] })).not.toEqual([]);
+    expect(validateServiceInput(DOCUMENT_METADATA_SERVICE, 'not-an-object')).not.toEqual([]);
+    expect(validateServiceInput(DOCUMENT_METADATA_SERVICE, null)).not.toEqual([]);
+  });
+
+  it('executeService 开启输入校验：合法调用选项可执行，非法输入抛 SchemaValidationError', async () => {
+    const fetchMock = vi.fn(async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(
+          `data: ${JSON.stringify({ responseData: { templateType: 'document_metadata_collection', results: [] } })}\n\n`
+          + 'data: [DONE]\n\n'
+        ));
+        controller.close();
+      }
+    }), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    await expect(executeService(DOCUMENT_METADATA_SERVICE, {
+      documentId: 'doc-1',
+      sections: [{ sectionId: 'section-1', text: '借款人：甲公司' }]
+    }, { validateInputSchemas: true })).resolves.toMatchObject({
+      templateType: 'document_metadata_collection',
+      documentId: 'doc-1'
+    });
+
+    await expect(executeService(
+      DOCUMENT_METADATA_SERVICE,
+      { sections: [{}] },
+      { validateInputSchemas: true }
+    )).rejects.toThrow(SchemaValidationError);
+  });
+
+  it('API 成功但流结束未返回 document_metadata_collection 外壳时 fail-closed 抛错', async () => {
+    // 只有 [DONE] 没有结构化外壳：不得把「无 schema」当成成功空结果返回。
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode('data: [DONE]\n\n'));
+        controller.close();
+      }
+    }), { status: 200 })));
+
+    await expect(extractDocumentMetadata({
+      documentId: 'doc-1',
+      sections: [{ sectionId: 'section-1', text: '借款人：甲公司' }]
+    })).rejects.toThrow('未返回 document_metadata_collection schema');
+  });
+
+  it('API 成功且外壳存在但 results 为空时仍返回合法空结果（不误判为失败）', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(
+          `data: ${JSON.stringify({ responseData: { templateType: 'document_metadata_collection', results: [] } })}\n\n`
+          + 'data: [DONE]\n\n'
+        ));
+        controller.close();
+      }
+    }), { status: 200 })));
+
+    await expect(extractDocumentMetadata({
+      documentId: 'doc-empty',
+      sections: [{ sectionId: 'section-1', text: '借款人：甲公司' }]
+    })).resolves.toMatchObject({
+      templateType: 'document_metadata_collection',
+      documentId: 'doc-empty',
+      results: []
+    });
   });
 });

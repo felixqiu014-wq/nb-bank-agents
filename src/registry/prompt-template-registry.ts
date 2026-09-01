@@ -1,5 +1,7 @@
 // Prompt Template Registry：集中管理 promptTemplateId -> 提示词文本。
 
+import { isRecord } from '../utils/coerce';
+
 export interface PromptTemplateDefinition {
   promptTemplateId?: string;
   template?: string;
@@ -49,10 +51,6 @@ export function listPromptTemplates(): RegisteredPromptTemplate[] {
   return [...templates.values()];
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 [
   ['uploadReview.documentParseMarkdown', '请并发解析上传文件，并直接返回转换后的 Markdown 原文。不要总结字段，不要二次抽取，不要输出 JSON。保留文档标题、段落、Markdown 表格和原始内容顺序。若文件名包含“---”，请完整保留该文件名标题。', '上传审阅 · 文档解析 Markdown'],
   ['uploadReview.guideQuestion', [
@@ -79,7 +77,8 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   ['financing.lprRiskConservative', '把利率风险提示写得更保守一些', '融资管理 · 利率风险更保守'],
   ['financing.removeCreditWarning', '删除额度预警提示', '融资管理 · 删除额度预警'],
   ['financing.addThreeMonthRepayment', '补充未来3个月还款计划说明', '融资管理 · 补充3个月还款'],
-  ['financing.managerReviewAdvice', '补充主管确认建议', '融资管理 · 主管复核建议']
+  ['financing.managerReviewAdvice', '补充主管确认建议', '融资管理 · 主管复核建议'],
+  ['financing.reportRewrite', '{{instruction}}', '融资管理 · 报告改写']
 ].forEach(([promptTemplateId, template, label]) => {
   registerPromptTemplate(promptTemplateId, { label, template });
 });

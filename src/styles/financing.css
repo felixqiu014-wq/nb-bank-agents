@@ -1,26 +1,27 @@
     /* ================= 页面骨架（.stage/.stage-top/.title-band/.stage-pill 已上收 page-shell.css） ================= */
-    .financing-page .financing-title-stack > .entity-filter { justify-self: end; }
 
-    /* ================= 台账（新版模版 · 三标签页） ================= */
-    /* 标签页 */
-    .ledger-tabs {
-      display: inline-flex; flex-wrap: nowrap; max-width: 100%;
-      border: 1px solid var(--line); border-radius: 2px; overflow-x: auto; overflow-y: hidden;
-      scrollbar-width: thin;
+    /* I5 吸顶层级轨道（ScopeRails 公共组件接入，页面只传配置不写轨道内部样式） */
+    .financing-rails {
+      margin: 0 clamp(22px, 3.5vw, 52px);
+      border-bottom: 1px solid var(--line);
     }
-    .ledger-tabs button {
-      height: 30px; padding: 0 12px; border: 0; border-right: 1px solid var(--line);
-      background: transparent; color: var(--ink-soft); font-size: 11px; cursor: pointer;
-      transition: all .25s var(--expo);
+    /* 主列锚点容器：保持 .main-flow 的区块间距（grid item 内再栅格，供 scrollspy 锚点挂载） */
+    .fin-anchor { display: grid; gap: 16px; min-width: 0; }
+
+    /* 快照区（SnapshotCapsule 挂载点）：stage-top 右侧，替代原 stage-pill */
+    .stage-snapshot {
+      display: flex;
+      align-items: center;
+      min-width: 0;
     }
-    .ledger-tabs button:last-child { border-right: 0; }
-    .ledger-tabs button:hover { color: var(--brand); background: rgba(42, 36, 28, .035); }
-    .ledger-tabs button.active { background: rgba(255, 133, 3, .1); color: var(--brand); font-weight: 600; }
-    .ledger-tabs button:active { transform: scale(.97); }
-    .ledger-tabs button { flex: 0 0 auto; }
+
+    /* k1 视觉皮肤：多层轨道并列时收紧层间距，保留 v3 现有业务状态与面板内操作。 */
+    .financing-rails .sr-levels { gap: 10px; }
+
+    /* 横向切片按钮复原：台账字段视图（核心/全部，F-05）面板内原位样式 */
     .ledger-view-toggle {
       display: inline-flex; border: 1px dashed var(--line-strong); border-radius: 999px; overflow: hidden;
-      /* F-05 与左边各类别贷款 Tab 样式区分：虚线胶囊 + 更小的字号 */
+      /* 与左边各类别贷款 Tab 样式区分：虚线胶囊 + 更小的字号 */
       background: var(--paper-2);
     }
     .ledger-view-toggle button {
@@ -29,23 +30,11 @@
       white-space: nowrap; transition: color .2s ease, background .2s ease;
     }
     .ledger-view-toggle button:last-child { border-right: 0; }
-    .ledger-view-toggle button:hover { color: var(--brand); background: rgba(255, 133, 3, .06); }
+    .ledger-view-toggle button:hover:not(:disabled) { color: var(--brand); background: rgba(255, 133, 3, .06); }
     .ledger-view-toggle button.active { background: rgba(255, 133, 3, .14); color: var(--brand-deep); font-weight: 700; }
+    .ledger-view-toggle button:disabled { opacity: .45; cursor: not-allowed; }
 
-    /* 表头：点击排序 + 列宽拖拽 + 对齐（金额右 / 文本日期居中） */
-    .ledger-table th.th-sort { cursor: pointer; user-select: none; position: relative; text-align: center; }
-    .ledger-table th.th-sort:hover { color: var(--brand); background: rgba(255, 133, 3, .06); }
-    .ledger-table th .sort-arrow { display: inline-block; margin-left: 4px; color: var(--gold); font-size: 9px; min-width: 10px; }
-    .ledger-table th .col-resizer {
-      position: absolute; top: 0; right: -4px; width: 8px; height: 100%;
-      cursor: col-resize; z-index: 3;
-    }
-    .ledger-table th .col-resizer:hover, .ledger-table th .col-resizer.dragging { background: rgba(255, 133, 3, .4); }
-    .ledger-table td.cell-center { text-align: center; }
-    .ledger-table th.th-num { text-align: right; }
-    .ledger-table th.th-num .col-resizer { right: -4px; }
-    body.col-resizing { cursor: col-resize !important; user-select: none !important; }
-    body.col-resizing * { pointer-events: none !important; }
+    /* 表头排序 / 列宽拖拽基座（.ledger-table th.th-sort 等）已上收 base.css */
 
     /* 表格工具行（下载明细）；.mini-btn 已上收 page-shell.css */
     .ledger-toolbar {
@@ -65,27 +54,30 @@
     .refresh-btn:active svg { transform: rotate(180deg); }
     .refresh-btn svg { transition: transform .4s var(--expo); }
 
-    /* F-06 下载明细放表格最右下角 */
-    .ledger-foot {
-      display: flex; justify-content: flex-end; align-items: center;
-      padding-top: 10px; border-top: 1px solid var(--line); margin-top: 2px;
-    }
+    /* F-06 下载明细放表格最右下角（.ledger-foot 基座已上收 base.css） */
 
     /* F-11 还款计划明细（右侧面板） */
+    .side-card:has(.rp-summary) {
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+      text-rendering: optimizeLegibility;
+    }
+    .side-card:has(.rp-summary) h3 { -webkit-font-smoothing: antialiased; letter-spacing: .04em; }
     .rp-summary { display: grid; gap: 4px; padding: 10px 12px; background: var(--paper-2); border-radius: 3px; }
-    .rp-summary-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--ink-soft); }
-    .rp-summary-row strong { color: var(--ink); font-family: var(--mono); }
+    .rp-summary-row { display: flex; justify-content: space-between; align-items: center; font-size: 11px; color: var(--ink-soft); line-height: 1.5; }
+    .rp-summary-row strong { color: var(--ink); font-family: var(--mono); font-variant-numeric: tabular-nums; font-weight: 600; }
     .rp-list { display: grid; gap: 6px; margin-top: 10px; max-height: 220px; overflow-y: auto; }
     .rp-item {
       display: grid; grid-template-columns: 44px 1fr auto; gap: 8px; align-items: center;
       padding: 8px 10px; border: 1px solid var(--line); border-radius: 3px;
       transition: border-color .2s ease, background .2s ease;
+      -webkit-font-smoothing: antialiased;
     }
     .rp-item:hover { border-color: var(--line-gold); background: var(--brand-faint); }
-    .rp-item-date { color: var(--brand-deep); font-size: 11px; font-weight: 600; }
-    .rp-item-body { font-size: 11px; color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .rp-item-date { color: var(--brand-deep); font-size: 11px; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+    .rp-item-body { font-size: 11px; color: var(--ink-2); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.5; }
     .rp-item-body i { font-style: normal; color: var(--ink-mute); margin-left: 6px; font-size: 10px; }
-    .rp-item-amount { color: var(--ink); font-family: var(--mono); font-size: 11px; }
+    .rp-item-amount { color: var(--ink); font-family: var(--mono); font-size: 11px; font-variant-numeric: tabular-nums; font-weight: 600; letter-spacing: .01em; }
     .rp-more { font-size: 10px; color: var(--ink-mute); text-align: center; padding: 4px 0; }
 
     /* F-03 产品分类台账：本币/外币下载按钮（最右下角） */
@@ -144,16 +136,7 @@
     }
     .form-divider::before, .form-divider::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
 
-    .layout {
-      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px;
-      min-width: 0; padding: 14px 0 0; align-items: start;
-    }
-    .main-flow, .side-column { min-width: 0; }
-    .main-flow { display: grid; gap: 16px; }
-    /* 侧栏不再 sticky：宽台账滚动时，资料卡跟随页面，不覆盖主表内容。 */
-    .side-column { display: grid; gap: 16px; width: 100%; position: static; }
-
-    .panel, .side-card { min-width: 0; max-width: 100%; }
+    /* 两栏布局基座（.layout / .main-flow / .side-column / .panel）已上收 base.css */
 
     /* KPI 墨卡带 */
     .kpi-band { display: grid; grid-template-columns: repeat(4, 1fr); border-radius: 3px; }
@@ -164,16 +147,48 @@
     .kpi-value i { font-style: normal; font-size: 11px; color: var(--ink-soft); margin-left: 4px; }
     .kpi-desc { color: var(--ink-soft); font-size: 10px; line-height: 1.6; }
 
-    /* 图表卡 */
-    .chart-card { overflow: hidden; }
-    .chart-head {
-      display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
-      padding: 16px 18px 10px;
+    /* 到期预警小卡（4 卡，比 KPI 大卡更扁，从 v2.css 迁入；点击弹到期明细） */
+    .alert-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
     }
-    .chart-head h2 { margin: 0; font-family: var(--serif); font-size: 18px; }
-    .chart-head p { margin: 5px 0 0; color: var(--ink-mute); font-size: 11px; }
-    .chart-body { padding: 4px 10px 12px; }
-    .chart-box { height: 300px; }
+    .alert-mini {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border: 1px solid var(--line);
+      border-radius: 3px;
+      background: var(--paper-1);
+      cursor: pointer;
+      transition: border-color .25s var(--expo), transform .25s var(--expo);
+    }
+    .alert-mini:hover { border-color: var(--line-gold); transform: translateY(-1px); }
+    .alert-mini .am-label {
+      color: var(--ink-mute);
+      font-size: 10px;
+      letter-spacing: .14em;
+      white-space: nowrap;
+    }
+    .alert-mini .am-value {
+      color: var(--ink);
+      font-family: var(--mono);
+      font-size: 15px;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .alert-mini.is-urgent { border-color: rgba(242, 75, 68, .55); }
+    .alert-mini.is-urgent .am-value { color: var(--risk); }
+    .alert-mini .am-hint { color: var(--gold); font-size: 10px; letter-spacing: .1em; }
+    @media (max-width: 720px) {
+      .alert-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+
+
+    /* 图表卡基座（.chart-card / .chart-head / .chart-body / .chart-box）已上收 base.css；
+       tooltip 边界约束已统一上收 system.css（.ec-tooltip），此处仅保留融资图表定高 */
     /* 利息图的横轴和图例分层，避免图例与日期刻度挤在同一行。 */
     .interest-chart-card .chart-box { height: 350px; }
     /* 横向敞口图：横轴数字与图例必须占用两行，不能共用底边。 */
@@ -183,24 +198,11 @@
       .exposure-chart-card .chart-box { height: 330px; }
     }
 
-    /* 侧栏卡 */
-    .side-card { border: 1px solid var(--line); border-radius: 3px; background: var(--paper-1); padding: 14px 16px 16px; }
-    .side-card h3 { margin: 0 0 10px; font-family: var(--serif); font-size: 15px; letter-spacing: .05em; }
-    .side-list { display: grid; gap: 0; }
-    .side-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 10px;
-      padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 12px; color: var(--ink-2);
-    }
-    .side-item:last-child { border-bottom: 0; }
-    .side-item b { font-family: var(--mono); font-size: 10px; color: var(--gold); font-weight: 500; white-space: nowrap; }
-    .side-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+    /* 侧栏卡基座（.side-card / .side-actions）已上收 base.css */
 
     /* 页面按钮组（.primary-btn/.soft-btn/.ghost-btn）已上收 page-shell.css */
 
     /* 授信编辑表：侧栏只展示摘要，完整宽表放入受控弹窗。 */
-    .credit-table-wrap {
-      min-width: 0; max-width: 100%; overflow-x: auto; margin: 0 -4px;
-    }
     .credit-table {
       width: 100%; min-width: 0; table-layout: fixed;
       border-collapse: collapse; font-size: 11px;
@@ -277,19 +279,7 @@
     .credit-bank-item small { grid-column: 1 / -1; color: var(--ink-mute); font-size: 10px; }
     .credit-summary-note { margin: 10px 0 0; color: var(--ink-mute); font-size: 10px; line-height: 1.6; }
 
-    /* 无蒙版模态：只显示内容面板，不覆盖或锁定背景页面。 */
-    .modal {
-      width: min(720px, calc(100vw - 48px)); max-height: 80vh; display: flex; flex-direction: column;
-      border: 1px solid var(--line-strong); border-radius: 4px; background: var(--paper-1);
-    }
-    .modal-head {
-      display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
-      padding: 16px 18px; border-bottom: 1px solid var(--line);
-    }
-    .modal-head h2 { margin: 0; font-family: var(--serif); font-size: 18px; }
-    .modal-head p { margin: 4px 0 0; color: var(--ink-mute); font-size: 11px; }
-    .modal-body { padding: 16px 18px; overflow-y: auto; }
-    .modal-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+    /* 无蒙版模态基座（.modal / .modal-head / .modal-body / .modal-foot）已上收 base.css */
 
     /* 报告文稿 */
     .report-doc { font-size: 13px; line-height: 2; color: var(--ink-2); white-space: pre-wrap; min-height: 200px; }
@@ -304,80 +294,7 @@
 
     /* toast / reveal 已上收 page-shell.css */
 
-    /* ============ 到期预警小卡（从 v2.css 迁入） ============ */
-    .alert-strip {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 10px;
-    }
-    .alert-mini {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      padding: 10px 14px;
-      border: 1px solid var(--line);
-      border-radius: 3px;
-      background: var(--paper-1);
-      cursor: pointer;
-      transition: border-color .25s var(--expo), transform .25s var(--expo);
-    }
-    .alert-mini:hover { border-color: var(--line-gold); transform: translateY(-1px); }
-    .alert-mini .am-label {
-      color: var(--ink-mute);
-      font-size: 10px;
-      letter-spacing: .14em;
-      white-space: nowrap;
-    }
-    .alert-mini .am-value {
-      color: var(--ink);
-      font-family: var(--mono);
-      font-size: 15px;
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .alert-mini.is-urgent { border-color: rgba(242, 75, 68, .55); }
-    .alert-mini.is-urgent .am-value { color: var(--risk); }
-    .alert-mini .am-hint { color: var(--gold); font-size: 10px; letter-spacing: .1em; }
-
-    /* ============ 台账表格（可手动编辑，从 v2.css 迁入） ============ */
-    .ledger-wrap { overflow-x: auto; }
-    .ledger-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 12px;
-      min-width: 860px;
-    }
-    .ledger-table th {
-      position: sticky;
-      top: 0;
-      z-index: 1;
-      padding: 9px 10px;
-      border-bottom: 1px solid var(--line-strong);
-      background: var(--paper-2);
-      color: var(--ink-soft);
-      font-family: var(--mono);
-      font-size: 10px;
-      letter-spacing: .12em;
-      text-align: left;
-      white-space: nowrap;
-    }
-    .ledger-table td {
-      padding: 8px 10px;
-      border-bottom: 1px solid var(--line);
-      color: var(--ink-2);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .ledger-table tbody tr:hover { background: rgba(255, 133, 3, .06); }
-    .ledger-table td[contenteditable="true"] { cursor: text; outline: none; }
-    .ledger-table td[contenteditable="true"]:focus {
-      background: rgba(255, 133, 3, .08);
-      box-shadow: inset 0 0 0 1px var(--brand);
-    }
-    .ledger-table .row-mark { color: var(--gold); font-family: var(--mono); font-size: 10px; }
-    .ledger-table .cell-num { text-align: right; font-family: var(--mono); }
-    .ledger-table .cell-overdue { color: var(--risk); font-weight: 600; }
+    /* ============ 台账表格基座（.ledger-wrap / .ledger-table 等）已上收 base.css ============ */
 
     /* ============ 预警分析卡（多维，从 v2.css 迁入） ============ */
     .insight-grid {
@@ -405,10 +322,7 @@
     .insight-card p { margin: 0; color: var(--ink-soft); font-size: 11px; line-height: 1.8; }
 
     @media (max-width: 1100px) {
-      .layout { grid-template-columns: 1fr; }
-      .side-column { position: static; }
       .kpi-band { grid-template-columns: repeat(2, 1fr); }
-      .alert-strip { grid-template-columns: repeat(2, 1fr); }
       .insight-grid { grid-template-columns: 1fr; }
     }
 
@@ -544,3 +458,84 @@
   transition: background .15s ease;
 }
 .financing-cmd-chip .fcc-remove:hover { background: rgba(255, 133, 3, .22); }
+
+/* ---------- 利息测算面板（InterestCalculatorPanel） ---------- */
+.section-sub { margin-top: 4px; font-size: 11.5px; color: var(--muted, #707684); }
+.calc-params {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px 14px;
+}
+.calc-params label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--muted, #707684);
+}
+.calc-params input {
+  height: 30px;
+  padding: 0 8px;
+  border: 1px solid rgba(34, 39, 53, .16);
+  border-radius: 5px;
+  background: #fff;
+  font-size: 12px;
+  color: var(--ink, #222735);
+}
+.calc-params input:focus { outline: none; border-color: var(--gold, #FF8503); }
+.calc-params .calc-params-wide { grid-column: span 1; }
+@media (max-width: 900px) { .calc-params { grid-template-columns: 1fr 1fr; } }
+/* 横向切片按钮复原：四模式可点击按钮卡回到面板内原位（.calc-modes/.calc-mode） */
+.calc-modes {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 14px;
+}
+@media (max-width: 900px) { .calc-modes { grid-template-columns: 1fr 1fr; } }
+.calc-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  align-items: flex-start;
+  padding: 10px 12px;
+  border: 1px solid rgba(34, 39, 53, .14);
+  border-radius: 6px;
+  background: #fff;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color .15s ease, background .15s ease;
+}
+.calc-mode:hover { border-color: rgba(255, 133, 3, .45); }
+.calc-mode.active {
+  border-color: var(--gold, #FF8503);
+  background: rgba(255, 133, 3, .07);
+  box-shadow: 0 0 0 1px rgba(255, 133, 3, .18);
+}
+.calc-mode .cm-title { font-size: 12px; font-weight: 600; color: var(--ink, #222735); }
+.calc-mode .cm-basis { font-size: 10.5px; color: var(--muted, #707684); }
+.calc-mode .cm-value { font-family: monospace; font-size: 16px; color: var(--gold-deep, #C05E00); }
+.calc-mode .cm-unit { font-size: 10.5px; color: var(--muted, #707684); }
+/* k1 的测算结果信息层：不改变 v3 四模式按钮，仅强化当前口径与结果对比的视觉容器。 */
+.calc-mode-dims {
+  margin-top: 14px; padding: 12px 14px; border: 1px solid var(--line);
+  border-radius: 3px; background: var(--paper-1); display: grid; gap: 10px;
+}
+.cmd-head { display: flex; align-items: center; }
+.cmd-current { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 11px; color: var(--ink-mute); }
+.cmd-current .cmd-label { font-family: var(--mono); font-size: 9px; letter-spacing: .14em; }
+.cmd-current b { color: var(--ink); font-weight: 600; font-size: 12px; }
+.cmd-current .cmd-total b { color: var(--gold-deep); font-family: var(--mono); font-size: 13px; }
+.calc-mode-compare { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cmc-item { display: flex; flex-direction: column; gap: 2px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); }
+.cmc-item .cmc-label { font-size: 9.5px; color: var(--ink-mute); white-space: nowrap; }
+.cmc-item .cmc-value { font-family: var(--mono); font-size: 12px; color: var(--ink-2); }
+.cmc-item.is-active { border-color: var(--line-gold); background: rgba(255, 133, 3, .07); }
+.cmc-item.is-active .cmc-value { color: var(--gold-deep); font-weight: 700; }
+@media (max-width: 900px) { .calc-mode-compare { grid-template-columns: 1fr 1fr; } }
+.calc-event-total td {
+  background: rgba(255, 133, 3, .06);
+  border-top: 1px dashed rgba(255, 133, 3, .3);
+  font-size: 11.5px;
+}
+.calc-event-total b { color: var(--gold-deep, #C05E00); font-family: monospace; }

@@ -47,6 +47,55 @@ export function billTermDays(record: Pick<BillRecord, 'issueDate' | 'dueDate'>):
   return daysBetween(record.issueDate, record.dueDate);
 }
 
+/**
+ * 承兑人决定归类（客户核心诉求）：按承兑人名称关键词判定票据类型。
+ * - 含「银行」字样（承兑行）→ 银行承兑汇票
+ * - 含「财务」字样（财务公司）→ 财务公司承兑汇票
+ * - 其余企业名 → 商业承兑汇票
+ * 空承兑人无判定依据时默认银承（与历史兜底一致）。
+ */
+export function classifyBillType(acceptorName: string | undefined | null): BillType {
+  const name = String(acceptorName || '').trim();
+  if (!name) return 'bank';
+  if (name.includes('银行')) return 'bank';
+  if (name.includes('财务')) return 'finance';
+  return 'commercial';
+}
+
+/**
+ * 台账 23 字段（对齐 PRD docx 表格 4 顺序）。
+ * 三类票据（银承 / 商承 / 财司票）抬头完全一致，唯一区别是承兑人决定归类到哪张表，
+ * 因此 3 个 Tab 共用同一份字段定义，保证表头与导出列完全一致。
+ */
+export function billLedgerFields(record: BillRecord, today: string): Array<{ label: string; value: string }> {
+  const entries: Array<[string, string | number | undefined]> = [
+    ['持票主体', record.holder],
+    ['票据号码', record.billNo],
+    ['票面金额(元)', record.amount ? record.amount.toLocaleString('zh-CN') : ''],
+    ['出票日期', record.issueDate],
+    ['到期日期', record.dueDate],
+    ['票据期限(天)', billTermDays(record)],
+    ['出票人全称', record.drawerName],
+    ['出票人账号', record.drawerAccount],
+    ['出票人开户银行', record.drawerBank],
+    ['收款人全称', record.payeeName],
+    ['收款人账号', record.payeeAccount],
+    ['承兑人', record.acceptorName],
+    ['收票日期', record.receiveDate],
+    ['关联业务单号', record.bizOrderNo],
+    ['票据状态', BILL_STATUS_LABELS[effectiveStatus(record, today)]],
+    ['处理方式', record.handleMethod],
+    ['背书人', record.endorser],
+    ['被背书人', record.endorsee],
+    ['贴现日期', record.discountDate],
+    ['贴现银行', record.discountBank],
+    ['托收日期', record.collectionDate],
+    ['兑付日期', record.paidDate],
+    ['备注', record.remark]
+  ];
+  return entries.map(([label, value]) => ({ label, value: value === undefined || value === null ? '' : String(value) }));
+}
+
 export function createBillStore(options: CreateBillStoreOptions = {}): BillStore {
   const today = toDateKey(options.today ?? new Date());
   const state: BillStoreState = {
@@ -116,7 +165,7 @@ export function createBillStore(options: CreateBillStoreOptions = {}): BillStore
     return warnings.sort((left, right) => rank[left.level] - rank[right.level] || left.daysToDue - right.daysToDue);
   }
 
-  function detailRows(kind: BillCardKey | 'dueSoon' | 'dueNextMonth'): BillRecord[] {
+  function detailRows(kind: BillCardKey): BillRecord[] {
     const rows = state.records.filter(matchesFilter);
     switch (kind) {
       case 'holdingCount':
@@ -124,14 +173,15 @@ export function createBillStore(options: CreateBillStoreOptions = {}): BillStore
         return rows.filter(record => record.status !== 'paid');
       case 'monthDueCount':
       case 'monthDueAmount':
-      case 'monthPendingAmount':
         return rows.filter(record => isMonth(record.dueDate, currentMonth()));
+      // 待兑付口径：本月到期且未兑付 / 未背书 / 未贴现（与统计卡 getStats 的 pending 口径一致）
+      case 'monthPendingAmount':
+        return rows.filter(record =>
+          isMonth(record.dueDate, currentMonth()) &&
+          !['paid', 'endorsed', 'discounted'].includes(record.status)
+        );
       case 'overdueCount':
         return rows.filter(record => effectiveStatus(record, state.today) === 'overdue');
-      case 'dueSoon':
-        return getWarnings().filter(item => item.level === 'due-soon').map(item => item.record);
-      case 'dueNextMonth':
-        return getWarnings().filter(item => item.level === 'due-next-month').map(item => item.record);
       default:
         return rows;
     }

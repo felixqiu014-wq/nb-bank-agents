@@ -2,12 +2,15 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://meridian.local/schemas/tool/field-normalization-output.schema.json",
   "title": "FieldNormalizationOutput",
-  "description": "字段归一 Tool 极简出参。AI 只回最终 tag，前端基于 tag 与元数据字段表匹配 key 并赋值。",
+  "description": "字段归一 Tool 出参：表格返回字段映射，文档返回 Section 元数据，图片返回通用字段提取集合。",
   "type": "object",
-  "required": ["templateType", "columns"],
+  "required": ["templateType"],
   "properties": {
     "schemaVersion": { "type": "string", "default": "1.2" },
-    "templateType": { "const": "field_mapping_collection" },
+    "templateType": { "enum": ["field_mapping_collection", "document_metadata_collection", "field_extraction_collection"] },
+    "source": { "type": "object", "additionalProperties": true },
+    "fields": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+    "results": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
     "columns": {
       "type": "array",
       "items": {

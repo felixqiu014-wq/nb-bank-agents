@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { createDocumentModel, normalizeDocumentMarkdown } from './upload-review-document-model';
-import { renderDocumentCanvas, renderInlineMarkdownHtml } from './upload-review-text-canvas';
+import { renderDocumentCanvas, renderInlineMarkdownHtml, renderInlineImagesOnly } from './upload-review-text-canvas';
 
 const markdown = [
   '# 第一条 合同条款',
@@ -68,5 +68,56 @@ describe('合同文档渲染链路', () => {
     const html = renderInlineMarkdownHtml('第一行\\n第二行');
     expect(html).toContain('<br>');
     expect(html).not.toContain('\\n');
+  });
+
+  it('渲染章节标题时不显示 SECTION 序号标记', () => {
+    const model = createDocumentModel({ fileName: '合同.md', rawMarkdown: '# 第一章 申请事项\\n\\n正文内容' });
+    const container = document.createElement('div');
+    renderDocumentCanvas(container, model, {
+      renderTableBlock: () => document.createElement('div')
+    });
+
+    expect(container.querySelector('.document-section-index')).toBeNull();
+    expect(container.querySelector('.document-section-title')?.textContent).toBe('第一章 申请事项');
+  });
+});
+
+describe('Markdown 图片渲染（FastGPT 索引图）', () => {
+  it('renderInlineImagesOnly 把 ![alt](url) 渲染为 img（非沉浸模式基线不破坏）', () => {
+    const html = renderInlineImagesOnly('正文 ![图](https://cloud.fastgpt.cn/api/system/file/d/abc) 说明');
+    expect(html).toContain('<img');
+    expect(html).toContain('data-review-img');
+    expect(html).toContain('src="https://cloud.fastgpt.cn/api/system/file/d/abc"');
+    // 其余文本保持纯文本（无 strong 转换）
+    expect(html).toContain('正文');
+    expect(html).not.toContain('<strong>');
+  });
+
+  it('renderInlineMarkdownHtml 沉浸模式同样输出图片与格式', () => {
+    const html = renderInlineMarkdownHtml('**标题** ![x](http://localhost/a.png)');
+    expect(html).toContain('<strong>标题</strong>');
+    expect(html).toContain('img');
+  });
+
+  it('本地图片文件（blob objectURL）渲染为 img', () => {
+    const html = renderInlineImagesOnly('![票据.png](blob:http://localhost:5173/abc-123)');
+    expect(html).toContain('<img');
+    expect(html).toContain('blob:http://localhost:5173/abc-123');
+  });
+
+  it('DOM 回读保留图片语法（syncActiveReviewDocument 后图片不消失）', async () => {
+    const { renderDocumentCanvas, snapshotDocumentBlocks } = await import('./upload-review-text-canvas');
+    const { createDocumentModel } = await import('./upload-review-document-model');
+    const model = createDocumentModel({ fileName: 'x.md', rawMarkdown: '# 标题\n\n![票据](blob:http://localhost:5173/abc)' });
+    const host = document.createElement('div');
+    renderDocumentCanvas(host, model, { renderTableBlock: () => document.createElement('div') });
+    const blocks = snapshotDocumentBlocks(host, model);
+    const paragraph = blocks.find(b => b.type === 'paragraph');
+    expect(paragraph.text).toContain('![票据](blob:http://localhost:5173/abc)');
+  });
+
+  it('非法协议图片不渲染（防注入）', () => {
+    const html = renderInlineImagesOnly('![x](javascript:alert(1))');
+    expect(html).not.toContain('img');
   });
 });

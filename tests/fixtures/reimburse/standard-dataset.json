@@ -1,0 +1,293 @@
+{
+  "version": 3,
+  "fixtureVersion": "1.1.0",
+  "metadataVersion": "0.1.0",
+  "target": "reimburse",
+  "confirmedAt": "2026-08-17T09:00:00.000Z",
+  "baselineDate": "2026-08-17",
+  "files": [
+    {
+      "fileIndex": 0,
+      "uploadId": "fixture-reimburse-invoice",
+      "slotId": "invoice-files",
+      "slotLabel": "发票文件",
+      "tableId": "reimburseClaims",
+      "fileName": "01-发票-报销发票合集.pdf",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "发票",
+          "recordCount": 6
+        }
+      ]
+    },
+    {
+      "fileIndex": 1,
+      "uploadId": "fixture-reimburse-payment",
+      "slotId": "payment-records",
+      "slotLabel": "支付记录",
+      "tableId": "reimburseClaims",
+      "fileName": "02-支付记录-付款流水.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "支付记录",
+          "recordCount": 6
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "tableIndex": 0,
+      "fileIndex": 0,
+      "sheetIndex": 0,
+      "uploadId": "fixture-reimburse-invoice",
+      "slotId": "invoice-files",
+      "slotLabel": "发票文件",
+      "tableId": "reimburseClaims",
+      "fileName": "01-发票-报销发票合集.pdf",
+      "sheetName": "发票",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "报销单号",
+          "label": "报销单号",
+          "key": "claimId",
+          "type": "string",
+          "requirement": "required"
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "报销人",
+          "label": "报销人",
+          "key": "person",
+          "type": "string",
+          "requirement": "required"
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "部门",
+          "label": "部门",
+          "key": "dept",
+          "type": "string",
+          "requirement": "required"
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "报销事项",
+          "label": "报销事项",
+          "key": "item",
+          "type": "string",
+          "requirement": "required"
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "报销金额(元)",
+          "label": "报销金额(元)",
+          "key": "amount",
+          "type": "number",
+          "requirement": "required"
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "费用类别",
+          "label": "费用类别",
+          "key": "category",
+          "type": "string",
+          "requirement": "required"
+        }
+      ],
+      "records": [
+        {
+          "__id": "claim-bx-1001",
+          "claimId": "BX-2026-1001",
+          "person": "金戈",
+          "dept": "行政部",
+          "item": "话费充值",
+          "amount": 48,
+          "category": "phone",
+          "rank": "P4",
+          "rankLabel": "P4（高级专员）",
+          "singleCap": 200,
+          "monthlyCap": 200,
+          "monthlyTotal": 48,
+          "note": "小额话费报销，金额在标准内。",
+          "invoices": [
+            {
+              "no": "110012345678",
+              "date": "2026-08-01",
+              "seller": "中国移动通信集团北京有限公司",
+              "total": 48,
+              "imageUrl": "/data/reimburse-samples/taxi-001.jpg"
+            }
+          ],
+          "payment": {
+            "no": "PAY20260802001",
+            "date": "2026-08-02",
+            "payee": "金戈（个人垫付）",
+            "amount": 48,
+            "imageUrl": "/data/reimburse-samples/payment-01.jpg"
+          }
+        },
+        {
+          "__id": "claim-bx-1002",
+          "claimId": "BX-2026-1002",
+          "person": "黄颖",
+          "dept": "市场部",
+          "item": "腾讯会议会员（月度）",
+          "amount": 898,
+          "category": "office",
+          "rank": "P4",
+          "rankLabel": "P4（高级专员）",
+          "singleCap": 1500,
+          "monthlyCap": 1500,
+          "monthlyTotal": 898,
+          "note": "P4 月度上限 1500，当前 898 在限额内。",
+          "invoices": [
+            {
+              "no": "440099887766",
+              "date": "2026-08-03",
+              "seller": "腾讯云计算（北京）有限责任公司",
+              "total": 898,
+              "imageUrl": "/data/reimburse-samples/taxi-002.jpg"
+            }
+          ],
+          "payment": {
+            "no": "PAY20260804012",
+            "date": "2026-08-04",
+            "payee": "腾讯云计算（北京）有限责任公司",
+            "amount": 898,
+            "imageUrl": "/data/reimburse-samples/payment-02.jpg"
+          }
+        },
+        {
+          "__id": "claim-bx-1003",
+          "claimId": "BX-2026-1003",
+          "person": "黄颖",
+          "dept": "市场部",
+          "item": "咖啡豆采购",
+          "amount": 440.70,
+          "category": "office",
+          "rank": "P4",
+          "rankLabel": "P4（高级专员）",
+          "singleCap": 1500,
+          "monthlyCap": 1500,
+          "monthlyTotal": 1338.70,
+          "note": "两笔合计 1338.70 ≤ 1500，在 P4 月度上限内。",
+          "invoices": [
+            {
+              "no": "440099887767",
+              "date": "2026-08-05",
+              "seller": "某咖啡贸易有限公司",
+              "total": 440.70,
+              "imageUrl": "/data/reimburse-samples/taxi-003.jpg"
+            }
+          ],
+          "payment": {
+            "no": "PAY20260806023",
+            "date": "2026-08-06",
+            "payee": "某咖啡贸易有限公司",
+            "amount": 440.70,
+            "imageUrl": "/data/reimburse-samples/payment-03.jpg"
+          }
+        },
+        {
+          "__id": "claim-bx-1004",
+          "claimId": "BX-2026-1004",
+          "person": "黄蕾",
+          "dept": "采购部",
+          "item": "供应商宴请（6人）",
+          "amount": 727,
+          "category": "entertainment",
+          "attendees": 6,
+          "rank": "P4",
+          "rankLabel": "P4（高级专员）",
+          "singleCap": 1200,
+          "note": "P4 单笔上限 1200，人均 121 元在 300 元标准内。",
+          "invoices": [
+            {
+              "no": "330099887788",
+              "date": "2026-08-07",
+              "seller": "某餐饮管理有限公司",
+              "total": 727,
+              "imageUrl": "/data/reimburse-samples/taxi-004.jpg"
+            }
+          ],
+          "payment": {
+            "no": "PAY20260808034",
+            "date": "2026-08-08",
+            "payee": "某餐饮管理有限公司",
+            "amount": 727,
+            "imageUrl": "/data/reimburse-samples/payment-04.jpg"
+          }
+        },
+        {
+          "__id": "claim-bx-1005",
+          "claimId": "BX-2026-1005",
+          "person": "任雁鸣",
+          "dept": "培训部",
+          "item": "培训宴请（11人）",
+          "amount": 3089,
+          "category": "entertainment",
+          "attendees": 11,
+          "rank": "P3",
+          "rankLabel": "P3（专员）",
+          "singleCap": 5000,
+          "menuItems": ["清蒸鲈鱼", "东坡肉", "东星斑", "蒜蓉西兰花", "扬州炒饭"],
+          "note": "菜单包含「东星斑」名贵菜品，违反八项规定。",
+          "invoices": [
+            {
+              "no": "440099887799",
+              "date": "2026-08-09",
+              "seller": "某大酒店有限公司",
+              "total": 3089,
+              "imageUrl": "/data/reimburse-samples/taxi-001.jpg"
+            }
+          ],
+          "payment": {
+            "no": "PAY20260810045",
+            "date": "2026-08-10",
+            "payee": "某大酒店有限公司",
+            "amount": 3089,
+            "imageUrl": "/data/reimburse-samples/payment-05.jpg"
+          }
+        },
+        {
+          "__id": "claim-bx-1006",
+          "claimId": "BX-2026-1006",
+          "person": "张大壮",
+          "dept": "销售部",
+          "item": "出差餐补（上海2天）",
+          "amount": 138.70,
+          "category": "meal",
+          "rank": "P2",
+          "rankLabel": "P2（助理）",
+          "singleCap": 240,
+          "tripDestination": "北京",
+          "invoiceLocation": "上海",
+          "approvalStatus": "pending",
+          "approvalInitiator": "李小明",
+          "note": "出差地是北京，但发票在上海；审批单发起人姓名和申请单姓名不一致，且审批链未终结。",
+          "invoices": [
+            {
+              "no": "310099887700",
+              "date": "2026-08-11",
+              "seller": "上海某餐饮有限公司",
+              "total": 138.70,
+              "imageUrl": "/data/reimburse-samples/taxi-002.jpg"
+            }
+          ],
+          "payment": {
+            "no": "PAY20260812056",
+            "date": "2026-08-12",
+            "payee": "张大壮（个人垫付）",
+            "amount": 138.70,
+            "imageUrl": "/data/reimburse-samples/payment-06.jpg"
+          }
+        }
+      ]
+    }
+  ],
+  "reimburseHistory": []
+}

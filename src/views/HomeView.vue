@@ -6,9 +6,8 @@
         <article v-for="agent in recentAgents" :key="agent.key" class="agent-workspace-card">
           <button class="agent-workspace-card-main" type="button" @click="openAgentIntro(agent.key)">
             <h3>{{ agent.name }}</h3><p>{{ agent.shortDescription }}</p>
-            <div class="agent-tags"><span v-for="tag in agent.tags" :key="tag">{{ tag }}</span></div>
           </button>
-          <div class="agent-workspace-foot"><span class="agent-workspace-owner">{{ agent.owner }}</span><UiButton variant="primary" @click="openAgentIntro(agent.key)">进入 Agent</UiButton></div>
+          <div class="agent-workspace-foot"><span class="agent-workspace-owner">{{ agent.owner }}</span><UiButton class="agent-workspace-action" variant="quiet" @click="openAgentIntro(agent.key)">进入 Agent</UiButton></div>
         </article>
       </div>
     </section>
@@ -17,17 +16,19 @@
       <section v-for="group in agentGroups" :key="group.category" class="agent-category-section" :aria-label="`${group.category} Agent`">
         <div class="platform-section-head agent-category-head"><div><h2>{{ group.category }}</h2></div><span>{{ group.agents.length }} 个 Agent</span></div>
         <div class="agent-workspace-grid">
-          <article v-for="agent in group.agents" :key="agent.key" class="agent-workspace-card">
-            <button class="agent-workspace-card-main" type="button" @click="openAgentIntro(agent.key)">
+          <article v-for="agent in group.agents" :key="agent.key" class="agent-workspace-card" :class="{ 'is-planned': agent.status === 'planned' }">
+            <button v-if="agent.status !== 'planned'" class="agent-workspace-card-main" type="button" @click="openAgentIntro(agent.key)">
               <h3>{{ agent.name }}</h3><p>{{ agent.shortDescription }}</p>
-              <div class="agent-tags"><span v-for="tag in agent.tags" :key="tag">{{ tag }}</span></div>
             </button>
-            <div class="agent-workspace-foot"><span class="agent-workspace-owner">{{ agent.owner }}</span><UiButton variant="primary" @click="openAgentIntro(agent.key)">进入 Agent</UiButton></div>
+            <div v-else class="agent-workspace-card-main is-static">
+              <h3>{{ agent.name }}</h3><p>{{ agent.shortDescription }}</p>
+            </div>
+            <div class="agent-workspace-foot"><span class="agent-workspace-owner">{{ agent.owner }}</span><UiButton v-if="agent.status !== 'planned'" class="agent-workspace-action" variant="quiet" @click="openAgentIntro(agent.key)">进入 Agent</UiButton><UiButton v-else class="agent-workspace-action" variant="quiet" disabled>待建设</UiButton></div>
           </article>
         </div>
       </section>
     </div>
-    <section v-if="!visibleAgents.length" class="empty-state">没有找到可用的 Agent</section>
+    <section v-if="!directoryAgents.length" class="empty-state">没有找到可用的 Agent</section>
   </main></div>
 
   <div v-if="selectedAgent" class="agent-intro-layer" role="presentation" @click.self="closeAgentIntro">
@@ -98,14 +99,17 @@ import { AGENT_CATEGORY_ORDER } from '../domain/agent-identity';
 import '../styles/platform.css';
 
 const router = useRouter();
-const { user, availableAgents, tasks, runAgent } = useAgentPlatform();
+const { user, availableAgents, agents, tasks, runAgent } = useAgentPlatform();
 const aiConfig = loadConfig();
 const query = ref('');
 const selectedAgentKey = ref<string | null>(null);
 const matchesQuery = (agent: AgentManifest): boolean => agent.name.includes(query.value.trim());
 const visibleAgents = computed(() => availableAgents.value.filter(matchesQuery));
+// 待建设 Agent 仅作目录展示：不受部门开通策略限制，也不开放「进入 Agent」入口。
+const plannedAgents = computed(() => agents.value.filter(agent => agent.status === 'planned').filter(matchesQuery));
+const directoryAgents = computed(() => [...visibleAgents.value, ...plannedAgents.value]);
 const agentGroups = computed(() => AGENT_CATEGORY_ORDER
-  .map(category => ({ category, agents: visibleAgents.value.filter(agent => agent.category === category) }))
+  .map(category => ({ category, agents: directoryAgents.value.filter(agent => agent.category === category) }))
   .filter(group => group.agents.length));
 const recentAgents = computed(() => {
   const availableByKey = new Map(availableAgents.value.map(agent => [agent.key, agent]));
@@ -134,7 +138,9 @@ const demoEntryRoutes: Record<string, RouteLocationRaw> = {
 function enterSelectedAgent(): void {
   const agent = selectedAgent.value;
   if (!agent) return;
+  const target = demoEntryRoutes[agent.key] || agent.route;
+  if (!target) return; // 待建设 Agent 无详情页，不产生跳转
   runAgent(agent);
-  router.push(demoEntryRoutes[agent.key] || agent.route);
+  router.push(target);
 }
 </script>

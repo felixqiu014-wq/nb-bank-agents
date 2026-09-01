@@ -1,0 +1,366 @@
+/* ============================================================
+   ScopeRails 层级轨道（全系统唯一「维度 / 层级 / 流程」导航协议）
+   ─────────────────────────────────────────
+   形态来源：ai-config.css .kb-seg（L220-256）+ .kb-slide-*（L258-265）抽取泛化
+   引入顺序：rails.css 在 page-shell.css 之后、业务样式之前（业务页不覆盖 rails 类）
+   token 唯一来源：system.css —— 本文件禁止硬编码 HEX/rgba
+   ============================================================ */
+
+/* ---- 轨道容器 ---- */
+.scope-rails {
+  --sr-pad: 3px;
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 10px clamp(16px, 3vw, 28px);
+}
+.scope-rails.is-sticky {
+  position: sticky;
+  top: 0;
+  z-index: var(--z-sticky);
+}
+.scope-rails.is-glass {
+  background: var(--glass-bg);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+}
+
+/* ---- 层级区 ---- */
+.sr-levels {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+.sr-level {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* 层间分隔（规格 §1.1：层与层间 border-top；横向排布时用 border-left） */
+.sr-level + .sr-level {
+  border-left: 1px solid var(--line);
+  padding-left: 10px;
+}
+.sr-level-label {
+  color: var(--ink-mute);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .24em;
+  white-space: nowrap;
+}
+
+/* ---- segment：pill 滑动胶囊（kb-seg 泛化，N 由 items 数驱动，禁止硬编码 repeat(3,1fr)） ---- */
+.sr-seg {
+  position: relative;
+  display: grid;
+  /* minmax(0, 1fr)：窄屏允许列收缩（按钮文案省略号），避免 min-content 溢出与右侧工具区重叠 */
+  grid-template-columns: repeat(var(--sr-n, 3), minmax(0, 1fr));
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--paper-2);
+  padding: var(--sr-pad);
+}
+.sr-seg-pill {
+  position: absolute;
+  top: var(--sr-pad);
+  bottom: var(--sr-pad);
+  left: var(--sr-pad);
+  width: calc((100% - 2 * var(--sr-pad)) / var(--sr-n, 3));
+  border-radius: 99px;
+  background: var(--paper-1);
+  border: 1px solid var(--line-gold);
+  box-shadow: var(--elev-1);
+  transition: transform .45s var(--expo);
+  pointer-events: none;
+}
+.sr-seg button {
+  position: relative;
+  z-index: 1;
+  height: 32px;
+  min-width: 0;
+  padding: 0 10px;
+  border: 0;
+  background: transparent;
+  color: var(--ink-mute);
+  font-size: 13px;
+  letter-spacing: .06em;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color .18s var(--expo);
+}
+.sr-seg button:hover { color: var(--ink); }
+.sr-seg button.is-active { color: var(--ink); font-weight: 600; }
+.sr-seg button.is-disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
+
+/* ---- flat 平面模式（.scope-rails.is-flat）：取消 segment 卡片背景，仅保留当前项椭圆滑块 ---- */
+.scope-rails.is-flat .sr-seg {
+  border: 0;
+  background: transparent;
+  padding: 0;
+}
+.scope-rails.is-flat .sr-seg-pill {
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(100% / var(--sr-n, 3));
+}
+
+/* 数量文案「银承（12）」 */
+.sr-count {
+  margin-left: 4px;
+  font-style: normal;
+  font-size: 10px;
+  color: var(--ink-mute);
+}
+
+/* 异常徽标：6px 圆点 / 带数字 12px chip（--risk 底白字） */
+.sr-badge {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: var(--risk);
+  vertical-align: 1px;
+}
+.sr-badge.tone-gold { background: var(--brand); }
+.sr-badge.tone-up { background: var(--up); }
+.sr-badge.is-num {
+  width: auto;
+  min-width: 14px;
+  height: 14px;
+  padding: 0 4px;
+  border-radius: 99px;
+  background: var(--risk);
+  color: #fff;
+  font-size: 9px;
+  font-style: normal;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* 下钻符号 ›（父层项含 children 时显示） */
+.sr-drill {
+  margin-left: 3px;
+  color: var(--ink-mute);
+  font-size: 11px;
+}
+
+/* ---- chips：多选参数胶囊（--ctrl-h-sm 28px 档，空间不足时自动换行，保证全部可见） ---- */
+.sr-chips {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  max-width: 100%;
+  padding-bottom: 2px;
+}
+.sr-chip {
+  flex: 0 0 auto;
+  height: var(--ctrl-h-sm);
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .18s var(--expo), background .18s var(--expo), border-color .18s var(--expo);
+}
+.sr-chip:hover { border-color: var(--line-strong); color: var(--ink); }
+.sr-chip.is-active {
+  background: var(--brand-faint);
+  color: var(--brand);
+  border-color: var(--line-gold);
+}
+.sr-chip.is-disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---- tabs：面板内局部 tab（ledger-tabs 轻量形态，spec §3 第 8 项；30px 高横滑，base.css L10-24 原样迁移） ---- */
+.sr-tabs {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  max-width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  padding: 0;
+  background: var(--paper-2);
+}
+.sr-tab {
+  flex: 0 0 auto;
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-right: 1px solid var(--line);
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color .18s var(--expo), background .18s var(--expo);
+}
+.sr-tab:last-child { border-right: 0; }
+.sr-tab:hover { color: var(--brand); background: rgba(42, 36, 28, .035); }
+.sr-tab.is-active { background: rgba(255, 133, 3, .1); color: var(--brand); font-weight: 600; }
+.sr-tab:active { transform: scale(.97); }
+.sr-tab.is-disabled { opacity: .45; cursor: not-allowed; pointer-events: none; }
+
+/* ---- steps：流程步骤条（StepFlow 子形态） ---- */
+.sr-steps {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 10px;
+  max-width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  padding-bottom: 2px;
+}
+.sr-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  white-space: nowrap;
+}
+.sr-step-no {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  background: var(--paper-1);
+  color: var(--ink-mute);
+  font-size: 12px;
+}
+.sr-step.is-done .sr-step-no { color: var(--up); border-color: var(--line); background: var(--paper-2); }
+.sr-step.is-done .sr-step-label { color: var(--ink-mute); }
+.sr-step.is-active .sr-step-no { background: var(--brand); border-color: var(--brand); color: #fff; }
+.sr-step.is-active .sr-step-label { color: var(--ink); font-weight: 600; }
+.sr-step-label { color: var(--ink-soft); font-size: 13px; }
+.sr-step-arrow { color: var(--ink-placeholder); }
+
+/* ---- 小工具区（.mini-btn 档 28px） ---- */
+.sr-tools {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sr-mini {
+  height: var(--ctrl-h-sm);
+  min-width: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: var(--paper-1);
+  color: var(--ink-soft);
+  font-size: 11px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color .18s var(--expo), color .18s var(--expo), transform .18s var(--expo);
+}
+.sr-mini:hover { border-color: var(--gold); color: var(--gold); transform: translateY(-1px); }
+.sr-mini.is-busy { opacity: .7; cursor: progress; }
+
+/* 导出菜单（ExportMenu 内置件：格式 + 范围 + 异步态） */
+.sr-export { position: relative; }
+.sr-export-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: var(--z-popover);
+  min-width: 190px;
+  padding: 10px;
+  display: grid;
+  gap: 6px;
+  background: var(--paper-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--elev-2);
+  animation: sr-menu-in .3s var(--expo);
+}
+@keyframes sr-menu-in {
+  from { opacity: 0; transform: translateY(-6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.sr-export-menu p {
+  margin: 2px 0 0;
+  color: var(--ink-mute);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .18em;
+}
+.sr-export-opts { display: flex; flex-wrap: wrap; gap: 6px; }
+.sr-export-opt {
+  height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 99px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 11px;
+  cursor: pointer;
+  transition: border-color .18s var(--expo), color .18s var(--expo), background .18s var(--expo);
+}
+.sr-export-opt:hover { border-color: var(--gold); color: var(--gold); }
+.sr-export-opt.is-sel {
+  background: var(--brand-faint);
+  color: var(--brand);
+  border-color: var(--line-gold);
+}
+.sr-export-go {
+  margin-top: 4px;
+  height: var(--ctrl-h-sm);
+  border: 1px solid var(--brand);
+  border-radius: 99px;
+  background: var(--brand);
+  color: #fff;
+  font-size: 11px;
+  cursor: pointer;
+  transition: filter .18s var(--expo);
+}
+.sr-export-go:hover:not(:disabled) { filter: brightness(1.08); }
+.sr-export-go:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---- 内容切换（kb-slide 上收，规格动效速查：.35s var(--expo)） ---- */
+.kb-slide-left-enter-active,
+.kb-slide-left-leave-active,
+.kb-slide-right-enter-active,
+.kb-slide-right-leave-active {
+  transition: transform .35s var(--expo), opacity .35s var(--expo);
+}
+.kb-slide-left-enter-from { transform: translateX(36px); opacity: 0; }
+.kb-slide-left-leave-to { transform: translateX(-36px); opacity: 0; }
+.kb-slide-right-enter-from { transform: translateX(-36px); opacity: 0; }
+.kb-slide-right-leave-to { transform: translateX(36px); opacity: 0; }
+
+/* ---- 窄屏降级（参照 base.css .ledger-tabs 横滑先例，评审 104） ---- */
+@media (max-width: 1100px) {
+  .scope-rails { align-items: stretch; }
+  .sr-levels {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    overflow-y: hidden;
+    scrollbar-width: thin;
+    padding-bottom: 4px;
+  }
+  .sr-level + .sr-level { border-left: 0; padding-left: 0; }
+  .sr-seg { min-width: max-content; }
+  /* pill 的 translateX 在滚动容器内不可用，退化为「选中项静态高亮」 */
+  .sr-seg-pill { display: none; }
+  .sr-seg button.is-active { background: var(--brand-faint); color: var(--brand); }
+}

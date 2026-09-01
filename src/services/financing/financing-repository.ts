@@ -27,9 +27,10 @@ export interface FinancingRevision {
 }
 
 export interface FinancingRepository {
-  /** 读取当前融资上传快照；没有业务数据时返回 null。 */
+  /** 读取最后一次保存的历史快照版本（bon_financing_snapshot_v3，兼容/展示用）；不**是**当前 BI 底表。
+   * 融资底表唯一来源为 review-dataset-store.loadReviewDataset('financing')。 */
   loadCurrentSnapshot(): FinancingSnapshot | null;
-  /** 保存一次确认快照，并生成不可变 snapshotId。 */
+  /** 保存一次快照版本（仅写快照 key，历史/兼容用途；不再双写统一确认数据 key）。 */
   saveSnapshot(data: Record<string, unknown>): FinancingSnapshot;
   /** 读取当前快照对应的最新人工修订。 */
   loadRevision(snapshotId: string): FinancingRevision | null;

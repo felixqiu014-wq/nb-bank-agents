@@ -2,7 +2,7 @@ import { createRouter, createWebHashHistory, type RouteRecordRaw } from 'vue-rou
 import { useTaskQueue } from '../composables/useTaskQueue';
 import { loadReviewDataset } from '../services/storage/review-dataset-store';
 import type { AgentKey } from '../services/tasks/task-store';
-import { PLATFORM_STORAGE_KEYS, type PlatformRole } from '../domain/agent-platform';
+import { loadDirectoryUsers, PLATFORM_STORAGE_KEYS, ROLE_USERS, type PlatformRole } from '../domain/agent-platform';
 
 const routes: RouteRecordRaw[] = [
   { path: '/', name: 'home', component: () => import('../views/HomeView.vue') },
@@ -17,10 +17,11 @@ const routes: RouteRecordRaw[] = [
   { path: '/forecast', name: 'forecast', component: () => import('../views/ForecastView.vue') },
   { path: '/analysis', name: 'analysis', component: () => import('../views/AnalysisView.vue') },
   { path: '/audit', name: 'audit', component: () => import('../views/AuditView.vue') },
+  { path: '/treasury-check', name: 'treasury-check', component: () => import('../views/TreasuryCheckView.vue') },
   {
     path: '/reimburse',
     name: 'reimburse',
-    component: () => import('../views/MigrationPlaceholderView.vue'),
+    component: () => import('../views/ReimburseView.vue'),
     meta: { title: '发票报销', source: '发票报销.html' }
   },
   { path: '/upload-review', name: 'upload-review', component: () => import('../views/UploadReviewView.vue') },
@@ -44,7 +45,7 @@ const router = createRouter({
   scrollBehavior: () => ({ top: 0 })
 });
 
-const BUSINESS_ROUTE_NAMES = new Set(['home', 'tasks', 'department', 'platform', 'ai-config', 'knowledge-preview', 'financing', 'bill', 'forecast', 'analysis', 'audit', 'reimburse', 'upload-review']);
+const BUSINESS_ROUTE_NAMES = new Set(['home', 'tasks', 'department', 'platform', 'ai-config', 'knowledge-preview', 'financing', 'bill', 'forecast', 'analysis', 'audit', 'reimburse', 'treasury-check', 'upload-review']);
 
 function currentPlatformRole(): PlatformRole {
   const value = window.localStorage.getItem(PLATFORM_STORAGE_KEYS.role);
@@ -53,12 +54,31 @@ function currentPlatformRole(): PlatformRole {
     : 'department_admin';
 }
 
+function currentUserAccess(): { departmentAdmin: boolean; agentOps: boolean } {
+  const role = currentPlatformRole();
+  const roleUser = ROLE_USERS[role];
+  const directoryUser = loadDirectoryUsers().find(user => user.userId === roleUser.userId);
+  return {
+    departmentAdmin: role === 'department_admin' || role === 'super_admin' || Boolean(directoryUser?.departmentAdminGranted),
+    agentOps: role === 'operator' || role === 'super_admin' || Boolean(directoryUser?.agentOpsGranted)
+  };
+}
+
 router.beforeEach(to => {
   const role = currentPlatformRole();
+  const access = currentUserAccess();
   const routeName = typeof to.name === 'string' ? to.name : '';
   if (role === 'operator' && !['operator', 'ai-config', 'knowledge-preview'].includes(routeName)) return { name: 'operator' };
-  if (routeName === 'operator' && role !== 'operator' && role !== 'super_admin') return { name: 'home' };
-  if (routeName === 'department' && role !== 'department_admin' && role !== 'super_admin') return { name: 'home' };
+  if (role === 'department_admin') {
+    if (routeName === 'department') return true;
+    if (routeName === 'operator' && access.agentOps) return true;
+    if (access.agentOps && ['ai-config', 'knowledge-preview'].includes(routeName)) return true;
+    return { name: 'department' };
+  }
+  if (role === 'super_admin' && !['platform', 'operator', 'ai-config', 'knowledge-preview'].includes(routeName)) return { name: 'platform' };
+  if (routeName === 'operator' && !access.agentOps) return { name: 'home' };
+  if (['ai-config', 'knowledge-preview'].includes(routeName) && !access.agentOps) return { name: 'home' };
+  if (routeName === 'department' && !access.departmentAdmin) return { name: 'home' };
   if (routeName === 'platform' && role !== 'super_admin') return { name: 'home' };
   if (routeName && !BUSINESS_ROUTE_NAMES.has(routeName) && routeName !== 'operator') return { name: 'home' };
   return true;

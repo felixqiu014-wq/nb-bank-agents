@@ -1,130 +1,80 @@
 <template>
-    <!-- 核心 KPI -->
-    <section class="panel-ink kpi-band" aria-label="核心融资指标">
-      <div class="kpi-cell">
-        <div class="kpi-title">存量融资总额 <span class="info-tip" data-tip="全部存续融资业务本金合计">ⓘ</span></div>
-        <div class="kpi-value" ref="kpiTotal">--</div>
-      </div>
-      <div class="kpi-cell">
-        <div class="kpi-title">加权平均成本率 <span class="info-tip" data-tip="按融资金额加权的年化综合成本">ⓘ</span></div>
-        <div class="kpi-value" ref="kpiCost">--</div>
-      </div>
-      <div class="kpi-cell">
-        <div class="kpi-title">授信总额度 <span class="info-tip" data-tip="各合作银行批复授信额度合计">ⓘ</span></div>
-        <div class="kpi-value" ref="kpiCredit">--</div>
-      </div>
-      <div class="kpi-cell">
-        <div class="kpi-title">本月到期规模 <span class="info-tip" data-tip="本月需兑付本金与利息合计">ⓘ</span></div>
-        <div class="kpi-value" ref="kpiDue">--</div>
-      </div>
-    </section>
+    <!-- F-02 统计卡片（8 卡：融资余额/可用余额/利息/贷款到期/票证到期） -->
+    <OverviewPanel
+      title="融资统计概览"
+      :cards="financeCards"
+      layout="grid-4x2"
+      @card-click="emit('card-detail', $event)"
+    />
 
-    <!-- 到期预警 -->
-    <section class="alert-strip" aria-label="到期预警">
+    <!-- 到期预警小卡已下线 -->
+    <section v-if="false" class="alert-strip" aria-label="到期预警">
       <div
-        v-for="alertKey in alertKeys"
-        :key="alertKey"
+        v-for="card in alertMiniCards"
+        :key="card.key"
         class="alert-mini"
-        :class="{ 'is-urgent': alertKey === 'nextDate' }"
-        :data-alert="alertKey"
+        :class="{ 'is-urgent': card.urgent }"
+        :data-alert="card.key"
         role="button"
         tabindex="0"
-        @click="emit('alert-detail', alertKey)"
-        @keydown.enter="emit('alert-detail', alertKey)"
+        @click="emit('alert-detail', card.key)"
+        @keydown.enter="emit('alert-detail', card.key)"
       >
-        <span class="am-label">{{ alertLabels[alertKey] }}</span>
-        <span class="am-value" :ref="element => setAmValue(alertKey, element)">--</span>
+        <span class="am-label">{{ card.label }}</span>
+        <span class="am-value">{{ card.value }}</span>
         <span class="am-hint">明细 →</span>
-      </div>
-    </section>
-
-    <!-- 预警分析 -->
-    <section class="panel" aria-label="预警分析">
-      <div class="section-head">
-        <div><h2>预警分析</h2></div>
-      </div>
-      <div class="panel-pad">
-        <div class="insight-grid">
-          <div class="insight-card">
-            <div class="ic-head"><span class="ic-title">期限结构</span><span ref="termGrade" class="ic-grade">--</span></div>
-            <p ref="termText">暂无期限结构数据。</p>
-          </div>
-          <div class="insight-card">
-            <div class="ic-head"><span class="ic-title">健康度</span><span ref="healthGrade" class="ic-grade">--</span></div>
-            <p ref="healthText">暂无成本和利率数据。</p>
-          </div>
-          <div class="insight-card">
-            <div class="ic-head"><span class="ic-title">分散度</span><span ref="diversificationGrade" class="ic-grade">--</span></div>
-            <p ref="diversificationText">暂无机构敞口数据。</p>
-          </div>
-        </div>
-        <div class="risk-analysis" ref="riskAnalysisText">暂无可用于风险分析的业务数据。</div>
       </div>
     </section>
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
-import { sanitizeDomTemplateHtml } from '../../utils/html';
-import { useFinancingInsights } from '../../composables/financing/useFinancingInsights';
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
+import OverviewPanel, { type OverviewCard } from '../common/OverviewPanel.vue';
 import type { FinancingAlertKey, FinancingStore } from '../../types/financing';
 
 const props = defineProps<{ store: FinancingStore }>();
-const emit = defineEmits<{ 'alert-detail': [key: FinancingAlertKey] }>();
+const emit = defineEmits<{
+  'card-detail': [key: string];
+  'alert-detail': [key: FinancingAlertKey];
+}>();
 
-const kpiTotal = ref<HTMLElement | null>(null);
-const kpiCost = ref<HTMLElement | null>(null);
-const kpiCredit = ref<HTMLElement | null>(null);
-const kpiDue = ref<HTMLElement | null>(null);
-const amValues: Record<string, HTMLElement> = {};
-const termGrade = ref<HTMLElement | null>(null);
-const termText = ref<HTMLElement | null>(null);
-const healthGrade = ref<HTMLElement | null>(null);
-const healthText = ref<HTMLElement | null>(null);
-const diversificationGrade = ref<HTMLElement | null>(null);
-const diversificationText = ref<HTMLElement | null>(null);
-const riskAnalysisText = ref<HTMLElement | null>(null);
+/** store 事件触发计数：store 非响应式对象，computed 需要依赖此 ref 才能随事件重算。 */
+const storeTick = ref(0);
 
-const alertKeys: FinancingAlertKey[] = ['nextDate', 'principal', 'interest', 'other'];
-const alertLabels: Record<(typeof alertKeys)[number], string> = {
-  nextDate: '下一个到期日',
-  principal: '到期本金',
-  interest: '到期利息',
-  other: '其他到期'
-};
-const insights = useFinancingInsights({
-  store: props.store,
-  termGrade,
-  termText,
-  healthGrade,
-  healthText,
-  diversificationGrade,
-  diversificationText,
-  riskAnalysisText
+/** 8 卡 → OverviewCard 映射（v3 通用卡片面板）。依赖 storeTick 实现响应式。 */
+const financeCards = computed<OverviewCard[]>(() => {
+  void storeTick.value;
+  return props.store.getFinanceCards().map(card => ({
+    key: card.key,
+    title: card.title,
+    value: card.value,
+    unit: '万',
+    hint: card.hint,
+    tip: card.tip,
+    variant: card.key === 'available' ? 'muted' : 'default'
+  }));
 });
+
+/** 到期预警小卡 → 展示值映射（活数据：getAlerts 的 nextDate.sub / totals）。 */
+const alertMiniCards = computed<Array<{ key: FinancingAlertKey; label: string; value: string; urgent: boolean }>>(() => {
+  void storeTick.value;
+  const alerts = props.store.getAlerts();
+  const nextRaw = alerts.nextDate.sub.split(' · ')[0] || '--';
+  // 仅当 sub 首段为日期时才截取 MM-DD；占位文案（暂无到期事项）显示 '--'
+  const nextDate = /^\d{4}-\d{2}-\d{2}$/.test(nextRaw) ? nextRaw.slice(5) : '--';
+  const number = (value: number): string => Number(value || 0).toLocaleString('zh-CN');
+  return [
+    { key: 'nextDate', label: '下一个到期日', value: nextDate, urgent: true },
+    { key: 'principal', label: '到期本金', value: `${number(alerts.totals.principal)}万`, urgent: false },
+    { key: 'interest', label: '到期利息', value: `${number(alerts.totals.interest)}万`, urgent: false },
+    { key: 'other', label: '其他到期', value: `${alerts.totals.other} 笔`, urgent: false }
+  ];
+});
+
 let unsubscribe: (() => void) | null = null;
 
-function setAmValue(key: string, element: unknown): void {
-  if (element instanceof HTMLElement) amValues[key] = element;
-}
-
-function fmt(value: unknown): string {
-  return Number(value || 0).toLocaleString('zh-CN');
-}
-
 function render(): void {
-  const kpis = props.store.getKpis();
-  const alerts = props.store.getAlerts();
-  const nextDate = alerts.nextDate.sub?.split(' · ')[0] || '--';
-  if (kpiTotal.value) kpiTotal.value.innerHTML = sanitizeDomTemplateHtml(`${fmt(kpis.totalOutstanding)}<i>万元</i>`);
-  if (kpiCost.value) kpiCost.value.innerHTML = sanitizeDomTemplateHtml(`${kpis.weightedCostRate.toFixed(2)}<i>%</i>`);
-  if (kpiCredit.value) kpiCredit.value.innerHTML = sanitizeDomTemplateHtml(`${fmt(kpis.totalCredit)}<i>万元</i>`);
-  if (kpiDue.value) kpiDue.value.innerHTML = sanitizeDomTemplateHtml(`${fmt(kpis.currentMonthDue)}<i>万元</i>`);
-  if (amValues.nextDate) amValues.nextDate.textContent = nextDate !== '--' ? nextDate.slice(5) : '--';
-  if (amValues.principal) amValues.principal.textContent = `${fmt(alerts.totals.principal)}万`;
-  if (amValues.interest) amValues.interest.textContent = `${fmt(alerts.totals.interest)}万`;
-  if (amValues.other) amValues.other.textContent = `${alerts.totals.other} 笔`;
-  insights.render();
+  storeTick.value += 1; // 触发卡片 computed 重算
 }
 
 onMounted(() => {

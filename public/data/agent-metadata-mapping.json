@@ -1,7 +1,7 @@
 {
   "version": "0.1.0",
   "status": "draft",
-  "description": "四个 Agent 目标页面拥有的元数据与上传标签映射表。上传页仅根据 target 读取对应表定义并完成临时字段映射，不拥有业务元数据。",
+  "description": "各 Agent 目标页面拥有的元数据与上传标签映射表。上传页仅根据 target 读取对应表定义并完成临时字段映射，不拥有业务元数据。",
   "contract": {
     "metadataOwner": "target-page",
     "uploadRole": "stateless-intermediate-mapper",
@@ -50,6 +50,15 @@
           "id": "loan-contract",
           "label": "贷款合同",
           "primaryTableId": "financingLedger",
+          "relatedTableIds": [
+            "repaymentSchedule",
+            "guaranteeLedger"
+          ]
+        },
+        {
+          "id": "foreign-loan",
+          "label": "外币贷款",
+          "primaryTableId": "forex",
           "relatedTableIds": [
             "repaymentSchedule",
             "guaranteeLedger"
@@ -917,7 +926,7 @@
             },
             {
               "order": 7,
-              "label": "债权人/承销商",
+              "label": "债权人/承销商机构（后台）",
               "key": "creditorUnderwriterInstitution",
               "uiKey": "creditorHidden",
               "type": "string",
@@ -1407,6 +1416,33 @@
               "templateNote": "下拉选项如：正常/预警/逾期/展期/已结清",
               "templateRemark": "作为后台逻辑取数归类用"
             }
+          ]
+        },
+        {
+          "id": "forex",
+          "label": "外币贷款",
+          "templateSheet": "外币贷款",
+          "acceptedSources": [
+            "Excel",
+            "CSV",
+            "PDF",
+            "Word",
+            "Image"
+          ],
+          "fields": [
+            { "order": 1, "label": "业务单位", "key": "finEntity", "uiKey": "unit", "type": "string", "requirement": "required", "visible": true, "aliases": ["融资主体", "借款主体"] },
+            { "order": 2, "label": "金融机构名称", "key": "loanBank", "uiKey": "bank", "type": "string", "requirement": "required", "visible": true, "aliases": ["贷款银行", "借款银行", "债权人"] },
+            { "order": 3, "label": "借款合同编号", "key": "contractNo", "uiKey": "contractNo", "type": "string", "requirement": "required", "visible": true, "aliases": ["合同编号", "贷款合同编号", "借款合同号"] },
+            { "order": 4, "label": "融资类别", "key": "financingType", "uiKey": "category", "type": "string", "requirement": "required", "visible": true, "aliases": ["融资类型", "业务品种", "贷款类型"] },
+            { "order": 5, "label": "业务金额", "key": "loanAmount", "uiKey": "amount", "type": "number", "requirement": "required", "visible": true, "aliases": ["融资金额", "借款金额", "贷款金额"] },
+            { "order": 6, "label": "业务币种", "key": "currency", "uiKey": "ccy", "type": "currency", "requirement": "required", "visible": true, "aliases": ["币种", "货币", "币别"] },
+            { "order": 7, "label": "业务起息日", "key": "startDate", "uiKey": "startDate", "type": "date", "requirement": "required", "visible": true, "aliases": ["起始日", "放款日", "提款日"] },
+            { "order": 8, "label": "业务到期日", "key": "maturityDate", "uiKey": "dueDate", "type": "date", "requirement": "required", "visible": true, "aliases": ["到期日", "贷款到期日"] },
+            { "order": 9, "label": "担保方式", "key": "guaranteeType", "uiKey": "guarantee", "type": "string", "requirement": "optional", "visible": true, "aliases": ["保证方式", "增信方式"] },
+            { "order": 10, "label": "利率(%)", "key": "interestRate", "uiKey": "rate", "type": "number", "requirement": "required", "visible": true, "aliases": ["利率", "年化利率", "借款利率"] },
+            { "order": 11, "label": "剩余本金余额", "key": "outstandingBalance", "uiKey": "balance", "type": "number", "requirement": "required", "visible": true, "aliases": ["余额", "剩余本金", "未偿本金"] },
+            { "order": 12, "label": "下次还本日期", "key": "nextRepayDate", "uiKey": "nextPrincipalDate", "type": "date", "requirement": "optional", "visible": true, "aliases": ["下次还本日", "下次还款日期"] },
+            { "order": 13, "label": "融资状态", "key": "financingStatus", "uiKey": "status", "type": "string", "requirement": "optional", "visible": true, "aliases": ["状态", "贷款状态"] }
           ]
         },
         {
@@ -1949,6 +1985,42 @@
               ]
             },
             {
+              "order": 8.1,
+              "label": "已提用金额",
+              "key": "creditUsed",
+              "uiKey": "creditUsed",
+              "type": "amount",
+              "requirement": "conditional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "授信额度中已经实际提用的金额，单位为元。",
+              "templateRemark": "",
+              "aliases": [
+                "已提用金额",
+                "已用额度",
+                "已提款金额",
+                "已使用额度"
+              ]
+            },
+            {
+              "order": 8.2,
+              "label": "可用额度",
+              "key": "creditRemain",
+              "uiKey": "creditRemain",
+              "type": "amount",
+              "requirement": "conditional",
+              "visible": true,
+              "backendOnly": false,
+              "templateNote": "授信额度尚未使用的可用余额，单位为元；缺失时由总额度减已提用金额计算。",
+              "templateRemark": "",
+              "aliases": [
+                "可用额度",
+                "剩余可用额度",
+                "授信余额",
+                "剩余额度"
+              ]
+            },
+            {
               "order": 9,
               "label": "授信币种",
               "key": "currency",
@@ -2414,7 +2486,8 @@
           "备注列包含后台逻辑取数归类用"
         ],
         "duplicateLabels": "use-key-and-sheet-scope"
-      }
+      },
+      "analysisPage": "融资管理.html"
     },
     "forecast": {
       "label": "资金预测",
@@ -2584,6 +2657,19 @@
               "type": "amount",
               "requirement": "recommended",
               "note": "缺失时可按账面余额减受限资金计算。"
+            },
+            {
+              "order": 10,
+              "label": "现金流用途标记",
+              "key": "usageMark",
+              "aliases": [
+                "现金流用途标记",
+                "用途标记",
+                "资金用途",
+                "余额用途"
+              ],
+              "type": "string",
+              "requirement": "optional"
             }
           ]
         },
@@ -3126,6 +3212,7 @@
               "aliases": [
                 "类型",
                 "现金流类型",
+                "现金流类别",
                 "收支类型",
                 "活动类型"
               ],
@@ -3141,6 +3228,20 @@
                 "其他流入",
                 "其他流出"
               ]
+            },
+            {
+              "order": 5.1,
+              "label": "现金流方向",
+              "key": "flowDirection",
+              "aliases": [
+                "现金流方向",
+                "收支方向",
+                "流入流出",
+                "资金方向"
+              ],
+              "type": "enum",
+              "requirement": "required",
+              "enumValues": ["流入", "流出"]
             },
             {
               "order": 6,
@@ -3195,6 +3296,39 @@
               ],
               "type": "string",
               "requirement": "recommended"
+            },
+            {
+              "order": 9.1,
+              "label": "来源表",
+              "key": "sourceTable",
+              "aliases": [
+                "来源表",
+                "来源数据表",
+                "原始来源表"
+              ],
+              "type": "string",
+              "requirement": "optional"
+            },
+            {
+              "order": 9.2,
+              "label": "是否可调整",
+              "key": "adjustable",
+              "aliases": [
+                "是否可调整",
+                "可调整标记",
+                "调整属性"
+              ],
+              "type": "boolean",
+              "requirement": "optional",
+              "enumValues": ["是", "否"]
+            },
+            {
+              "order": 9.3,
+              "label": "到账日",
+              "key": "arrivalDate",
+              "aliases": ["到账日", "资金到账日", "回款到账日"],
+              "type": "date",
+              "requirement": "optional"
             },
             {
               "order": 10,
@@ -3370,7 +3504,8 @@
             "safeLine"
           ]
         }
-      ]
+      ],
+      "analysisPage": "资金预测.html"
     },
     "analysis": {
       "label": "经营分析",
@@ -3865,6 +4000,62 @@
               ],
               "type": "amount",
               "requirement": "optional"
+            },
+            {
+              "order": 14,
+              "label": "流动资产合计",
+              "key": "currentAssets",
+              "aliases": ["流动资产合计", "流动资产总额"],
+              "type": "amount",
+              "requirement": "optional"
+            },
+            {
+              "order": 15,
+              "label": "固定资产净额",
+              "key": "fixedAsset",
+              "aliases": ["固定资产净额", "固定资产", "固定资产原值"],
+              "type": "amount",
+              "requirement": "optional"
+            },
+            {
+              "order": 16,
+              "label": "固定资产期初",
+              "key": "fixedAssetOpening",
+              "aliases": ["固定资产期初", "固定资产期初余额"],
+              "type": "amount",
+              "requirement": "conditional"
+            },
+            {
+              "order": 17,
+              "label": "非流动资产合计",
+              "key": "nonCurrentAssets",
+              "aliases": ["非流动资产合计", "非流动资产总额"],
+              "type": "amount",
+              "requirement": "optional"
+            },
+            {
+              "order": 18,
+              "label": "资产总计",
+              "key": "totalAssets",
+              "aliases": ["资产总计", "资产合计", "总资产"],
+              "type": "amount",
+              "requirement": "optional"
+            },
+            {
+              "order": 19,
+              "label": "流动负债合计",
+              "key": "currentLiabilities",
+              "aliases": ["流动负债合计", "流动负债总额"],
+              "type": "amount",
+              "requirement": "optional"
+            },
+            {
+              "order": 20,
+              "label": "非流动负债合计",
+              "key": "nonCurrentLiabilities",
+              "aliases": ["非流动负债合计", "非流动负债总额"],
+              "type": "amount",
+              "requirement": "optional"
             }
           ]
         },
@@ -4171,7 +4362,8 @@
             "operatingCost"
           ]
         }
-      ]
+      ],
+      "analysisPage": "经营分析看板.html"
     },
     "audit": {
       "label": "申请辅助审核",
@@ -5126,11 +5318,29 @@
           "key": "recommendedAction",
           "kind": "rule-output"
         }
-      ]
+      ],
+      "analysisPage": "申请辅助审核.html"
     },
     "bill": {
       "label": "票据管理",
-      "page": "票据管理.html",
+      "page": "#/bill",
+      "analysisPage": "#/bill",
+      "commonFieldPolicy": "prepend-to-each-table",
+      "commonFields": [
+        {
+          "order": 0,
+          "label": "持票主体",
+          "key": "holder",
+          "aliases": [
+            "持票主体",
+            "持票单位",
+            "票据持有单位",
+            "持票方"
+          ],
+          "type": "string",
+          "requirement": "required"
+        }
+      ],
       "uploadSlots": [
         {
           "id": "bill-ledger",
@@ -5140,44 +5350,343 @@
         },
         {
           "id": "bill-image",
-          "label": "票据影像",
-          "primaryTableId": null,
-          "relatedTableIds": ["billLedger"]
-        },
-        {
-          "id": "bill-supplement",
-          "label": "补充说明",
-          "primaryTableId": null,
-          "relatedTableIds": ["billLedger"]
+          "label": "票据影像 / 电票文件",
+          "primaryTableId": "billLedger",
+          "relatedTableIds": []
         }
       ],
       "tables": [
         {
           "id": "billLedger",
-          "label": "票据台账",
-          "templateSheet": "票据台账",
-          "acceptedSources": ["Excel", "CSV"],
+          "label": "应收票据台账",
+          "acceptedSources": [
+            "Excel",
+            "CSV"
+          ],
           "fields": [
-            { "order": 1, "label": "持票主体", "key": "holder", "aliases": ["主体", "公司名称"], "type": "string", "requirement": "required" },
-            { "order": 2, "label": "票据类型", "key": "billType", "aliases": ["票据品种", "银承/商承"], "type": "enum", "requirement": "required" },
-            { "order": 3, "label": "票据号码", "key": "billNo", "aliases": ["票据编号", "票号"], "type": "string", "requirement": "required" },
-            { "order": 4, "label": "票面金额(元)", "key": "amount", "aliases": ["票面金额", "票据金额", "金额"], "type": "amount", "requirement": "required" },
-            { "order": 5, "label": "出票日期", "key": "issueDate", "aliases": ["出票日", "签发日"], "type": "date", "requirement": "required" },
-            { "order": 6, "label": "到期日期", "key": "dueDate", "aliases": ["到期日", "承兑到期日"], "type": "date", "requirement": "required" },
-            { "order": 7, "label": "出票人全称", "key": "drawerName", "aliases": ["出票人", "出票单位"], "type": "string", "requirement": "optional" },
-            { "order": 8, "label": "出票人账号", "key": "drawerAccount", "type": "string", "requirement": "optional" },
-            { "order": 9, "label": "出票人开户银行", "key": "drawerBank", "type": "string", "requirement": "optional" },
-            { "order": 10, "label": "收款人全称", "key": "payeeName", "aliases": ["收款人"], "type": "string", "requirement": "optional" },
-            { "order": 11, "label": "收款人账号", "key": "payeeAccount", "type": "string", "requirement": "optional" },
-            { "order": 12, "label": "承兑人", "key": "acceptorName", "aliases": ["承兑银行"], "type": "string", "requirement": "optional" },
-            { "order": 13, "label": "承兑人开户行", "key": "acceptorBank", "type": "string", "requirement": "optional" },
-            { "order": 14, "label": "收票日期", "key": "receiveDate", "aliases": ["收票日"], "type": "date", "requirement": "optional" },
-            { "order": 15, "label": "关联业务单号", "key": "bizOrderNo", "aliases": ["业务单号"], "type": "string", "requirement": "optional" },
-            { "order": 16, "label": "票据状态", "key": "status", "aliases": ["状态"], "type": "enum", "requirement": "required" },
-            { "order": 17, "label": "处理方式", "key": "handleMethod", "type": "string", "requirement": "optional" },
-            { "order": 18, "label": "备注", "key": "remark", "type": "string", "requirement": "optional" }
+            {
+              "order": 1,
+              "label": "票据类型",
+              "key": "billType",
+              "aliases": [
+                "票据类型",
+                "票种",
+                "票据种类"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 2,
+              "label": "票据号码",
+              "key": "billNo",
+              "aliases": [
+                "票据号码",
+                "票号",
+                "电子票据号码",
+                "票据编号"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 3,
+              "label": "票面金额",
+              "key": "amount",
+              "aliases": [
+                "票面金额",
+                "票面金额(元)",
+                "票据金额",
+                "面额"
+              ],
+              "type": "amount",
+              "requirement": "required"
+            },
+            {
+              "order": 4,
+              "label": "出票日期",
+              "key": "issueDate",
+              "aliases": [
+                "出票日期",
+                "出票日",
+                "签发日期"
+              ],
+              "type": "date",
+              "requirement": "required"
+            },
+            {
+              "order": 5,
+              "label": "到期日期",
+              "key": "dueDate",
+              "aliases": [
+                "到期日期",
+                "到期日",
+                "承兑到期日"
+              ],
+              "type": "date",
+              "requirement": "required"
+            },
+            {
+              "order": 6,
+              "label": "出票人全称",
+              "key": "drawerName",
+              "aliases": [
+                "出票人全称",
+                "出票人",
+                "开票方名称"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 7,
+              "label": "出票人账号",
+              "key": "drawerAccount",
+              "aliases": [
+                "出票人账号",
+                "出票方银行账号"
+              ],
+              "type": "string"
+            },
+            {
+              "order": 8,
+              "label": "出票人开户银行",
+              "key": "drawerBank",
+              "aliases": [
+                "出票人开户银行",
+                "出票方开户行"
+              ],
+              "type": "string"
+            },
+            {
+              "order": 9,
+              "label": "收款人全称",
+              "key": "payeeName",
+              "aliases": [
+                "收款人全称",
+                "收款人",
+                "收票方名称"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 10,
+              "label": "收款人账号",
+              "key": "payeeAccount",
+              "aliases": [
+                "收款人账号",
+                "收票方账号"
+              ],
+              "type": "string"
+            },
+            {
+              "order": 11,
+              "label": "承兑人",
+              "key": "acceptorName",
+              "aliases": [
+                "承兑人",
+                "承兑人/承兑行",
+                "承兑银行",
+                "承兑企业"
+              ],
+              "type": "string",
+              "requirement": "recommended"
+            },
+            {
+              "order": 12,
+              "label": "承兑人开户行",
+              "key": "acceptorBank",
+              "aliases": [
+                "承兑人开户行",
+                "承兑行"
+              ],
+              "type": "string"
+            },
+            {
+              "order": 13,
+              "label": "收票日期",
+              "key": "receiveDate",
+              "aliases": [
+                "收票日期",
+                "收到票据日期"
+              ],
+              "type": "date"
+            },
+            {
+              "order": 14,
+              "label": "关联业务单号",
+              "key": "bizOrderNo",
+              "aliases": [
+                "关联业务单号",
+                "关联合同/订单/发票号",
+                "业务单号"
+              ],
+              "type": "string"
+            },
+            {
+              "order": 15,
+              "label": "票据状态",
+              "key": "status",
+              "aliases": [
+                "票据状态",
+                "状态"
+              ],
+              "type": "string",
+              "requirement": "required"
+            },
+            {
+              "order": 16,
+              "label": "处理方式",
+              "key": "handleMethod",
+              "aliases": [
+                "处理方式",
+                "处理类型"
+              ],
+              "type": "string"
+            },
+            {
+              "order": 17,
+              "label": "背书人",
+              "key": "endorser",
+              "aliases": [
+                "背书人"
+              ],
+              "type": "string"
+            },
+            {
+              "order": 18,
+              "label": "被背书人",
+              "key": "endorsee",
+              "aliases": [
+                "被背书人"
+              ],
+              "type": "string"
+            },
+            {
+              "order": 19,
+              "label": "贴现日期",
+              "key": "discountDate",
+              "aliases": [
+                "贴现日期"
+              ],
+              "type": "date"
+            },
+            {
+              "order": 20,
+              "label": "贴现银行",
+              "key": "discountBank",
+              "aliases": [
+                "贴现银行"
+              ],
+              "type": "string"
+            },
+            {
+              "order": 21,
+              "label": "托收日期",
+              "key": "collectionDate",
+              "aliases": [
+                "托收日期"
+              ],
+              "type": "date"
+            },
+            {
+              "order": 22,
+              "label": "兑付日期",
+              "key": "paidDate",
+              "aliases": [
+                "兑付日期",
+                "实际收到兑付款项日期"
+              ],
+              "type": "date"
+            },
+            {
+              "order": 23,
+              "label": "备注",
+              "key": "remark",
+              "aliases": [
+                "备注",
+                "特殊事项记录"
+              ],
+              "type": "string"
+            }
           ]
         }
+      ],
+      "tagGroups": [
+        {
+          "name": "票据要素",
+          "tags": [
+            {
+              "label": "票据号码",
+              "key": "billNo"
+            },
+            {
+              "label": "票据类型",
+              "key": "billType"
+            },
+            {
+              "label": "票面金额",
+              "key": "amount"
+            },
+            {
+              "label": "出票日期",
+              "key": "issueDate"
+            },
+            {
+              "label": "到期日期",
+              "key": "dueDate"
+            },
+            {
+              "label": "票据状态",
+              "key": "status"
+            }
+          ]
+        },
+        {
+          "name": "交易方信息",
+          "tags": [
+            {
+              "label": "出票人全称",
+              "key": "drawerName"
+            },
+            {
+              "label": "出票人账号",
+              "key": "drawerAccount"
+            },
+            {
+              "label": "出票人开户银行",
+              "key": "drawerBank"
+            },
+            {
+              "label": "收款人全称",
+              "key": "payeeName"
+            },
+            {
+              "label": "收款人账号",
+              "key": "payeeAccount"
+            },
+            {
+              "label": "承兑人",
+              "key": "acceptorName"
+            }
+          ]
+        }
+      ],
+      "derivedMetrics": [],
+      "packageSlots": [
+        [
+          "01",
+          "历史票据台账",
+          "过往应收票据台账 Excel，含票面信息与处理状态",
+          "Excel"
+        ],
+        [
+          "02",
+          "票据影像 / 电票文件",
+          "纸质票据拍照 / 电子票据 PDF / OFD，可多张",
+          "PDF / 图片 / OFD"
+        ]
       ]
     }
   }

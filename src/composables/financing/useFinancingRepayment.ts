@@ -4,6 +4,7 @@ import type { Ref } from 'vue';
 import { exportTableExcel } from '../../utils/table-export';
 import { sanitizeTableSectionHtml, sanitizeInlineHtml } from '../../utils/html';
 import { escapeHtml } from '../../utils/text';
+import { numberValue } from '../../utils/coerce';
 import type { FinancingRow, FinancingStore } from '../../types/financing';
 
 interface FinancingRepaymentOptions {
@@ -32,10 +33,6 @@ export function useFinancingRepayment({
 }: FinancingRepaymentOptions): FinancingRepaymentController {
   function cellText(value: unknown): string {
     return escapeHtml(value == null ? '' : String(value));
-  }
-
-  function numberValue(value: unknown): number {
-    return Number(String(value ?? '').replace(/[^\d.-]/g, '')) || 0;
   }
 
   function formatNum(value: unknown): string {

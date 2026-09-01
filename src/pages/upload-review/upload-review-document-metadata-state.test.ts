@@ -74,4 +74,28 @@ describe('upload-review-document-metadata-state', () => {
     expect(snapshot.updatedAt).toBeTruthy();
     expect(snapshot).not.toHaveProperty('rawMarkdown');
   });
+
+  it('生产链路行为契约（bootstrap 依赖）：undefined fallback 按注入 schema 字段清单', () => {
+    // bootstrap loadDocumentMetadataState 用 load(undefined) 表达「无快照时注入空字段清单，值待提取」
+    const { store } = createStore(null);
+    const loaded = store.load(undefined);
+    expect(loaded.restored).toBe(false);
+    expect(loaded.value.schemaVersion).toBe('document_metadata_v1');
+    expect(loaded.value.fields.map(field => field.key)).toEqual(['borrower']);
+    expect(loaded.value.fields[0]?.status).toBe('pending');
+  });
+
+  it('生产链路行为契约：documentIds 为空的旧快照可恢复（兼容迁移）', () => {
+    const { store } = createStore({ target: 'audit', documentIds: [], fields: [] });
+    const loaded = store.load(undefined);
+    expect(loaded.restored).toBe(true);
+  });
+
+  it('生产链路行为契约：normalize 幂等，persist 前再校验不影响结果', () => {
+    const { store } = createStore(null);
+    const once = store.normalize({ fields: [{ key: 'borrower', value: '甲公司', evidence: [] }] });
+    const twice = store.normalize(once);
+    expect(twice.fields.map(field => field.key)).toEqual(once.fields.map(field => field.key));
+    expect(twice.filledFieldCount).toBe(once.filledFieldCount);
+  });
 });

@@ -4,8 +4,13 @@
   "title": "FieldNormalizationInput",
   "description": "字段归一 Tool 极简入参。AI 只看到列号、当前标签、源表头和样例值，不接收前端 key/label/allowedFields 等大对象。",
   "type": "object",
-  "required": ["columns"],
+  "required": [],
   "properties": {
+    "type": { "enum": ["field_annotation", "document_metadata", "image_field_annotation"] },
+    "sourceKind": { "enum": ["table", "document", "image"] },
+    "sourceId": { "type": "string" },
+    "sectionId": { "type": "string" },
+    "annotations": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
     "filename": { "type": "string" },
     "sheetName": { "type": "string" },
     "columns": {

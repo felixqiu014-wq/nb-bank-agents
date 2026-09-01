@@ -1,6 +1,8 @@
 // 融资管理 AI 上下文：只向模型提供当前快照的可解释摘要，不暴露完整 Store 或内部来源对象。
 
 import type { FinancingRow, FinancingStore } from '../../types/financing';
+import { isRecord, text } from '../../utils/coerce';
+import { parseOutput } from '../../registry/output-parser-registry';
 
 export interface FinancingSceneResult {
   schemaVersion: 'scene-result.v1';
@@ -55,7 +57,7 @@ const FINANCING_DATA_CATALOG = [
   { id: 'financing.kpis', label: '融资核心指标', operations: ['get_summary'], fields: ['totalOutstanding', 'weightedCostRate', 'totalCredit', 'currentMonthDue'] },
   { id: 'financing.loans', label: '融资贷款台账', operations: ['get_index', 'find_by_bank', 'find_by_contract', 'highest_rate'], fields: ['rowId', 'bank', 'contractNo', 'balanceWan', 'ratePercent', 'maturityDate'] },
   { id: 'financing.bonds', label: '债券台账', operations: ['get_index'], fields: ['rowId', 'issuer', 'category', 'balance', 'rate', 'dueDate', 'status'] },
-  { id: 'financing.others', label: '票据/信用证台账', operations: ['get_index'], fields: ['rowId', 'unit', 'category', 'amount', 'exposure', 'dueDate'] },
+  { id: 'financing.others', label: '票据/信用证/押汇台账', operations: ['get_index'], fields: ['rowId', 'entity', 'bank', 'ccy', 'totalAmount', 'financeAmount', 'margin', 'startDate', 'dueDate', 'instrumentNo', 'status'] },
   { id: 'financing.credit', label: '授信明细', operations: ['get_summary', 'get_index'], fields: ['rowId', 'creditBank', 'creditLimit', 'creditUsed', 'creditRemain', 'creditEnd'] },
   { id: 'financing.repayments', label: '还款计划', operations: ['get_index', 'get_upcoming'], fields: ['rowId', 'bank', 'repaymentDate', 'principal', 'interest', 'total'] },
   { id: 'financing.alerts', label: '到期预警明细', operations: ['get_summary', 'get_principal', 'get_interest', 'get_next'], fields: ['nextDate', 'principal', 'interest', 'other'] },
@@ -64,7 +66,7 @@ const FINANCING_DATA_CATALOG = [
   { id: 'financing.report.current', label: '当前融资报告', operations: ['get_current'], fields: ['text'] }
 ] as const;
 
-const LEDGER_KEYS = ['loans', 'bonds', 'others', 'credit', 'repayment'];
+const LEDGER_KEYS = ['loans', 'bills', 'forex', 'lc', 'advance', 'credit', 'repayment', 'bonds'];
 const MAX_ROWS_PER_LEDGER = 30;
 
 export interface FinancingAiContext {
@@ -159,6 +161,8 @@ export function buildFinancingSceneTurn(
   const context = buildFinancingAiContext(store, options.activeLedger || 'loans');
   const alerts = store.getAlerts();
   const history = store.getLpr().history || [];
+  // 7-sheet 表外业务：bills（银承/国内证/保函）+ lc（国际证）+ advance（押汇）合并为 others 资源。
+  const offBalanceRows = ['bills', 'lc', 'advance'].flatMap(key => context.ledgers[key]?.rows || []);
   const resources: Record<string, { completeness: string; data: unknown }> = {
     'financing.lpr.current': {
       completeness: context.lpr.date || context.lpr.y1 || context.lpr.y5 ? 'complete' : 'empty',
@@ -186,7 +190,10 @@ export function buildFinancingSceneTurn(
     },
     'financing.loans': ledgerRecords(context.ledgers.loans),
     'financing.bonds': ledgerRecords(context.ledgers.bonds),
-    'financing.others': ledgerRecords(context.ledgers.others),
+    'financing.others': {
+      completeness: offBalanceRows.length ? 'complete' : 'empty',
+      data: { records: offBalanceRows }
+    },
     'financing.credit': ledgerRecords(context.ledgers.credit),
     'financing.repayments': ledgerRecords(context.ledgers.repayment),
     'financing.alerts': {
@@ -237,30 +244,19 @@ export function buildFinancingSceneTurn(
   };
 }
 
-/** FastGPT 最终回答可能是纯文本、JSON 或 Markdown JSON 代码块，统一在前端按 unknown 解析。 */
+/**
+ * FastGPT 最终回答可能是纯文本、JSON 或 Markdown JSON 代码块，统一在前端按 unknown 解析。
+ * 解析统一委托给 output-parser-registry 的 scene-result.v1 parser（全局已注册），
+ * 本场景不再复制 JSON 提取/解壳逻辑；解析不到（自然语言/契约漂移）返回 null，
+ * 由调用方直接展示原文，不静默回退成成功业务结果。
+ */
 export function parseFinancingSceneResult(value: unknown): FinancingSceneResult | null {
-  const raw = String(value || '').trim();
-  if (!raw) return null;
-  const candidates = [raw];
-  const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
-  if (fenced?.[1]) candidates.push(fenced[1]);
-  const objectText = firstJsonObject(raw);
-  if (objectText) candidates.push(objectText);
-  for (const candidate of candidates) {
-    try {
-      const parsed: unknown = JSON.parse(candidate);
-      const result = unwrapSceneResult(parsed);
-      if (result) return result;
-    } catch {
-      // 普通聊天允许直接返回自然语言，不视为解析错误。
-    }
-  }
-  return null;
+  return parseOutput<FinancingSceneResult>('scene-result.v1', value);
 }
 
 export function formatFinancingSceneAnswer(result: FinancingSceneResult): string {
   if (result.kind === 'clarification') return result.question || '请补充完成该操作所需的信息。';
-  if (result.kind === 'unsupported') return result.message || '当前融资管理助手暂不支持该请求。';
+  if (result.kind === 'unsupported') return result.message || '当前融资助手暂不支持该请求。';
   if (result.kind !== 'answer') return result.message || '';
   const answer = String(result.answer || '').trim();
   if (!answer) return '当前没有可展示的数据。';
@@ -283,33 +279,6 @@ export function formatFinancingSceneAnswer(result: FinancingSceneResult): string
     return lines.length ? lines.join('\n') : '当前没有匹配的贷款记录。';
   }
   return `\`\`\`json\n${JSON.stringify(data, null, 2)}\n\`\`\``;
-}
-
-function unwrapSceneResult(value: unknown): FinancingSceneResult | null {
-  if (!isRecord(value)) return null;
-  if (value.schemaVersion === 'scene-result.v1' && typeof value.kind === 'string') {
-    return value as unknown as FinancingSceneResult;
-  }
-  return unwrapSceneResult(value.result);
-}
-
-function firstJsonObject(value: string): string | null {
-  for (let start = value.indexOf('{'); start >= 0; start = value.indexOf('{', start + 1)) {
-    let depth = 0;
-    let inString = false;
-    let escaped = false;
-    for (let index = start; index < value.length; index += 1) {
-      const character = value[index];
-      if (escaped) { escaped = false; continue; }
-      if (character === '\\') { escaped = true; continue; }
-      if (character === '"') { inString = !inString; continue; }
-      if (inString) continue;
-      if (character === '{') depth += 1;
-      if (character === '}') depth -= 1;
-      if (depth === 0) return value.slice(start, index + 1);
-    }
-  }
-  return null;
 }
 
 /** 台账资源：直接使用 AI Context 已裁剪的紧凑行（不含 sourceRecord），保留行级标量字段。 */
@@ -344,10 +313,5 @@ function amountText(value: unknown): string {
 }
 
 function textValue(value: unknown, fallback = ''): string {
-  const text = String(value ?? '').trim();
-  return text || fallback;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  return text(value, fallback);
 }

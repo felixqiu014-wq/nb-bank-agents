@@ -9,6 +9,7 @@ import type {
   UploadReviewPageApi,
   UploadReviewRemarkSnapshot
 } from '../../types/upload-review';
+import { isRecord, text } from '../../utils/coerce';
 
 type BridgePayload = AuditBridgeOutboundMessage;
 type ReviewDocumentBlock = UploadReviewDocumentBlockSnapshot;
@@ -379,19 +380,11 @@ function normalizeReviewDocument(value: unknown): ReviewDocument | undefined {
           sectionId: text(section.sectionId),
           title: text(section.title),
           blockIds: Array.isArray(section.blockIds)
-            ? section.blockIds.map(text).filter(Boolean)
+            ? section.blockIds.map(value => text(value)).filter(Boolean)
             : []
         }))
       : []
   };
-}
-
-function text(value: unknown): string {
-  return value == null ? '' : String(value).trim();
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function errorMessage(error: unknown): string {

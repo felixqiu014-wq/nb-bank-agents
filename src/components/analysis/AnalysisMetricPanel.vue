@@ -52,18 +52,18 @@
           <span v-if="metric.anomalyKey" class="metric-drill">异动穿透 →</span>
         </template>
 
-        <!-- 缺数据置灰 + 手动补录（PRD 附录一提示规则 5） -->
-        <template v-else>
-          <div class="metric-value is-missing"><b>--</b></div>
-          <p class="metric-reading">缺失：{{ metric.missingData }}，该指标暂不可计算</p>
-          <div v-if="metric.manualInput" class="metric-manual" @click.stop>
-            <label>{{ metric.manualInput.label }}</label>
-            <div class="metric-manual-row">
-              <input v-model.number="manualDraft" type="number" min="0" placeholder="输入数值" />
-              <button type="button" class="mini-btn is-primary" @click="applyManual(metric)">计算</button>
+          <!-- 缺数据置灰 + 手动补录（PRD 附录一提示规则 5）；只读模式下不开放补录 -->
+          <template v-else>
+            <div class="metric-value is-missing"><b>--</b></div>
+            <p class="metric-reading">缺失：{{ metric.missingData }}，该指标暂不可计算</p>
+            <div v-if="metric.manualInput && !readonly" class="metric-manual" @click.stop>
+              <label>{{ metric.manualInput.label }}</label>
+              <div class="metric-manual-row">
+                <input v-model.number="manualDraft" type="number" min="0" placeholder="输入数值" />
+                <button type="button" class="mini-btn is-primary" @click="applyManual(metric)">计算</button>
+              </div>
             </div>
-          </div>
-        </template>
+          </template>
       </article>
     </div>
   </section>
@@ -73,7 +73,7 @@
 import { computed, ref, watch } from 'vue';
 import type { AnalysisMetric, AnalysisStore } from '../../types/business-analysis';
 
-const props = defineProps<{ store: AnalysisStore; tick?: number }>();
+const props = defineProps<{ store: AnalysisStore; tick?: number; /** 只读查看模式：关闭人工补录。 */ readonly?: boolean }>();
 const emit = defineEmits<{
   drilldown: [anomalyKey: string];
   toast: [message: string];

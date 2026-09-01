@@ -1,5 +1,8 @@
 // 标准审阅数据到业务模型的纯计算运行时。
 
+import { loadReviewDataset } from '../services/storage/review-dataset-store';
+import { dateKeyStrict, isRecord, stringValue, toNumber } from '../utils/coerce';
+
 export type DataCell = string | number | null | undefined;
 export type DataRecord = Record<string, DataCell>;
 
@@ -29,6 +32,10 @@ export interface ForecastEvent {
   name: string;
   amount: number;
   source: string;
+  /** 来源表名（来源穿透），如「应收账款账龄明细表」「各部门费用预算汇总表」等。 */
+  sourceTable?: string;
+  /** 是否可调整（刚性/可调支出标记）。true=可调整（非刚性），false=刚性，undefined=未知。 */
+  adjustable?: boolean;
   priority?: string;
 }
 
@@ -53,22 +60,8 @@ interface BankExposureRow {
   limit: number;
 }
 
-const LEGACY_DATASET_KEY = 'bon_review_confirmed_dataset_v3';
-const DATASET_KEY_PREFIX = 'bon_review_confirmed_dataset_v3_';
-
 function asArray<T>(value: unknown): T[] {
   return Array.isArray(value) ? value as T[] : [];
-}
-
-function toNumber(value: unknown, fallback = 0): number {
-  if (typeof value === 'number') return Number.isFinite(value) ? value : fallback;
-  const normalized = String(value ?? '')
-    .replace(/[,，\s]/g, '')
-    .replace(/[￥¥]/g, '')
-    .trim();
-  if (!normalized) return fallback;
-  const number = Number(normalized.replace(/[^\d.+-]/g, ''));
-  return Number.isFinite(number) ? number : fallback;
 }
 
 // 页面金额统一以“万元”展示：显式元/万元/亿元会换算；无单位时按万元处理。
@@ -100,17 +93,6 @@ function toPercent(value: unknown, fallback = 0): number {
   const number = toNumber(text, fallback);
   if (!text.includes('%') && Math.abs(number) > 0 && Math.abs(number) <= 1) return number * 100;
   return number;
-}
-
-function dateKey(value: unknown): string {
-  if (!value) return '';
-  if (/^\d{4}-\d{2}-\d{2}$/.test(String(value))) return String(value);
-  const date = value instanceof Date
-    ? new Date(value)
-    : new Date(String(value).replace(/[./年]/g, '-').replace(/月/g, '-').replace(/日/g, ''));
-  if (Number.isNaN(date.getTime())) return '';
-  const pad = (number: number): string => String(number).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 function addDays(value: string | number | Date, days: number): Date {
@@ -160,18 +142,14 @@ function normalizeDataRecord(value: unknown): DataRecord | null {
   return result;
 }
 
-function getDataset(target: string, storage: Storage = window.localStorage): StandardDataset | null {
+/**
+ * 读确认数据集（统一链路：SnapshotCache 优先 → localStorage/IDB 兜底，与各场景 session 同源）。
+ * 业务数据读取统一经 review-dataset-store，本函数不再直接触碰存储介质。
+ */
+function getDataset(target: string): StandardDataset | null {
   if (!target) return null;
-  const keys = [`${DATASET_KEY_PREFIX}${target}`, LEGACY_DATASET_KEY];
-  for (const key of keys) {
-    try {
-      const raw = storage.getItem(key);
-      if (!raw) continue;
-      const dataset = normalizeDataset(JSON.parse(raw) as unknown, target);
-      if (dataset) return dataset;
-    } catch { /* 忽略损坏的旧缓存，继续尝试兼容键 */ }
-  }
-  return null;
+  const dataset = loadReviewDataset(target);
+  return dataset ? normalizeDataset(dataset, target) : null;
 }
 
 /** 历史演示数据不属于业务上传结果，生产页面只能把它当作无数据处理。 */
@@ -217,7 +195,12 @@ function buildFinancingModel(dataset: unknown, options: AgentDataBuildOptions = 
 
   // Excel 空行、模板尾部空白行也会被序列化成 records；先过滤无业务字段的记录，
   // 避免融资看板出现多条“未识别银行 / 0”的假数据。
-  const financingRecords = tableRecords(dataset, 'financingLedger').filter(record => hasRecordValue(record, [
+  // 7-sheet 模版拆分后，外币贷款单独成表（tableId=forex，列与模板外币贷款 sheet 对齐）；
+  // 与 financingLedger 贷款行合并后统一进入 ledger，保留 financingType/category 分类字段。
+  const financingRecords = [
+    ...tableRecords(dataset, 'financingLedger'),
+    ...tableRecords(dataset, 'forex')
+  ].filter(record => hasRecordValue(record, [
     'financingBusinessNo', 'contractNo', 'finEntity', 'loanBank', 'financingType',
     'loanAmount', 'outstandingBalance', 'interestRate', 'startDate', 'maturityDate',
     'nextRepayDate', 'guaranteeType', 'currency'
@@ -254,12 +237,21 @@ function buildFinancingModel(dataset: unknown, options: AgentDataBuildOptions = 
     amount: toWan(record.outstandingBalance || record.loanAmount),
     originalAmount: toWan(record.loanAmount || record.outstandingBalance),
     rate: toPercent(record.interestRate),
-    start: dateKey(record.startDate),
-    maturity: dateKey(record.maturityDate),
-    next: dateKey(record.nextRepayDate || record.maturityDate),
+    start: dateKeyStrict(record.startDate),
+    maturity: dateKeyStrict(record.maturityDate),
+    next: dateKeyStrict(record.nextRepayDate || record.maturityDate),
     guarantee: record.guaranteeType || '未提供',
     ccy: record.currency || 'CNY',
     status: record.financingStatus || '存续',
+    // 显式保留每行原始业务分类（融资类别/业务类型/票证类别），供台账拆分与产品台账分组
+    // 直接消费，不依赖 source 快照完整性：外币贷款/进口押汇/国际证按此归入外币分组。
+    financingType: stringValue(record.financingType) || '',
+    bizType: stringValue(record.bizType) || '',
+    instrumentType: stringValue(record.instrumentType) || '',
+    category: stringValue(record.category)
+      || stringValue(record.financingType)
+      || stringValue(record.instrumentType)
+      || '',
     source: { ...record }
   })).filter(record => record.amount || record.originalAmount || record.entity !== '未识别主体');
 
@@ -272,8 +264,8 @@ function buildFinancingModel(dataset: unknown, options: AgentDataBuildOptions = 
     return {
       id: `CREDIT-${index + 1}`,
       bank: record.creditBank || '未识别银行',
-      start: dateKey(record.creditStart),
-      end: dateKey(record.creditEnd),
+      start: dateKeyStrict(record.creditStart),
+      end: dateKeyStrict(record.creditEnd),
       limit,
       used,
       remain,
@@ -287,16 +279,16 @@ function buildFinancingModel(dataset: unknown, options: AgentDataBuildOptions = 
     const interest = toWan(record.interestAmount);
     const other = toWan(record.otherDueAmount);
     return {
-      id: textValue(record.financingBusinessNo) || `REPAY-${index + 1}`,
-      date: dateKey(record.repaymentDate),
-      type: textValue(record.repaymentType) || '其他',
+      id: stringValue(record.financingBusinessNo) || `REPAY-${index + 1}`,
+      date: dateKeyStrict(record.repaymentDate),
+      type: stringValue(record.repaymentType) || '其他',
       principal,
       interest,
       other,
       total: principal + interest + other,
-      source: textValue(record.repaySource),
-      status: textValue(record.fundingStatus) || '未确认',
-      loanId: textValue(record.financingBusinessNo),
+      source: stringValue(record.repaySource),
+      status: stringValue(record.fundingStatus) || '未确认',
+      loanId: stringValue(record.financingBusinessNo),
       sourceRecord: { ...record }
     };
   }).filter(record => record.date || record.total);
@@ -306,14 +298,14 @@ function buildFinancingModel(dataset: unknown, options: AgentDataBuildOptions = 
     ledger.forEach(record => {
       if (!record.next) return;
       repayments.push({
-        id: textValue(record.id),
+        id: stringValue(record.id),
         date: record.next,
         type: '本金',
         principal: record.amount,
         interest: 0,
         other: 0,
         total: record.amount,
-        source: textValue(record.bank),
+        source: stringValue(record.bank),
         status: '未确认'
       });
     });
@@ -321,7 +313,7 @@ function buildFinancingModel(dataset: unknown, options: AgentDataBuildOptions = 
 
   const instruments = instrumentRecords.map((record, index) => ({
     id: record.instrumentNo || `INSTRUMENT-${index + 1}`,
-    date: dateKey(record.maturityDate),
+    date: dateKeyStrict(record.maturityDate),
     type: record.instrumentType || '票据/信用证',
     amount: toWan(record.businessAmount),
     currency: record.currency || 'CNY',
@@ -343,8 +335,8 @@ function buildFinancingModel(dataset: unknown, options: AgentDataBuildOptions = 
     paidPrincipal: toWan(record.paidPrincipal),
     payableInterest: toWan(record.payableInterest),
     guarantee: record.guaranteeType || '未提供',
-    start: dateKey(record.startDate),
-    maturity: dateKey(record.maturityDate),
+    start: dateKeyStrict(record.startDate),
+    maturity: dateKeyStrict(record.maturityDate),
     repaymentMethod: record.repaymentMethod || '',
     interestPaymentMethod: record.interestPaymentMethod || '',
     interestSettlementDay: record.interestSettlementDay || '',
@@ -382,11 +374,11 @@ function buildFinancingModel(dataset: unknown, options: AgentDataBuildOptions = 
 
   const bankMap = new Map<string, BankExposureRow>();
   credits.forEach(record => {
-    const bank = textValue(record.bank);
+    const bank = stringValue(record.bank);
     bankMap.set(bank, { bank, used: record.used, remain: record.remain, limit: record.limit });
   });
   ledger.forEach(record => {
-    const bank = textValue(record.bank);
+    const bank = stringValue(record.bank);
     if (!bankMap.has(bank)) bankMap.set(bank, { bank, used: 0, remain: 0, limit: 0 });
     const item = bankMap.get(bank);
     if (item && !item.used) item.used += record.amount;
@@ -394,11 +386,11 @@ function buildFinancingModel(dataset: unknown, options: AgentDataBuildOptions = 
 
   const entityMap = new Map<string, number>();
   ledger.forEach(record => {
-    const entity = textValue(record.entity);
+    const entity = stringValue(record.entity);
     entityMap.set(entity, (entityMap.get(entity) || 0) + record.amount);
   });
   bonds.forEach(record => {
-    const issuer = textValue(record.issuer);
+    const issuer = stringValue(record.issuer);
     entityMap.set(issuer, (entityMap.get(issuer) || 0) + record.balance);
   });
 
@@ -468,18 +460,20 @@ function parseForecastConfig(cashflow: DataRecord[]): {
   startDate: string;
   availableCredit: number;
   billAssets: number;
+  cycleDays: number;
 } {
-  const result = { openingCash: 0, safeLine: 0, startDate: '', availableCredit: 0, billAssets: 0 };
+  const result = { openingCash: 0, safeLine: 0, startDate: '', availableCredit: 0, billAssets: 0, cycleDays: 0 };
   (cashflow || []).forEach(record => {
     // 键值对表：第 1 列是“键”，可能是 field_1（未映射）或 entityName/date 等（已被映射）；第 2 列统一是值（field_2 或 value）。
-    const key = textValue(record.field_1 ?? record.entityName ?? record.date ?? record.key ?? '');
-    const value = textValue(record.field_2 ?? record.value ?? '');
+    const key = stringValue(record.field_1 ?? record.entityName ?? record.date ?? record.key ?? '');
+    const value = stringValue(record.field_2 ?? record.value ?? '');
     if (!/^[\u4e00-\u9fa5]+$/.test(key)) return;
-    if (key === '起始可用资金') result.openingCash = toYuan(value);
+    if (key === '起始可用资金' || key === '账面现金余额') result.openingCash = toYuan(value);
     if (key === '安全线') result.safeLine = toYuan(value);
-    if (key === '已批未提授信') result.availableCredit = toYuan(value);
-    if (key === '票据资产存量') result.billAssets = toYuan(value);
-    if (key === '预测起始日' || key === '起始日') result.startDate = dateKey(value);
+    if (key === '已批未提授信' || key === '已批未用授信额度') result.availableCredit = toYuan(value);
+    if (key === '票据资产存量' || key === '可贴现票据余额') result.billAssets = toYuan(value);
+    if (key === '预测起始日' || key === '起始日') result.startDate = dateKeyStrict(value);
+    if (key === '预测周期天数' || key === '周期天数') result.cycleDays = toNumber(value, 84);
   });
   return result;
 }
@@ -499,9 +493,11 @@ function buildForecastModel(dataset: unknown, options: AgentDataBuildOptions = {
   // 读取客户在“13周水位测算 / 测试说明”表里写死的场景配置（键值对）。这些是验收基准，不伪造。
   const config = parseForecastConfig(cashflow);
 
-  const latestBalanceDate = balances.map(record => dateKey(record.balanceDate)).filter(Boolean).sort().pop() || '';
+  // 科目余额表字段兼容 field_N（客户列位：会计期间=1、科目名称=3、期末余额=7、现金流用途标记=9、备注=10），
+  // 与 receivablePlan/billAsset 等表的 field_N 列位兜底口径一致：语义 key 优先，未映射列按列位回退。
+  const latestBalanceDate = balances.map(record => dateKeyStrict(fieldOf(record, 'balanceDate', 1))).filter(Boolean).sort().pop() || '';
   const latestBalances = latestBalanceDate
-    ? balances.filter(record => dateKey(record.balanceDate) === latestBalanceDate)
+    ? balances.filter(record => dateKeyStrict(fieldOf(record, 'balanceDate', 1)) === latestBalanceDate)
     : balances;
   // 起始可用资金：优先用客户配置，否则退化为现金类科目账面余额口径。
   let bankBalance = 0;
@@ -509,17 +505,18 @@ function buildForecastModel(dataset: unknown, options: AgentDataBuildOptions = {
     bankBalance = config.openingCash;
   } else {
     bankBalance = latestBalances.reduce((total, record) => {
-      const name = String(record.accountName || '');
-      const usage = String(record.usageMark ?? record.remark ?? '');
-      if (record.availableBalance !== '' && record.availableBalance != null) {
+      const name = String(fieldOf(record, 'accountName', 3) || '');
+      const usage = String(fieldOf(record, 'usageMark', 9) || fieldOf(record, 'remark', 10) || '');
+      const availableBalance = fieldOf(record, 'availableBalance', 0);
+      if (availableBalance !== '' && availableBalance != null) {
         if (/受限|保证金|冻结/.test(usage)) return total;
-        return total + toYuan(record.availableBalance);
+        return total + toYuan(availableBalance);
       }
       if (/受限|保证金|冻结/.test(usage)) return total;
       if (/其他货币资金|受限/.test(name)) return total;
       const isCashSubject = /^(银行存款|库存现金|现金|货币资金)/.test(name);
       if (!isCashSubject) return total;
-      return total + Math.max(0, toYuan(record.bookBalance) - toYuan(record.restrictedFund));
+      return total + Math.max(0, toYuan(fieldOf(record, 'bookBalance', 7)) - toYuan(fieldOf(record, 'restrictedFund', 0)));
     }, 0);
   }
 
@@ -552,24 +549,33 @@ function buildForecastModel(dataset: unknown, options: AgentDataBuildOptions = {
   const cashflowEvents = cashflow.filter(record => {
     const cat = String(fieldOf(record, 'flowType', 3));
     const dir = String(fieldOf(record, 'flowDirection', 2));
-    // 只能识别出“经营/投资/筹资 …活动”类别，或“流入/流出”方向的行才算现金流事件
-    return /活动/.test(cat) || /流入|流出/.test(dir);
+    // 只能识别出“经营/投资/筹资 …活动”类别，或“流入/流出”方向的行才算现金流事件。
+    // 水位测算表（每日滚动余额区）的列头（经营流入/投资流出等）也会命中“流入/流出”，
+    // 但其第 2 列是数值而非方向文字——要求方向列必须是纯文字才可判定，防止水位行被误当事件。
+    const dirIsText = /流入|流出/.test(dir) && !/^-?[\d.,]+$/.test(dir);
+    return /活动/.test(cat) || dirIsText;
   });
   cashflowEvents.forEach((record, index) => {
-    // 兼容 field_N：类别(3)、方向(2)、金额(5)、事项(4)、日期(1)、来源编号(7)、依据(6)
+    // 兼容 field_N：类别(3)、方向(2)、金额(5)、事项(4)、日期(1)、来源表(6)、来源编号(7)、可调整(8)、依据/备注(9)
     const flowText = String(fieldOf(record, 'flowType', 3));
     const dateRaw = fieldOf(record, 'expectedDate', 1) || fieldOf(record, 'date', 1);
     const amountRaw = fieldOf(record, 'amount', 5);
     const sign = cashflowSign(record);
     const category = cashflowCategory(record);
+    const sourceTableRaw = stringValue(fieldOf(record, 'sourceTable', 6));
+    const evidenceRaw = stringValue(fieldOf(record, 'evidence', 9));
+    const sourceNoRaw = stringValue(fieldOf(record, 'sourceNo', 7));
+    const adjustableRaw = fieldOf(record, 'adjustable', 8);
     events.push({
-      id: textValue(fieldOf(record, 'sourceNo', 7)) || `FLOW-${index + 1}`,
-      date: dateKey(dateRaw),
+      id: sourceNoRaw || `FLOW-${index + 1}`,
+      date: dateKeyStrict(dateRaw),
       category,
-      type: textValue(flowText) || (sign > 0 ? '经营流入' : '经营流出'),
-      name: textValue(fieldOf(record, 'detailItem', 4)) || '预测事项',
+      type: stringValue(flowText) || (sign > 0 ? '经营流入' : '经营流出'),
+      name: stringValue(fieldOf(record, 'detailItem', 4)) || '预测事项',
       amount: sign * Math.abs(toYuan(amountRaw)),
-      source: textValue(fieldOf(record, 'evidence', 6)) || textValue(fieldOf(record, 'sourceNo', 7)) || '预测底表'
+      source: evidenceRaw || sourceNoRaw || '预测底表',
+      sourceTable: sourceTableRaw || undefined,
+      adjustable: adjustableRaw != null ? (String(adjustableRaw) === '是' || adjustableRaw === true) : undefined
     });
   });
 
@@ -578,7 +584,7 @@ function buildForecastModel(dataset: unknown, options: AgentDataBuildOptions = {
   const referenceDate = forecastStart ? new Date(`${forecastStart}T00:00:00`) : today;
   const currentMonth = `${referenceDate.getFullYear()}-${String(referenceDate.getMonth() + 1).padStart(2, '0')}`;
   const monthlyReceivable = receivables
-    .filter(record => dateKey(fieldOf(record, 'expectedReceiveDate', 10)).startsWith(currentMonth))
+    .filter(record => dateKeyStrict(fieldOf(record, 'expectedReceiveDate', 10)).startsWith(currentMonth))
     .reduce((total, record) => total + toYuan(fieldOf(record, 'receivableAmount', 6)), 0);
   const totalLiquidity = bankBalance + availableCredit + billAssets;
   const bankBalanceShare = totalLiquidity > 0 ? bankBalance / totalLiquidity : null;
@@ -596,6 +602,7 @@ function buildForecastModel(dataset: unknown, options: AgentDataBuildOptions = {
     bankBalanceShare,
     creditShare,
     safeLine: config.safeLine || (bankBalance > 0 ? Math.max(1000, Math.round(bankBalance * 0.1)) : 0),
+    cycleDays: config.cycleDays || 0,
     events: events.filter(event => event.date && Number.isFinite(event.amount)),
     counts: {
       bankAccounts: latestBalances.length,
@@ -633,15 +640,15 @@ function buildAnalysisModel(dataset: unknown) {
   const recordsAt = (records: DataRecord[], period: string): DataRecord[] => period === '当前期间'
     ? records
     : records.filter(record => periodKey(record.period) === period);
-  const companyName = (record: DataRecord): string => textValue(record.companyName || record.entityName || '集团合计');
+  const companyName = (record: DataRecord): string => stringValue(record.companyName || record.entityName || '集团合计');
   const expenses = (record: DataRecord): number => ['adminExpense', 'salesExpense', 'rdExpense', 'financeExpense']
     .reduce((total, key) => total + toWan(record[key]), 0);
   const totalCost = (record: DataRecord): number => toWan(record.operatingCost) + expenses(record);
 
   const costTrend = visiblePeriods.map(period => {
     const periodSubjects = recordsAt(subjects, period);
-    let fixed = sum(periodSubjects.filter(record => /固定/.test(textValue(record.costBehavior))), record => toWan(record.periodAmount));
-    let variable = sum(periodSubjects.filter(record => /变动/.test(textValue(record.costBehavior))), record => toWan(record.periodAmount));
+    let fixed = sum(periodSubjects.filter(record => /固定/.test(stringValue(record.costBehavior))), record => toWan(record.periodAmount));
+    let variable = sum(periodSubjects.filter(record => /变动/.test(stringValue(record.costBehavior))), record => toWan(record.periodAmount));
     if (!fixed && !variable) {
       const periodIncome = recordsAt(income, period);
       fixed = sum(periodIncome, expenses);
@@ -779,17 +786,7 @@ function buildAnalysisModel(dataset: unknown) {
 }
 
 
-function textValue(value: unknown): string {
-  return value == null ? '' : String(value);
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
 export const agentData = {
-  LEGACY_DATASET_KEY,
-  DATASET_KEY_PREFIX,
   getDataset,
   isSyntheticDataset,
   normalizeDataset,
@@ -801,6 +798,6 @@ export const agentData = {
   toWan,
   toPercent,
   toNumber,
-  dateKey,
+  dateKeyStrict,
   periodKey
 };

@@ -2,10 +2,12 @@
 // 该模块只接收普通值；来自 Workflow、localStorage 的 unknown 在这里先归一化。
 
 import { cleanText } from '../../utils/text';
+import { isRecord, stringValue } from '../../utils/coerce';
 import type {
   DocumentBlock,
   DocumentListBlock,
   DocumentListItem,
+  DocumentImageMarker,
   DocumentModelOptions,
   DocumentModelSource,
   DocumentSection,
@@ -25,14 +27,6 @@ const DEFAULT_CHUNK_SIZE = 6000;
 type UnknownRecord = Record<string, unknown>;
 type MetadataFieldInput = UnknownRecord;
 type SchemaFieldRecord = MetadataSchemaField & UnknownRecord;
-
-function isRecord(value: unknown): value is UnknownRecord {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}
-
-function stringValue(value: unknown): string {
-  return value == null ? '' : String(value);
-}
 
 function firstString(record: UnknownRecord, keys: string[]): string {
   for (const key of keys) {
@@ -75,6 +69,72 @@ function parseStructuredText(value: unknown): unknown | null {
 
 function hasDocumentSource(record: UnknownRecord): boolean {
   return Boolean(firstString(record, ['fileName', 'filename', 'name', 'url', 'previewUrl']));
+}
+
+/** 从一份文档 Markdown 中提取并去重图片 URL，保留 MinIO/远程地址而不是只依赖 blob 预览。 */
+export function extractDocumentImageUrls(markdown = '', source: DocumentModelSource = {}): string[] {
+  const urls: string[] = [];
+  const seen = new Set<string>();
+  const add = (value: unknown): void => {
+    const url = String(value || '').trim();
+    // imageUrls 只保存服务端可访问地址；blob/data 仅用于浏览器预览，不能进入模型协议。
+    if (!/^https?:\/\//i.test(url) || seen.has(url)) return;
+    seen.add(url);
+    urls.push(url);
+  };
+  (source.imageUrls || []).forEach(add);
+  const imagePattern = /!\[[^\]]*\]\((https?:\/\/[^)\s]+|blob:[^)\s]+|data:image\/[^)\s]+)/gi;
+  let match: RegExpExecArray | null;
+  while ((match = imagePattern.exec(markdown)) !== null) add(match[1]);
+  const previewUrl = source.previewUrl || source.url || '';
+  if (/^(?:https?:|blob:|data:image\/)/i.test(previewUrl)
+    && (/(?:png|jpe?g|webp|bmp|gif)(?:[?#]|$)/i.test(previewUrl) || /^image\//i.test(source.fileType || ''))) {
+    add(previewUrl);
+  }
+  return urls;
+}
+
+function buildImageMarkers(
+  markdown: string,
+  source: DocumentModelSource,
+  documentId: string,
+  sections: DocumentSection[],
+  blocks: DocumentBlock[]
+): DocumentImageMarker[] {
+  const markers: DocumentImageMarker[] = [];
+  const seen = new Set<string>();
+  const add = (alt: string, rawUrl: string, supplied?: Partial<DocumentImageMarker>): void => {
+    const url = /^https?:\/\//i.test(rawUrl) ? rawUrl : '';
+    const filename = String(supplied?.filename || alt || rawUrl.split(/[/?#]/).pop() || 'image').trim() || 'image';
+    // 解析结果可能同时带 Markdown 预览和显式 imageMarker；显式标记优先，避免同一图片重复。
+    if (!supplied && markers.some(marker => marker.filename === filename)) return;
+    const key = supplied?.imageId || (url ? `url:${url}` : `${filename}:${rawUrl}`);
+    if (seen.has(key)) return;
+    seen.add(key);
+    const block = blocks.find(item => String(item.text || '').includes(rawUrl) || (alt && String(item.text || '').includes(alt)));
+    // 重新构建合并文档时，传入的 marker 可能仍携带源文档 sectionId；
+    // 只有当前模型存在该 ID 才复用，否则按图片所在 block 重新关联到当前 Section。
+    const suppliedSection = sections.find(item => item.sectionId === supplied?.sectionId);
+    const section = suppliedSection || sections.find(item => item.sectionId === block?.sectionId) || sections[0];
+    const contextText = section
+      ? blocks.filter(item => section.blockIds.includes(item.blockId || '')).map(item => String(item.text || '')).join('\n')
+      : '';
+    markers.push({
+      imageId: supplied?.imageId || `image-${documentId}-${markers.length + 1}`,
+      type: 'image',
+      url: supplied?.url || url,
+      filename,
+      sectionId: section?.sectionId || '',
+      headingPath: section?.headingPath || [],
+      contextText: supplied?.contextText || contextText,
+      uploadStatus: supplied?.uploadStatus || (url ? 'ready' : 'pending')
+    });
+  };
+  (source.imageMarkers || []).forEach(marker => add(marker.filename, marker.url, marker));
+  const imagePattern = /!\[([^\]]*)\]\(([^)\s]+)\)/gi;
+  let match: RegExpExecArray | null;
+  while ((match = imagePattern.exec(markdown)) !== null) add(match[1] || '', match[2] || '');
+  return markers;
 }
 
 /** 反转义 FastGPT 工作流字符串（\n、\"、\\ 等）。 */
@@ -206,7 +266,8 @@ export function extractWorkflowDocumentPayloads(
   return [...unique.values()];
 }
 
-function hashText(value = ''): string {
+/** FNV-1a 轻量哈希：文档指纹 / documentId 生成用，导出供上传指纹复用。 */
+export function hashText(value = ''): string {
   let hash = 2166136261;
   const text = String(value);
   for (let index = 0; index < text.length; index += 1) {
@@ -709,11 +770,20 @@ export function createDocumentModel(
   options: DocumentModelOptions = {}
 ): UploadReviewDocumentModel {
   const markdown = normalizeDocumentMarkdown(source.rawMarkdown ?? source.markdown).trim();
-  const identity = source.sourceKey || source.previewUrl || source.url || `${source.fileName || 'document'}:${index}`;
+  // 身份优先级：稳定 fileId（uploadId/指纹）> 服务端 sourceKey > 预览地址 > 文件名序号。
+  // fileId 必须排在 previewUrl 之前：blob: 地址每次不同，会导致同一文件二次进入 documentId 漂移，
+  // 上传页 Metadata 草稿恢复（依赖 documentIds 交集）随之静默失败。
+  const identity = source.fileId
+    || source.sourceKey
+    || source.previewUrl
+    || source.url
+    || `${source.fileName || 'document'}:${index}`;
   const documentId = source.documentId || `doc-${hashText(identity)}`;
   const blocks = applyNumberedHeadingFallback(parseBlocks(markdown));
   const sections = attachSectionIndex(blocks, documentId);
   const chunks = buildChunks(blocks, sections, documentId, options.maxChunkSize || DEFAULT_CHUNK_SIZE);
+  const imageUrls = extractDocumentImageUrls(markdown, source);
+  const imageMarkers = buildImageMarkers(markdown, { ...source, imageUrls }, documentId, sections, blocks);
   return {
     schemaVersion: 'markdown_document_v1',
     documentId,
@@ -721,6 +791,8 @@ export function createDocumentModel(
     fileName: source.fileName || `文档 ${index + 1}`,
     fileType: source.fileType || String(source.fileName || '').split('.').pop()?.toLowerCase() || '',
     previewUrl: source.previewUrl || source.url || '',
+    imageUrls,
+    imageMarkers,
     sourceKey: source.sourceKey || '',
     parseMode: source.parseMode || 'document-workflow',
     rawMarkdown: markdown,
@@ -783,6 +855,8 @@ export function serializeDocumentForStorage(
     fileName: document.fileName || '',
     fileType: document.fileType || '',
     previewUrl: document.previewUrl || '',
+    imageUrls: Array.isArray(document.imageUrls) ? document.imageUrls : [],
+    imageMarkers: Array.isArray(document.imageMarkers) ? document.imageMarkers : [],
     sourceKey: document.sourceKey || '',
     parseMode: document.parseMode || '',
     rawMarkdown: typeof document.rawMarkdown === 'string' ? document.rawMarkdown : '',
@@ -960,6 +1034,7 @@ export function normalizeMetadataExtractions(
   schema: MetadataSchema = {}
 ): MetadataExtractionResult {
   const sourceFields = (findFieldArray(value) || []).filter(isRecord) as MetadataFieldInput[];
+  const sourceRecords = isRecord(value) ? value.records : undefined;
   const schemaFieldsList = collectSchemaFields(schema);
   const sourceByKey = new Map<string, MetadataFieldInput>();
   sourceFields.forEach(field => {
@@ -1039,6 +1114,7 @@ export function normalizeMetadataExtractions(
   const invalidFieldCount = normalizedFields.filter(field => field.status === 'needs_review').length;
   return {
     schemaVersion: 'document_metadata_v1',
+    records: sourceRecords,
     fields: normalizedFields,
     errors,
     filledFieldCount,

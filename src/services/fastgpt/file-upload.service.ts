@@ -1,6 +1,7 @@
 // 文件上传 Service：注册 FastGPT 聊天文件上传能力，保留底层上传实现。
 
 import { registerService } from '../../registry/service-registry';
+import { isRecord } from '../../utils/coerce';
 import { resolveFastGPTConfig } from './config-loader';
 import { presignChatFile, uploadChatFile, uploadToSignedUrl } from './file-upload';
 import type {
@@ -46,7 +47,3 @@ registerService(FASTGPT_FILE_UPLOAD_SERVICE, {
 });
 
 export { presignChatFile, uploadToSignedUrl, uploadChatFile };
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
-}

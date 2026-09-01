@@ -1,6 +1,7 @@
 // SSE 解析器：把 FastGPT stream 响应转换为事件和最终文本。
 
 import type { FastGPTSseEvent, FastGPTStreamEvent } from '../../types/fastgpt';
+import { isRecord } from '../../utils/coerce';
 
 export type SseEventHandler = (event: FastGPTSseEvent) => void;
 export type SseTextHandler = (delta: string, answer: string) => void;
@@ -66,15 +67,13 @@ export async function readSseText(
 function parseSsePayload(payload: string): FastGPTSseEvent {
   try {
     const parsed: unknown = JSON.parse(payload);
-    if (isRecord(parsed)) return parsed as FastGPTStreamEvent;
+    // FastGPT 工作流的 flowResponses 事件 data 可能是数组，数组内含最终
+    // plugin/tool 输出；不能把它当成解析错误，否则字段归一 schema 会丢失。
+    if (isRecord(parsed) || Array.isArray(parsed)) return parsed as FastGPTStreamEvent;
     return { parseError: true, payload };
   } catch {
     return { parseError: true, payload };
   }
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function isStreamEvent(event: FastGPTSseEvent): event is FastGPTStreamEvent {

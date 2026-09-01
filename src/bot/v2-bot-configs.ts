@@ -137,5 +137,29 @@ export const v2BotConfigs: Record<string, BotConfig> = {
         { label: '融资申请审核关注哪些财务指标？', type: 'prompt' },
         { label: '审批意见可以人工修改吗？', type: 'prompt' }
       ]
+    },
+
+    'treasury-check': {
+      id: 'treasury-check',
+      ui: {
+        title: '司库核对',
+        subtitle: '解答合同数据报送审核口径，如命名规范、字段校验与得分规则。',
+        avatar: 'assets/bon-logo.png',
+        placeholder: '如：合同类型代码有哪些合法值？',
+        welcome: '您好，我是司库核对助手。可以问我合同数据报送的文件命名、必填字段、枚举代码、币种与日期格式等审核口径。',
+        mode: 'popover',
+        placement: 'bottom-right',
+        markdown: true,
+        upload: false
+      },
+      transport: { type: 'fastgpt', configKey: 'FASTGPT_CONFIG', stream: true, detail: false },
+      capabilities: ['fastgpt-chat', 'quick-actions', 'markdown-render'],
+      suggestedQuestions: ['合同数据文件的命名规范是什么？', '哪些字段是必填的？', '币种代码有什么要求？', '审核得分是怎么计算的？'],
+      quickActions: [
+        { label: '合同类型代码有哪些合法值？', type: 'prompt' },
+        { label: '文件命名有什么要求？', type: 'prompt' },
+        { label: '哪些字段是必填的？', type: 'prompt' },
+        { label: '审核得分怎么计算？', type: 'prompt' }
+      ]
     }
 };

@@ -1,0 +1,41 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/service/fastgpt-document-metadata-output.schema.json",
+  "title": "FastGPTDocumentMetadataServiceOutput",
+  "description": "fastgpt.documentMetadata 服务 execute 的返回值契约（已归一化结果）。与 payload/document-metadata-extraction-output.schema.json 描述同一业务结果，但按调用选项层口径放宽：confidence/evidence 为任意类型（unknown），annotations 允许附加字段。",
+  "type": "object",
+  "required": ["templateType", "results"],
+  "properties": {
+    "templateType": { "const": "document_metadata_collection" },
+    "schemaVersion": { "type": "string" },
+    "documentId": { "type": "string" },
+    "results": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["sectionId", "annotations"],
+        "properties": {
+          "sectionId": { "type": "string" },
+          "annotations": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["tag", "values"],
+              "properties": {
+                "tag": { "type": "string" },
+                "values": { "type": "array", "items": { "type": "string" } },
+                "confidence": {},
+                "reason": { "type": "string" },
+                "requiresReview": { "type": "boolean" },
+                "evidence": {}
+              },
+              "additionalProperties": true
+            }
+          }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

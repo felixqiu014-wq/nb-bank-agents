@@ -1,7 +1,7 @@
 // 票据管理 Store：统计、预警、状态流转、手动录入、上传确认回流的领域测试。
 
 import { describe, expect, it } from 'vitest';
-import { createBillStore, effectiveStatus } from './bill-store';
+import { billLedgerFields, classifyBillType, createBillStore, effectiveStatus } from './bill-store';
 import { parseBillRecords } from './bill-session';
 import type { BillRecord } from '../../types/bill';
 import fixture from '../../../tests/fixtures/bill/standard-dataset.json';
@@ -26,6 +26,44 @@ function sampleRecord(overrides: Partial<BillRecord> = {}): BillRecord {
     ...overrides
   };
 }
+
+describe('billLedgerFields（台账 23 字段，对齐 PRD docx 表格 4）', () => {
+  const FIELDS = [
+    '持票主体', '票据号码', '票面金额(元)', '出票日期', '到期日期', '票据期限(天)',
+    '出票人全称', '出票人账号', '出票人开户银行', '收款人全称', '收款人账号', '承兑人',
+    '收票日期', '关联业务单号', '票据状态', '处理方式', '背书人', '被背书人',
+    '贴现日期', '贴现银行', '托收日期', '兑付日期', '备注'
+  ];
+
+  it('3 类票据共用同一 23 字段定义，顺序与 docx 表格 4 一致', () => {
+    const record = sampleRecord();
+    const fields = billLedgerFields(record, TODAY);
+    expect(fields.map(field => field.label)).toEqual(FIELDS);
+  });
+
+  it('票据期限为系统计算字段（到期日 − 出票日）', () => {
+    const record = sampleRecord({ issueDate: '2026-03-03', dueDate: '2026-09-03' });
+    const fields = billLedgerFields(record, TODAY);
+    const term = fields.find(field => field.label === '票据期限(天)')!;
+    expect(term.value).toBe('184');
+  });
+
+  it('票据状态按有效状态展示（到期未兑付 → 逾期），缺失字段展示为空字符串', () => {
+    const overdue = sampleRecord({ dueDate: '2026-08-10' });
+    const fields = billLedgerFields(overdue, TODAY);
+    expect(fields.find(field => field.label === '票据状态')!.value).toBe('逾期');
+    const minimal = billLedgerFields({ ...sampleRecord(), remark: undefined }, TODAY);
+    expect(minimal.find(field => field.label === '备注')!.value).toBe('');
+  });
+
+  it('导出与展示共用同一字段定义（3 Tab 独立导出的列头一致）', () => {
+    const fields = billLedgerFields(sampleRecord(), TODAY);
+    const headers = fields.map(field => field.label);
+    const rows = fields.map(field => field.value);
+    expect(headers.length).toBe(23);
+    expect(rows.length).toBe(23);
+  });
+});
 
 describe('createBillStore', () => {
   it('从 fixture 解析记录并计算统计卡（PRD 卡片口径：持有 = 状态 ≠ 已兑付）', () => {
@@ -55,6 +93,31 @@ describe('createBillStore', () => {
     expect(filtered.length).toBeGreaterThan(0);
     expect(filtered.every(record => record.holder === 'A子公司')).toBe(true);
     expect(store.getStats().holdingCount).toBe(filtered.filter(record => record.status !== 'paid').length);
+  });
+
+  it('承兑人决定归类：银行→银承 / 财务→财司票 / 企业→商承 / 空→银承（T9 3-1）', () => {
+    expect(classifyBillType('中国工商银行桐乡支行')).toBe('bank');
+    expect(classifyBillType('美的集团财务有限公司')).toBe('finance');
+    expect(classifyBillType('广东海信冰箱营销股份有限公司')).toBe('commercial');
+    expect(classifyBillType('')).toBe('bank');
+    expect(classifyBillType(undefined)).toBe('bank');
+  });
+
+  it('导入数据按承兑人归类兜底：银行→银承 8 张，财务→财司票 4 张，企业→商承 6 张（T9 3-1）', () => {
+    const records = parseBillRecords(fixture);
+    expect(records.filter(record => record.billType === 'bank').length).toBe(8);
+    expect(records.filter(record => record.billType === 'commercial').length).toBe(6);
+    expect(records.filter(record => record.billType === 'finance').length).toBe(4);
+  });
+
+  it('「本月待兑付金额」卡明细为独立 pending 口径：本月到期且未兑付/未背书/未贴现（T9 3-2）', () => {
+    const store = createBillStore({ records: parseBillRecords(fixture), today: TODAY });
+    const pending = store.detailRows('monthPendingAmount');
+    expect(pending.length).toBe(5); // #2/#6/#8/#12/#13，不含已兑付 #3/#18 与已背书/已贴现
+    expect(pending.every(record => record.dueDate.startsWith('2026-08'))).toBe(true);
+    expect(pending.every(record => !['paid', 'endorsed', 'discounted'].includes(record.status))).toBe(true);
+    // 与「本月到期张数」卡口径区分开
+    expect(store.detailRows('monthDueCount').length).toBe(7);
   });
 
   it('预警：逾期 / 30 天内临近 / 下月到期分级', () => {

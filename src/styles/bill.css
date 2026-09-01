@@ -1,11 +1,56 @@
-/* 票据管理智能体页面样式。表格 / 模态 / 标签页等基础样式复用 financing.css（由 BillView 一并引入）。 */
+/* 票据管理智能体页面样式。表格 / 模态 / 标签页等基础样式复用 base.css（由 BillView 一并引入）。 */
 
-/* 标题与主体筛选保持清晰的上下层级。 */
-.bill-page .bill-title-stack {
-  display: grid;
-  justify-items: start;
-  gap: 10px;
+/* I6 吸顶层级轨道：页面级间距（轨道 / 胶囊 / 快照 / steps 样式由 ScopeRails 公共层 rails.css 承担） */
+.bill-rails { margin: 0 0 14px; }
+
+/* 锚点容器：滚动定位目标（scroll-margin-top 由 useScopeRails.bindScrollspy 统一补偿） */
+.bill-anchor { scroll-margin-top: 120px; }
+
+/* B14 上传主入口（收敛 4 按钮 → 轨道小工具区 1 主按钮 + 下拉；形态同 analysis 页 .rails-upload，token 仅 system.css） */
+.rails-upload-wrap { position: relative; display: inline-flex; align-items: center; }
+.rails-upload {
+  height: var(--ctrl-h-sm);
+  padding: 0 14px;
+  border: 1px solid var(--brand);
+  border-radius: var(--r-ctrl);
+  background: var(--brand);
+  color: #fff;
+  font-size: 11px;
+  letter-spacing: .06em;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: filter .18s var(--expo), transform .18s var(--expo);
 }
+.rails-upload:hover { background: var(--brand-warm); border-color: var(--brand-warm); transform: translateY(-1px); }
+.rails-upload:active { transform: translateY(0) scale(.98); }
+.rails-upload-menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 6px);
+  z-index: var(--z-popover);
+  min-width: 180px;
+  padding: 6px;
+  display: grid;
+  gap: 2px;
+  background: var(--paper-1);
+  border: 1px solid var(--line);
+  border-radius: var(--r-card);
+  box-shadow: var(--elev-2);
+  animation: sr-menu-in .3s var(--expo);
+}
+.rails-upload-menu button {
+  height: 30px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--ink-2);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background .18s var(--expo), color .18s var(--expo);
+}
+.rails-upload-menu button:hover { background: var(--brand-faint); color: var(--brand); }
 
 /* 顶部操作区 */
 .bill-actions { display: inline-flex; gap: 8px; flex-wrap: wrap; }
@@ -13,12 +58,14 @@
   display: inline-flex; align-items: center; height: var(--ctrl-h-md); padding: 0 14px;
   border-radius: 2px; font-size: 12px; cursor: pointer; text-decoration: none; white-space: nowrap;
 }
+/* 页头动作区：上传主按钮与同级按钮同高同字号（原轨道工具区为 --ctrl-h-sm 档） */
+.bill-actions .rails-upload { height: var(--ctrl-h-md); font-size: 12px; }
 
 /* 统计看板 6 卡 */
 .bill-stats { margin-bottom: 14px; }
 .bill-stats-grid {
   display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;
-  padding: 14px 18px 16px;
+  padding: 0 18px 16px;
 }
 .bill-stat-card {
   display: grid; gap: 6px; justify-items: start; text-align: left;
@@ -36,6 +83,8 @@
 
 /* 到期预警条 */
 .bill-warning { margin-bottom: 14px; padding: 14px 18px; }
+.bill-warning-empty { background: var(--paper-2); }
+.bill-warning-empty .bw-head strong { color: var(--up); }
 .bw-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .bw-head strong { font-size: 13px; color: var(--ink); }
 .bw-head > span { font-size: 11px; color: var(--ink-mute); }
@@ -63,10 +112,11 @@
 /* 台账工具行 */
 .bill-ledger { margin-bottom: 14px; }
 .bill-ledger-toolbar {
-  display: flex; align-items: center; gap: 20px; flex-wrap: wrap;
-  padding: 14px 18px 10px;
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  padding: 0 18px 10px;
 }
-.bl-filter { display: inline-flex; align-items: center; gap: 8px; font-size: 11px; color: var(--ink-mute); }
+.ledger-foot-hint { font-size: 11px; color: var(--ink-mute); }
+.bl-filter { display: inline-flex; align-items: center; gap: 6px; font-size: 11px; color: var(--ink-mute); }
 .bl-filter select, .bl-filter input {
   height: 28px; padding: 0 8px; border: 1px solid var(--line); border-radius: 2px;
   background: var(--paper-1); color: var(--ink-2); font-size: 11px; outline: none;
@@ -105,15 +155,33 @@
   display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 16px;
   margin: 0; padding: 4px 0;
 }
+
+/* 票据影像展示区（详情模式，有 imageUrl 才渲染） */
+.bill-image-panel { margin: 0 0 14px; }
+.bill-image-label {
+  margin: 0 0 6px; font-size: 11px; color: var(--ink-mute);
+}
+.bill-image-box {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 180px; padding: 10px;
+  border: 1px solid var(--line); border-radius: 4px;
+  background: var(--paper-1);
+}
+.bill-image-box img {
+  max-width: 100%; max-height: 320px;
+  object-fit: contain;
+  border-radius: 2px;
+}
 .bill-field-grid dt { font-size: 10px; color: var(--ink-mute); }
 .bill-field-grid dd { margin: 2px 0 0; font-size: 12px; color: var(--ink-2); word-break: break-all; white-space: normal; }
 .bill-empty { color: var(--ink-mute); padding: 28px 0 !important; }
 
 /* 图表 */
-.bill-charts { margin-bottom: 14px; overflow: visible; }
-.bill-chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 14px 24px 18px; }
+.bill-charts { margin-bottom: 14px; }
+.bill-chart-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 18px 18px; }
 .bill-chart-item h3 { margin: 0 0 8px; font-size: 12px; color: var(--ink-soft); font-weight: 600; }
 .bill-chart-item .chart-box { height: 240px; }
+
 /* 识别确认 / 详情模态 */
 .bill-recognize-modal, .bill-detail-modal, .bill-card-modal {
   background: var(--glass-bg-strong); backdrop-filter: var(--glass-blur);
@@ -132,6 +200,8 @@
   background: var(--paper-1); color: var(--ink-2); font-size: 12px; outline: none;
   font-family: inherit;
 }
+.bill-recog-field .bill-recog-select { width: 100%; min-width: 0; }
+.bill-recog-field .bill-recog-select .ui-select-trigger { height: 32px; }
 .bill-recog-field input:focus, .bill-recog-field select:focus { border-color: var(--gold); }
 .bill-recog-field.is-low input, .bill-recog-field.is-low select {
   background: rgba(255, 214, 90, .22); border-color: rgba(200, 147, 42, .6);
@@ -139,7 +209,12 @@
 .bill-recog-remark { margin-top: 12px; }
 
 .bill-status-now { font-size: 12px; color: var(--ink-soft); margin-bottom: 12px; }
-.bill-status-options { display: flex; gap: 8px; flex-wrap: wrap; }
+/* B04 状态流转步骤条容器（steps 形态样式由 rails.css 承担，仅页面级间距） */
+.bill-flow-steps { margin: 4px 0 12px; }
+.bill-status-options { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.bill-status-options-hint { font-size: 11px; color: var(--ink-mute); margin-right: 2px; }
+/* B15 术语释义 ⓘ（GlossTooltip icon 变体：背书转让 / 贴现 / 托收） */
+.bill-flow-terms { display: inline-flex; align-items: center; gap: 4px; margin-left: 4px; }
 .bill-status-option {
   height: 32px; padding: 0 16px; border: 1px solid var(--line); border-radius: 999px;
   background: transparent; color: var(--ink-soft); font-size: 12px; cursor: pointer; transition: all .2s ease;
@@ -164,17 +239,4 @@
   .bill-chart-grid { grid-template-columns: 1fr; }
   .bill-recog-grid { grid-template-columns: repeat(2, 1fr); }
   .bill-field-grid { grid-template-columns: repeat(2, 1fr); }
-}
-
-@media (max-width: 760px) {
-  .bill-stats-grid { grid-template-columns: 1fr; padding-inline: 14px; }
-  .bill-warning { padding-inline: 14px; }
-  .bw-list button { grid-template-columns: 1fr auto; }
-  .bw-amount { grid-column: 2; grid-row: 1; }
-  .bw-days { grid-column: 2; grid-row: 2; }
-  .bill-ledger-toolbar { align-items: flex-start; gap: 12px; padding-inline: 14px; }
-  .bl-filter { width: 100%; justify-content: space-between; }
-  .bill-ledger .ledger-wrap { padding-inline: 14px; }
-  .bill-ledger .ledger-foot { padding-inline: 14px; }
-  .bill-chart-grid { padding-inline: 14px; }
 }

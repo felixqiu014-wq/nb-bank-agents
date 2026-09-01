@@ -1,6 +1,7 @@
 // 融资管理 Use Case：页面按钮、机器人命令和 AI 意图统一从这里修改业务状态。
 
 import type { FinancingLprCurrent, FinancingRow, FinancingStore } from '../../types/financing';
+import { text } from '../../utils/coerce';
 
 export type FinancingAction =
   | { type: 'update-loan-balance'; rowId: string; amountWan: unknown }
@@ -162,7 +163,7 @@ export function addCredit(
     ok: true,
     changed: true,
     row,
-    message: `已新增一笔 ${formatAmount(amountWan)} 万元授信额度`
+    message: `已新增一笔 ${formatAmount(amountWan)} 万元授信额度，请编辑完整的 17 个模板字段`
   };
 }
 
@@ -250,9 +251,4 @@ function ratePercent(value: unknown): number | null {
 
 function formatAmount(value: number): string {
   return value.toLocaleString('zh-CN', { maximumFractionDigits: 2 });
-}
-
-function text(value: unknown, fallback = ''): string {
-  const result = String(value ?? '').trim();
-  return result || fallback;
 }

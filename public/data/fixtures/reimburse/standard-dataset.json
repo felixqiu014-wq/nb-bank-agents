@@ -1,0 +1,304 @@
+{
+ "version": 3,
+ "fixtureVersion": "1.0.0",
+ "metadataVersion": "0.1.0",
+ "target": "reimburse",
+ "confirmedAt": "2026-08-17T09:00:00.000Z",
+ "baselineDate": "2026-08-17",
+ "files": [
+  {
+   "fileIndex": 0,
+   "uploadId": "fixture-reimburse-invoice",
+   "slotId": "invoice-files",
+   "slotLabel": "发票文件",
+   "tableId": "reimburseClaims",
+   "fileName": "01-发票-报销发票合集.pdf",
+   "sheets": [
+    {
+     "sheetIndex": 0,
+     "sheetName": "发票",
+     "recordCount": 10
+    }
+   ]
+  },
+  {
+   "fileIndex": 1,
+   "uploadId": "fixture-reimburse-payment",
+   "slotId": "payment-records",
+   "slotLabel": "支付记录",
+   "tableId": "reimburseClaims",
+   "fileName": "02-支付记录-付款流水.xlsx",
+   "sheets": [
+    {
+     "sheetIndex": 0,
+     "sheetName": "支付记录",
+     "recordCount": 6
+    }
+   ]
+  }
+ ],
+ "tables": [
+  {
+   "tableIndex": 0,
+   "fileIndex": 0,
+   "sheetIndex": 0,
+   "uploadId": "fixture-reimburse-invoice",
+   "slotId": "invoice-files",
+   "slotLabel": "发票文件",
+   "tableId": "reimburseClaims",
+   "fileName": "01-发票-报销发票合集.pdf",
+   "sheetName": "发票",
+   "mappings": [
+    {
+     "columnIndex": 0,
+     "sourceHeader": "报销单号",
+     "label": "报销单号",
+     "key": "claimId",
+     "type": "string",
+     "requirement": "required"
+    },
+    {
+     "columnIndex": 1,
+     "sourceHeader": "报销人",
+     "label": "报销人",
+     "key": "person",
+     "type": "string",
+     "requirement": "required"
+    },
+    {
+     "columnIndex": 2,
+     "sourceHeader": "部门",
+     "label": "部门",
+     "key": "dept",
+     "type": "string",
+     "requirement": "required"
+    },
+    {
+     "columnIndex": 3,
+     "sourceHeader": "报销事项",
+     "label": "报销事项",
+     "key": "item",
+     "type": "string",
+     "requirement": "required"
+    },
+    {
+     "columnIndex": 4,
+     "sourceHeader": "报销金额(元)",
+     "label": "报销金额(元)",
+     "key": "amount",
+     "type": "number",
+     "requirement": "required"
+    },
+    {
+     "columnIndex": 5,
+     "sourceHeader": "费用类别",
+     "label": "费用类别",
+     "key": "category",
+     "type": "string",
+     "requirement": "required"
+    }
+   ],
+   "records": [
+    {
+     "__id": "claim-bx-0612",
+     "claimId": "BX-2026-0612",
+     "person": "王莉",
+     "dept": "财务部",
+     "item": "差旅费报销（杭州出差 3 天）",
+     "amount": 3160,
+     "category": "travel",
+     "hotelRate": 500,
+     "note": "发票、支付与行程一致，各项费用在标准内。",
+     "invoices": [
+      {
+       "no": "243170000552",
+       "date": "2026-06-28",
+       "seller": "某航空服务有限公司",
+       "total": 2160,
+       "imageUrl": "/data/reimburse-samples/taxi-001.jpg"
+      },
+      {
+       "no": "033881204417",
+       "date": "2026-06-30",
+       "seller": "某酒店管理有限公司",
+       "total": 1000,
+       "imageUrl": "/data/reimburse-samples/taxi-002.jpg"
+      }
+     ],
+     "payment": {
+      "no": "PAY20260702088",
+      "date": "2026-07-02",
+      "payee": "王莉（备用金代付）",
+      "amount": 3160,
+      "imageUrl": "/data/reimburse-samples/payment-01.jpg"
+     }
+    },
+    {
+     "__id": "claim-bx-0615",
+     "claimId": "BX-2026-0615",
+     "person": "李强",
+     "dept": "运维部",
+     "item": "加班餐费（项目上线冲刺）",
+     "amount": 138.7,
+     "category": "meal",
+     "note": "三张真实电子发票（肯德基 38.8 / 星巴克 47.9 / Tims 52），合计与支付记录一致，按实列支。",
+     "invoices": [
+      {
+       "no": "253170000881",
+       "date": "2026-06-30",
+       "seller": "肯德基（上海）有限公司",
+       "total": 38.8,
+       "imageUrl": "/data/reimburse-samples/invoice-kfc.png"
+      },
+      {
+       "no": "253170000882",
+       "date": "2026-06-30",
+       "seller": "星巴克（上海）有限公司",
+       "total": 47.9,
+       "imageUrl": "/data/reimburse-samples/invoice-starbucks.png"
+      },
+      {
+       "no": "253170000883",
+       "date": "2026-06-30",
+       "seller": "Tims 天好咖啡（上海）有限公司",
+       "total": 52,
+       "imageUrl": "/data/reimburse-samples/invoice-tims.png"
+      }
+     ],
+     "payment": {
+      "no": "PAY20260703015",
+      "date": "2026-07-03",
+      "payee": "李强（个人垫付）",
+      "amount": 138.7,
+      "imageUrl": "/data/reimburse-samples/payment-02.jpg"
+     }
+    },
+    {
+     "__id": "claim-bx-0618",
+     "claimId": "BX-2026-0618",
+     "person": "张明",
+     "dept": "市场部",
+     "item": "业务招待费（客户来访 10 人）",
+     "amount": 4600,
+     "category": "entertainment",
+     "attendees": 10,
+     "budgetUsedPct": 91,
+     "note": "人均 460 元超出 300 元招待标准，需核减或补充事由。",
+     "invoices": [
+      {
+       "no": "255880173342",
+       "date": "2026-07-05",
+       "seller": "某餐饮管理有限公司",
+       "total": 4600,
+       "imageUrl": "/data/reimburse-samples/taxi-004.jpg"
+      }
+     ],
+     "payment": {
+      "no": "PAY20260706029",
+      "date": "2026-07-06",
+      "payee": "某餐饮管理有限公司",
+      "amount": 4600,
+      "imageUrl": "/data/reimburse-samples/payment-03.jpg"
+     }
+    },
+    {
+     "__id": "claim-bx-0620",
+     "claimId": "BX-2026-0620",
+     "person": "赵倩",
+     "dept": "综合部",
+     "item": "会议费（季度经营分析会）",
+     "amount": 12000,
+     "category": "meeting",
+     "note": "同销售方同日连号拆票，且发票合计与支付金额差 800 元。",
+     "invoices": [
+      {
+       "no": "33008871",
+       "date": "2026-07-08",
+       "seller": "某会展服务有限公司",
+       "total": 6000,
+       "imageUrl": "/data/reimburse-samples/taxi-001.jpg"
+      },
+      {
+       "no": "33008872",
+       "date": "2026-07-08",
+       "seller": "某会展服务有限公司",
+       "total": 6000,
+       "imageUrl": "/data/reimburse-samples/taxi-002.jpg"
+      }
+     ],
+     "payment": {
+      "no": "PAY20260709041",
+      "date": "2026-07-09",
+      "payee": "某会展服务有限公司",
+      "amount": 11200,
+      "imageUrl": "/data/reimburse-samples/payment-04.jpg"
+     }
+    },
+    {
+     "__id": "claim-bx-0622",
+     "claimId": "BX-2026-0622",
+     "person": "钱峰",
+     "dept": "工程部",
+     "item": "交通费（项目现场往返）",
+     "amount": 560,
+     "category": "transport",
+     "note": "支付日期早于发票开具日期，资金走向存疑。",
+     "invoices": [
+      {
+       "no": "093377125806",
+       "date": "2026-07-12",
+       "seller": "某网约车平台有限公司",
+       "total": 560,
+       "imageUrl": "/data/reimburse-samples/taxi-003.jpg"
+      }
+     ],
+     "payment": {
+      "no": "PAY20260710077",
+      "date": "2026-07-10",
+      "payee": "钱峰（个人垫付）",
+      "amount": 560,
+      "imageUrl": "/data/reimburse-samples/payment-05.jpg"
+     }
+    },
+    {
+     "__id": "claim-bx-0625",
+     "claimId": "BX-2026-0625",
+     "person": "孙顾问",
+     "dept": "战略发展部",
+     "item": "咨询服务费（外部顾问）",
+     "amount": 30000,
+     "category": "consulting",
+     "contractFiled": false,
+     "duplicateRef": "BX-2026-0518",
+     "budgetUsedPct": 96,
+     "note": "发票号码与 5 月已报销单据重复，且未做合同备案。",
+     "invoices": [
+      {
+       "no": "244190003315",
+       "date": "2026-05-18",
+       "seller": "某管理咨询有限公司",
+       "total": 30000,
+       "imageUrl": "/data/reimburse-samples/taxi-004.jpg"
+      }
+     ],
+     "payment": {
+      "no": "PAY20260715003",
+      "date": "2026-07-15",
+      "payee": "某管理咨询有限公司",
+      "amount": 30000,
+      "imageUrl": "/data/reimburse-samples/payment-06.jpg"
+     }
+    }
+   ]
+  }
+ ],
+ "reimburseHistory": [
+  {
+   "claimId": "BX-2026-0518",
+   "invoiceNo": "244190003315",
+   "amount": 30000
+  }
+ ],
+ "documents": [],
+ "extractions": []
+}

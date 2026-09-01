@@ -223,7 +223,7 @@ export async function loadUploadReviewLegacy(
     await loadMarked(session.signal);
     if (session.signal.aborted) throw abortError();
 
-    const enhancements = await import('./upload-review-enhancements.js');
+    const enhancements = await import('./upload-review-enhancements');
     const disposeEnhancements = await enhancements.mountUploadReviewEnhancements({
       signal: session.signal,
       scope: scope || undefined,
@@ -239,13 +239,13 @@ export async function loadUploadReviewLegacy(
     if (disposeTour) disposers.push(disposeTour);
     if (session.signal.aborted) throw abortError();
 
-    const bootstrap = await import('../pages/upload-review/upload-review-bootstrap.js');
+    const bootstrap = await import('../pages/upload-review/upload-review-bootstrap');
     const disposeBootstrap = bootstrap.mountUploadReviewBootstrap({ scope });
     if (disposeBootstrap) disposers.push(disposeBootstrap);
     if (session.signal.aborted) throw abortError();
 
     const controller = await import('../pages/upload-review/upload-review-controller');
-    const disposeController = controller.mountUploadReviewController({ scope, target: String(query.target || '') });
+    const disposeController = controller.mountUploadReviewController({ scope });
     if (disposeController) disposers.push(disposeController);
     if (session.signal.aborted) throw abortError();
 

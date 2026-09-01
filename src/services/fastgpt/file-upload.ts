@@ -1,6 +1,7 @@
 // FastGPT 文件上传服务：presign + PUT + file_url 消息片段。
 
 import { contentTypeOf } from '../../utils/file';
+import { isRecord } from '../../utils/coerce';
 import type {
   FastGPTConfig,
   FastGPTFilePartWithSize,
@@ -117,8 +118,4 @@ function normalizeHeaders(value: unknown): Record<string, string> | undefined {
   return Object.fromEntries(
     Object.entries(value).filter((entry): entry is [string, string] => typeof entry[1] === 'string')
   );
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

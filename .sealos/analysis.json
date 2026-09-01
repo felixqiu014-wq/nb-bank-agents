@@ -19,7 +19,9 @@
     }
   },
   "language": "node",
-  "all_languages": ["node"],
+  "all_languages": [
+    "node"
+  ],
   "framework": "vue/vite",
   "package_manager": "npm",
   "port": 8080,
@@ -48,5 +50,5 @@
   },
   "has_dockerfile": true,
   "complexity_tier": "L1",
-  "image_ref": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260818-141449"
+  "image_ref": "ghcr.io/felixqiu014-wq/nb-bank-agents:20260827-202921"
 }

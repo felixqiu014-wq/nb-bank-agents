@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/service/fastgpt-field-annotation-output.schema.json",
+  "title": "FastGPTFieldAnnotationServiceOutput",
+  "description": "fastgpt.fieldAnnotation 服务 execute 的返回值契约。execute 返回从 SSE 事件中提取的 schema（形状取决于工作流事件，可能为对象、数组或 null），属于运行时松散输出，不在此层固定结构；业务输出的校验在 payload/field-annotation-output.schema.json（AI 应产出 field_mapping_collection 外壳）。",
+  "type": ["object", "array", "null"]
+}

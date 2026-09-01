@@ -10,6 +10,7 @@ interface EChartsInstance {
 
 interface EChartsGlobal {
   init(element: HTMLElement): EChartsInstance;
+  getInstanceByDom(element: HTMLElement): EChartsInstance | undefined;
 }
 
 interface XlsxGlobal {

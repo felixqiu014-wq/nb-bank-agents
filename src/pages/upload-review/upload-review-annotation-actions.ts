@@ -3,9 +3,18 @@
 
 import {
   streamFieldAnnotation,
+  streamImageFieldExtraction,
   resolveAnnotationConfig
 } from '../../services/fastgpt/field-annotation.service';
-import type { FastGPTSseEvent } from '../../types/fastgpt';
+import {
+  findFieldMappingCollection,
+  normalizeFieldMappingSchema,
+  findFieldExtractionCollection,
+  normalizeFieldExtractionCollection,
+  type FieldMappingCollection,
+  type FieldExtractionCollection
+} from '../../services/fastgpt/schema-collection';
+import type { FastGPTFilePart, FastGPTSseEvent } from '../../types/fastgpt';
 import { cleanText } from '../../utils/text';
 import { resolveMetadataTag } from '../../utils/metadata-tag';
 import { metadataRegistry } from '../../services/metadata/metadata-registry';
@@ -81,8 +90,10 @@ export interface UnmappedField {
 }
 
 export interface FieldAnnotationPayload {
-  type: 'field_annotation';
-  action: 'annotate_current_table' | 'ask';
+  type: 'field_annotation' | 'image_field_annotation';
+  action: 'annotate_current_table' | 'annotate_current_field' | 'extract_image_fields' | 'ask';
+  sourceKind?: 'table' | 'document' | 'image';
+  sourceId?: string;
   target: string;
   tableId?: string;
   filename?: string;
@@ -90,6 +101,7 @@ export interface FieldAnnotationPayload {
   question?: string;
   col?: number;
   columns: AnnotationTableColumn[];
+  annotations?: Array<Record<string, unknown>>;
   [key: string]: unknown;
 }
 
@@ -108,15 +120,14 @@ export interface UploadReviewAnnotationDeps {
   getTagLabelByKey: (key: string) => string;
   markActiveColumn: (table?: HTMLTableElement | null) => void;
   setLowConfidenceBadge: (input: HTMLInputElement, show: boolean) => void;
+  /** 未能识别列的“保留原始标签 + 小字徽标”能力（__ignore__ 列导出时跳过）。 */
+  setIgnoreBadge?: (input: HTMLInputElement, show: boolean) => void;
   loadFieldTagGroups?: () => MetadataTagGroup[];
 }
 
 interface AnnotationStreamOptions {
   signal?: AbortSignal;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
+  documentContext?: string;
 }
 
 function tableCandidates(target: string): MetadataTable[] {
@@ -124,7 +135,9 @@ function tableCandidates(target: string): MetadataTable[] {
 }
 
 function schemaColumns(schema: FieldAnnotationSchema): AnnotationColumn[] {
-  if (Array.isArray(schema.columns)) return schema.columns;
+  // service 归一化后顶层 columns 可能为空数组（真实列在 schemas[0].columns）：
+  // 只有非空才优先，避免空数组吞掉有效列。
+  if (Array.isArray(schema.columns) && schema.columns.length) return schema.columns;
   return Array.isArray(schema.schemas) ? schema.schemas[0]?.columns || [] : [];
 }
 
@@ -137,36 +150,12 @@ function getAnnotationConfig() {
   };
 }
 
-function normalizeSchema(value: unknown): FieldAnnotationSchema | null {
-  if (!isRecord(value)) return null;
-  const columns = Array.isArray(value.columns)
-    ? value.columns.filter(isRecord) as AnnotationColumn[]
-    : undefined;
-  const schemas = Array.isArray(value.schemas)
-    ? value.schemas.filter(isRecord).map(item => ({
-        ...item,
-        columns: Array.isArray(item.columns)
-          ? item.columns.filter(isRecord) as AnnotationColumn[]
-          : []
-      }))
-    : undefined;
-  const reviewFields = Array.isArray(value.reviewFields)
-    ? value.reviewFields
-      .filter(isRecord)
-      .map(item => ({
-        ...item,
-        columnIndex: Number(item.columnIndex)
-      }))
-      .filter(item => Number.isInteger(item.columnIndex)) as AnnotationReviewField[]
-    : [];
-  return {
-    ...value,
-    templateType: typeof value.templateType === 'string' ? value.templateType : undefined,
-    schemaVersion: typeof value.schemaVersion === 'string' ? value.schemaVersion : undefined,
-    columns,
-    schemas,
-    reviewFields
-  };
+/**
+ * 统一解码结果的页面类型适配：helper 返回的通用 Record 外壳（FieldMappingCollection）
+ * 转成页面结构化字段类型 FieldAnnotationSchema。运行时结构一致，仅静态类型收窄。
+ */
+function toAnnotationSchema(value: FieldMappingCollection | null): FieldAnnotationSchema | null {
+  return value ? (value as FieldAnnotationSchema) : null;
 }
 
 export function createUploadReviewAnnotationActions(deps: UploadReviewAnnotationDeps) {
@@ -285,86 +274,12 @@ export function createUploadReviewAnnotationActions(deps: UploadReviewAnnotation
       || /"templateType"\s*:\s*"field_mapping_collection"/.test(textValue);
   }
 
-  function findSchemaFromText(value = ''): FieldAnnotationSchema | null {
-    const raw = String(value || '').trim();
-    if (!raw || !raw.includes('field_mapping_collection')) return null;
-    const candidates = [raw];
-    const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
-    if (fenced) candidates.unshift(fenced[1].trim());
-    for (let start = raw.indexOf('{'); start >= 0; start = raw.indexOf('{', start + 1)) {
-      let depth = 0;
-      let inString = false;
-      let escape = false;
-      for (let index = start; index < raw.length; index += 1) {
-        const char = raw[index];
-        if (escape) { escape = false; continue; }
-        if (char === '\\') { escape = true; continue; }
-        if (char === '"') { inString = !inString; continue; }
-        if (inString) continue;
-        if (char === '{') depth += 1;
-        if (char === '}') depth -= 1;
-        if (depth === 0) {
-          candidates.unshift(raw.slice(start, index + 1));
-          break;
-        }
-      }
-    }
-    for (const candidate of candidates) {
-      try {
-        const parsed: unknown = JSON.parse(candidate);
-        const found = findSchemaFromEvent(parsed);
-        if (found) return found;
-      } catch {
-        // 继续尝试下一个候选。
-      }
-    }
-    return null;
-  }
-
+  /**
+   * 统一解码入口：委托 schema-collection 的 field_mapping_collection 解码 + 归一 helper，
+   * 与机器人（document_metadata_collection）共用同一套外壳查找/归一化约定。
+   */
   function findSchemaFromEvent(event: unknown): FieldAnnotationSchema | null {
-    const visited = new Set<object>();
-    const scan = (value: unknown): FieldAnnotationSchema | null => {
-      if (!value) return null;
-      if (typeof value === 'string') {
-        if (!value.includes('field_mapping_collection')) return null;
-        try {
-          return scan(JSON.parse(value) as unknown);
-        } catch {
-          return findSchemaFromText(value);
-        }
-      }
-      if (typeof value !== 'object' || visited.has(value)) return null;
-      visited.add(value);
-      if (Array.isArray(value)) {
-        for (const item of value) {
-          const found = scan(item);
-          if (found) return found;
-        }
-        return null;
-      }
-      const record = value as Record<string, unknown>;
-      if (record.templateType === 'field_mapping_collection') return normalizeSchema(record);
-      if (isRecord(record.schema) && record.schema.templateType === 'field_mapping_collection') {
-        return normalizeSchema(record.schema);
-      }
-      if (isRecord(record.cybchsQC) && record.cybchsQC.templateType === 'field_mapping_collection') {
-        return normalizeSchema(record.cybchsQC);
-      }
-      const priorityKeys = [
-        'cybchsQC', 'schema', 'pluginOutput', 'customOutputs', 'updateVarResult',
-        'tool', 'responseData', 'childrenResponses'
-      ];
-      for (const key of priorityKeys) {
-        const found = scan(record[key]);
-        if (found) return found;
-      }
-      for (const child of Object.values(record)) {
-        const found = scan(child);
-        if (found) return found;
-      }
-      return null;
-    };
-    return scan(event);
+    return toAnnotationSchema(normalizeFieldMappingSchema(findFieldMappingCollection(event)));
   }
 
   function listUnmappedFields(): UnmappedField[] {
@@ -436,6 +351,53 @@ export function createUploadReviewAnnotationActions(deps: UploadReviewAnnotation
     deps.setLowConfidenceBadge(input, true);
   }
 
+  /**
+   * 人工应用有效标签：把「AI 未人工处理」字段（ai-review / ai-empty）标记为已人工处理。
+   * - 仅当 key 为有效前端元字段（非空、非 __ignore__、非 field_NNN 占位）时才清除待确认
+   *   状态（fail-closed：占位/无效 key 不清除，避免把未处理当人工确认）；
+   * - 成功：写回映射（setMappingInput）、清除 ai-review/ai-empty、清 title、移除低置信徽标。
+   * 语义对齐 ai-result-components-contract.md §3.2 AiFieldValue.editable
+   * （人工可修订，修订后重新确认；未处理字段不得绕过确认门禁）。
+   */
+  function applyFieldTagByHuman(
+    input: HTMLInputElement | null | undefined,
+    key: string,
+    label = ''
+  ): boolean {
+    if (!input) return false;
+    const normalizedKey = String(key || '').trim();
+    if (!normalizedKey || normalizedKey === '__ignore__' || /^field_\d+$/i.test(normalizedKey)) {
+      return false;
+    }
+    deps.setMappingInput(input, normalizedKey, label || deps.getTagLabelByKey(normalizedKey));
+    input.classList.remove('ai-review', 'ai-empty');
+    input.title = '';
+    deps.setLowConfidenceBadge(input, false);
+    deps.setIgnoreBadge?.(input, false);
+    return true;
+  }
+
+  /**
+   * 人工编辑清除绑定（委托）：scope 内 .key-input 输入非空有效内容即视为人工处理，
+   * 清除该字段 ai-review/ai-empty 与低置信徽标。返回解除函数。
+   * 页面 #reviewContent 已由 flow-actions 自动接线（bindManualReviewClear），
+   * 本函数供测试与其他宿主复用同一语义。
+   */
+  function bindFieldManualEditClear(scope: ParentNode = document): () => void {
+    const handler = (event: Event): void => {
+      const input = event.target;
+      if (!(input instanceof HTMLInputElement) || !input.classList.contains('key-input')) return;
+      if (!input.classList.contains('ai-review') && !input.classList.contains('ai-empty')) return;
+      const value = input.value.trim();
+      if (!value || /^field_\d+$/i.test(value)) return;
+      input.classList.remove('ai-review', 'ai-empty');
+      input.title = '';
+      deps.setLowConfidenceBadge(input, false);
+    };
+    scope.addEventListener('input', handler, true);
+    return () => scope.removeEventListener('input', handler, true);
+  }
+
   function applySchemaToActiveTable(schema: FieldAnnotationSchema): { appliedCount: number } {
     const table = deps.getActiveTable();
     const columns = schemaColumns(schema);
@@ -450,6 +412,7 @@ export function createUploadReviewAnnotationActions(deps: UploadReviewAnnotation
       input.classList.remove('ai-review', 'ai-empty');
       input.title = '';
       deps.setLowConfidenceBadge(input, false);
+      deps.setIgnoreBadge?.(input, false);
     });
     let appliedCount = 0;
     columns.forEach(column => {
@@ -464,7 +427,10 @@ export function createUploadReviewAnnotationActions(deps: UploadReviewAnnotation
         || (Number.isFinite(confidence) && confidence < 0.6)
       );
       if (resolved.key === '__ignore__') {
-        deps.setMappingInput(input, '__ignore__', '__ignore__');
+        // AI 判定该列为无用列：保留原始标签（不覆盖），dataset.key 置 __ignore__（导出跳过），
+        // 旁边加“未能识别”小字提示，避免用户误以为字段丢失。
+        deps.setMappingInput(input, '__ignore__', cleanText(column.name || column.sourceHeader || input.value || tag || '__ignore__'));
+        deps.setIgnoreBadge?.(input, true);
         appliedCount += 1;
       } else if (resolved.matched) {
         deps.setMappingInput(input, resolved.key, resolved.label || tag);
@@ -505,12 +471,55 @@ export function createUploadReviewAnnotationActions(deps: UploadReviewAnnotation
         tableCount: payload.columns.length
       },
       findSchemaFromEvent: event => findSchemaFromEvent(event),
-      shouldSkipDelta: looksLikeSchemaDelta,
+      // 对话窗口必须能看到流式输出。结构化双协议结果由服务层适配，不能在这里把所有 delta 吞掉。
       onText
     });
-    const normalized = normalizeSchema(schema);
+    const normalized = toAnnotationSchema(normalizeFieldMappingSchema(schema));
     if (normalized) applySchemaToActiveTable(normalized);
     return normalized;
+  }
+
+  async function callImageFieldExtractionStream(
+    image: File | File[] | FastGPTFilePart[],
+    sourceId: string,
+    onText: (delta: string) => void = () => {},
+    { signal, documentContext }: AnnotationStreamOptions = {}
+  ): Promise<FieldExtractionCollection | null> {
+    const config = getAnnotationConfig();
+    if (!config) throw new Error('未加载字段标注配置，请检查 config/fastgpt-ai-annotation-config.js 或 config/fastgpt-config.js');
+    const localImages = Array.isArray(image) && (
+      image.length === 0 || (typeof File !== 'undefined' && image[0] instanceof File)
+    )
+      ? image as File[]
+      : undefined;
+    const files = Array.isArray(image) && !localImages ? image as FastGPTFilePart[] : undefined;
+    const filename = localImages?.[0]?.name || files?.[0]?.name
+      || (typeof File !== 'undefined' && image instanceof File ? image.name : '');
+    if (!filename || (Array.isArray(image) && !image.length)) throw new Error('图片视图没有可发送的图片 URL');
+    const payload = {
+      type: 'image_field_annotation' as const,
+      action: 'extract_image_fields' as const,
+      sourceKind: 'image' as const,
+      sourceId: sourceId || filename,
+      filename,
+      target: deps.getReviewTarget(),
+      documentContext: documentContext || undefined
+    };
+    const result = await streamImageFieldExtraction({
+      payload,
+      ...(files ? { files } : localImages ? { images: localImages } : { image: image as File }),
+      chatId: config.chatId,
+      variables: {
+        source: 'upload-review-image-field-extraction',
+        sourceId: payload.sourceId,
+        filename: payload.filename,
+        imageCount: files?.length || 1
+      },
+      findSchemaFromEvent: event => normalizeFieldExtractionCollection(findFieldExtractionCollection(event)),
+      onText,
+      signal
+    });
+    return normalizeFieldExtractionCollection(result);
   }
 
   async function callFieldAnnotationStream(
@@ -537,7 +546,13 @@ export function createUploadReviewAnnotationActions(deps: UploadReviewAnnotation
       onText,
       signal
     });
-    return normalizeSchema(schema);
+    // fail-closed：API 成功但流结束仍未解码到 field_mapping_collection 外壳时显式失败，
+    // 不得把 null 当成成功业务结果返回给页面。
+    const normalized = toAnnotationSchema(normalizeFieldMappingSchema(schema));
+    if (!normalized) {
+      throw new Error('未从工作流事件中解码到 field_mapping_collection schema');
+    }
+    return normalized;
   }
 
   return {
@@ -551,6 +566,9 @@ export function createUploadReviewAnnotationActions(deps: UploadReviewAnnotation
     applySchemaToActiveTable,
     callGuideQuestionStream,
     callFieldAnnotationStream,
-    inferTableIdFromSchema
+    callImageFieldExtractionStream,
+    inferTableIdFromSchema,
+    applyFieldTagByHuman,
+    bindFieldManualEditClear
   };
 }

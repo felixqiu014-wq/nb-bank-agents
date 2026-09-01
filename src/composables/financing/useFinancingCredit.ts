@@ -17,6 +17,7 @@ interface FinancingCreditOptions {
 
 export interface FinancingCreditController {
   renderCredit: () => void;
+  renderCreditSummary: () => void;
   onCreditEdit: (event: Event) => void;
   onCreditClick: (event: Event) => void;
   addBank: () => void;
@@ -47,12 +48,10 @@ export function useFinancingCredit({
     if (!summary.value || !bankList.value) return;
     const creditSummary = store.getCreditSummary();
     const rows = creditSummary.rows || [];
-    const currencies = [...new Set(rows.map(row => row.ccy || '--'))].join(' / ') || '--';
-    const nextEnd = rows.map(row => row.creditEnd).filter(Boolean).sort()[0] || '--';
+    // 按修改意见 0810「币种不要」：摘要不展示币种与最近到期日。
     summary.value.innerHTML = sanitizeDomTemplateHtml(`
     <div class="credit-summary-item"><span>授信机构</span><b>${creditSummary.count} 家</b></div>
-    <div class="credit-summary-item"><span>授信额度</span><b>${fmt(creditSummary.total)} 万</b></div>
-    <div class="credit-summary-item"><span>币种 / 最近到期</span><b title="${cellText(`${currencies} · ${nextEnd}`)}">${cellText(`${currencies} · ${nextEnd}`)}</b></div>`);
+    <div class="credit-summary-item"><span>授信额度</span><b>${fmt(creditSummary.total)} 万</b></div>`);
     bankList.value.innerHTML = sanitizeDomTemplateHtml(rows.length
       ? rows.map(row => `<div class="credit-bank-item"><span title="${cellText(row.creditBank || '--')}">${cellText(row.creditBank || '--')}</span><b>${fmt(parseNum(row.creditLimit))}</b><small>${cellText(row.creditStart || '--')} → ${cellText(row.creditEnd || '--')} · ${cellText(row.guarantee || '--')}</small></div>`).join('')
       : '<div class="credit-summary-note">暂无授信明细，请新增或上传数据。</div>');
@@ -93,7 +92,7 @@ export function useFinancingCredit({
 
   function addBank(): void {
     const result = addCredit(store, 0);
-    toast(result.ok ? '已新增授信机构，请编辑完整的 9 个模板字段' : result.message);
+    toast(result.ok ? '已新增授信机构，请编辑完整的 17 个模板字段' : result.message);
   }
 
   function overwriteCredit(): void {
@@ -125,6 +124,7 @@ export function useFinancingCredit({
 
   return {
     renderCredit,
+    renderCreditSummary,
     onCreditEdit,
     onCreditClick,
     addBank,

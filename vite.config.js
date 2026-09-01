@@ -11,8 +11,8 @@ export default defineConfig(({ mode }) => {
     server: {
       host: env.HOST || '127.0.0.1',
       port: Number(env.PORT || 5173),
-      // 放行 Sealos devbox 公网域名（sealoshzh.site 子域），避免 Vite 的 host 校验拦截
-      allowedHosts: ['.sealoshzh.site'],
+      // sealos devbox 动态域名访问，允许任意 Host（开发环境）
+      allowedHosts: true,
       proxy: {
         '/api/fastgpt/chat/completions': {
           target: fastgptBaseUrl,
@@ -25,6 +25,18 @@ export default defineConfig(({ mode }) => {
           }
         },
         '/api/core/chat/file': {
+          target: fastgptBaseUrl,
+          changeOrigin: true,
+          configure: proxy => {
+            proxy.on('proxyReq', proxyReq => {
+              if (fastgptApiKey) proxyReq.setHeader('Authorization', `Bearer ${fastgptApiKey}`);
+            });
+          }
+        },
+        // FastGPT 文件读取代理（/api/system/file/d/{fileId}）：S3 预签名约 5 分钟过期，
+        // 过期后匿名直连必 500(unAuthFile)；走本代理由 dev server 注入 Bearer key 续命。
+        // 密钥只在 vite 进程内，不进前端产物。
+        '/api/system/file': {
           target: fastgptBaseUrl,
           changeOrigin: true,
           configure: proxy => {

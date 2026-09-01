@@ -1,0 +1,845 @@
+{
+  "version": 3,
+  "fixtureVersion": "1.0.0",
+  "metadataVersion": "0.1.0",
+  "target": "bill",
+  "confirmedAt": "2026-08-17T09:00:00.000Z",
+  "baselineDate": "2026-08-17",
+  "files": [
+    {
+      "fileIndex": 0,
+      "uploadId": "fixture-bill-billLedger",
+      "slotId": "bill-ledger",
+      "slotLabel": "历史票据台账",
+      "tableId": "billLedger",
+      "fileName": "01-应收票据台账-202608.xlsx",
+      "sheets": [
+        {
+          "sheetIndex": 0,
+          "sheetName": "票据台账",
+          "recordCount": 18
+        }
+      ]
+    }
+  ],
+  "tables": [
+    {
+      "tableIndex": 0,
+      "fileIndex": 0,
+      "sheetIndex": 0,
+      "uploadId": "fixture-bill-billLedger",
+      "slotId": "bill-ledger",
+      "slotLabel": "历史票据台账",
+      "tableId": "billLedger",
+      "fileName": "01-应收票据台账-202608.xlsx",
+      "sheetName": "票据台账",
+      "mappings": [
+        {
+          "columnIndex": 0,
+          "sourceHeader": "持票主体",
+          "label": "持票主体",
+          "key": "holder",
+          "type": "string",
+          "requirement": "required"
+        },
+        {
+          "columnIndex": 1,
+          "sourceHeader": "票据类型",
+          "label": "票据类型",
+          "key": "billType",
+          "type": "string",
+          "requirement": "required"
+        },
+        {
+          "columnIndex": 2,
+          "sourceHeader": "票据号码",
+          "label": "票据号码",
+          "key": "billNo",
+          "type": "string",
+          "requirement": "required"
+        },
+        {
+          "columnIndex": 3,
+          "sourceHeader": "票面金额(元)",
+          "label": "票面金额(元)",
+          "key": "amount",
+          "type": "number",
+          "requirement": "required"
+        },
+        {
+          "columnIndex": 4,
+          "sourceHeader": "出票日期",
+          "label": "出票日期",
+          "key": "issueDate",
+          "type": "date",
+          "requirement": "required"
+        },
+        {
+          "columnIndex": 5,
+          "sourceHeader": "到期日期",
+          "label": "到期日期",
+          "key": "dueDate",
+          "type": "date",
+          "requirement": "required"
+        },
+        {
+          "columnIndex": 6,
+          "sourceHeader": "出票人全称",
+          "label": "出票人全称",
+          "key": "drawerName",
+          "type": "string"
+        },
+        {
+          "columnIndex": 7,
+          "sourceHeader": "出票人账号",
+          "label": "出票人账号",
+          "key": "drawerAccount",
+          "type": "string"
+        },
+        {
+          "columnIndex": 8,
+          "sourceHeader": "出票人开户银行",
+          "label": "出票人开户银行",
+          "key": "drawerBank",
+          "type": "string"
+        },
+        {
+          "columnIndex": 9,
+          "sourceHeader": "收款人全称",
+          "label": "收款人全称",
+          "key": "payeeName",
+          "type": "string"
+        },
+        {
+          "columnIndex": 10,
+          "sourceHeader": "收款人账号",
+          "label": "收款人账号",
+          "key": "payeeAccount",
+          "type": "string"
+        },
+        {
+          "columnIndex": 11,
+          "sourceHeader": "承兑人",
+          "label": "承兑人",
+          "key": "acceptorName",
+          "type": "string"
+        },
+        {
+          "columnIndex": 12,
+          "sourceHeader": "承兑人开户行",
+          "label": "承兑人开户行",
+          "key": "acceptorBank",
+          "type": "string"
+        },
+        {
+          "columnIndex": 13,
+          "sourceHeader": "收票日期",
+          "label": "收票日期",
+          "key": "receiveDate",
+          "type": "date"
+        },
+        {
+          "columnIndex": 14,
+          "sourceHeader": "关联业务单号",
+          "label": "关联业务单号",
+          "key": "bizOrderNo",
+          "type": "string"
+        },
+        {
+          "columnIndex": 15,
+          "sourceHeader": "票据状态",
+          "label": "票据状态",
+          "key": "status",
+          "type": "string",
+          "requirement": "required"
+        },
+        {
+          "columnIndex": 16,
+          "sourceHeader": "处理方式",
+          "label": "处理方式",
+          "key": "handleMethod",
+          "type": "string"
+        },
+        {
+          "columnIndex": 17,
+          "sourceHeader": "备注",
+          "label": "备注",
+          "key": "remark",
+          "type": "string"
+        }
+      ],
+      "records": [
+        {
+          "holder": "集团本级",
+          "billType": "bank",
+          "billNo": "51023354075072026030300005218",
+          "imageUrl": "/data/fixtures/bill/images/bill-001.jpg",
+          "imageLabel": "票据影像-20260817",
+          "amount": 500000,
+          "issueDate": "2026-03-03",
+          "dueDate": "2026-09-03",
+          "drawerName": "桐昆集团股份有限公司",
+          "drawerAccount": "1204075009045004248",
+          "drawerBank": "中国工商银行股份有限公司桐乡支行",
+          "payeeName": "嘉兴石化有限公司",
+          "payeeAccount": "1204075019000107920",
+          "acceptorName": "中国工商银行股份有限公司桐乡支行",
+          "acceptorBank": "中国工商银行股份有限公司桐乡支行",
+          "receiveDate": "2026-03-05",
+          "bizOrderNo": "SO-2026-0188",
+          "status": "holding",
+          "handleMethod": "持有待到期",
+          "remark": "",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-03-05",
+              "action": "收票登记",
+              "by": "吴跃"
+            }
+          ]
+        },
+        {
+          "holder": "集团本级",
+          "billType": "bank",
+          "billNo": "51045000883122026022000003377",
+          "amount": 1200000,
+          "issueDate": "2026-02-20",
+          "dueDate": "2026-08-20",
+          "drawerName": "浙江恒逸石化有限公司",
+          "drawerAccount": "3301010122801001",
+          "drawerBank": "中国银行股份有限公司萧山支行",
+          "payeeName": "集团本级",
+          "payeeAccount": "3901580004001",
+          "acceptorName": "中国银行股份有限公司萧山支行",
+          "acceptorBank": "中国银行股份有限公司萧山支行",
+          "receiveDate": "2026-02-23",
+          "bizOrderNo": "SO-2026-0096",
+          "status": "holding",
+          "handleMethod": "持有待到期",
+          "remark": "临近到期，已预约托收",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-02-23",
+              "action": "收票登记",
+              "by": "吴跃"
+            }
+          ]
+        },
+        {
+          "holder": "A子公司",
+          "billType": "bank",
+          "billNo": "53013320114552026031500008841",
+          "imageUrl": "/data/fixtures/bill/images/bill-002.jpg",
+          "imageLabel": "票据影像-20260817",
+          "amount": 800000,
+          "issueDate": "2026-03-15",
+          "dueDate": "2026-08-15",
+          "drawerName": "宁波海天精工股份有限公司",
+          "drawerAccount": "3901582200771",
+          "drawerBank": "中国建设银行宁波北仑支行",
+          "payeeName": "A子公司",
+          "payeeAccount": "3901586602119",
+          "acceptorName": "中国建设银行宁波北仑支行",
+          "acceptorBank": "中国建设银行宁波北仑支行",
+          "receiveDate": "2026-03-18",
+          "bizOrderNo": "SO-2026-0117",
+          "status": "paid",
+          "handleMethod": "持有待到期",
+          "collectionDate": "2026-08-10",
+          "paidDate": "2026-08-15",
+          "remark": "到期托收已入账",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "flowLog": [
+            {
+              "at": "2026-03-18",
+              "action": "收票登记",
+              "by": "吴跃"
+            },
+            {
+              "at": "2026-08-10",
+              "action": "发起托收",
+              "by": "吴跃"
+            },
+            {
+              "at": "2026-08-15",
+              "action": "兑付入账",
+              "by": "系统"
+            }
+          ]
+        },
+        {
+          "holder": "B子公司",
+          "billType": "bank",
+          "billNo": "51050009122332026051000001165",
+          "imageUrl": "/data/fixtures/bill/images/bill-003.jpg",
+          "imageLabel": "票据影像-20260817",
+          "amount": 2000000,
+          "issueDate": "2026-05-10",
+          "dueDate": "2026-11-10",
+          "drawerName": "万华化学集团股份有限公司",
+          "drawerAccount": "3700166005521",
+          "drawerBank": "中国建设银行烟台分行",
+          "payeeName": "B子公司",
+          "payeeAccount": "3901588803412",
+          "acceptorName": "中国建设银行烟台分行",
+          "acceptorBank": "中国建设银行烟台分行",
+          "receiveDate": "2026-05-12",
+          "bizOrderNo": "SO-2026-0241",
+          "status": "holding",
+          "handleMethod": "持有待到期",
+          "remark": "",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-05-12",
+              "action": "收票登记",
+              "by": "陈蕾"
+            }
+          ]
+        },
+        {
+          "holder": "A子公司",
+          "billType": "bank",
+          "billNo": "53310109900882026011200005523",
+          "imageUrl": "/data/fixtures/bill/images/bill-002.jpg",
+          "imageLabel": "票据影像-20260817",
+          "amount": 600000,
+          "issueDate": "2026-01-12",
+          "dueDate": "2026-07-12",
+          "drawerName": "江苏沙钢集团有限公司",
+          "drawerAccount": "3205018802211",
+          "drawerBank": "中国农业银行张家港支行",
+          "payeeName": "A子公司",
+          "payeeAccount": "3901586602119",
+          "acceptorName": "中国农业银行张家港支行",
+          "acceptorBank": "中国农业银行张家港支行",
+          "receiveDate": "2026-01-15",
+          "bizOrderNo": "SO-2026-0031",
+          "status": "discounted",
+          "handleMethod": "贴现",
+          "discountDate": "2026-04-01",
+          "discountBank": "宁波银行股份有限公司",
+          "remark": "贴现率 2.15%",
+          "endorser": "",
+          "endorsee": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-01-15",
+              "action": "收票登记",
+              "by": "吴跃"
+            },
+            {
+              "at": "2026-04-01",
+              "action": "办理贴现",
+              "by": "吴跃"
+            }
+          ]
+        },
+        {
+          "holder": "集团本级",
+          "billType": "bank",
+          "billNo": "54020318877662026020500002996",
+          "amount": 450000,
+          "issueDate": "2026-02-05",
+          "dueDate": "2026-08-05",
+          "drawerName": "山东魏桥创业集团有限公司",
+          "drawerAccount": "3709015544128",
+          "drawerBank": "齐商银行滨州支行",
+          "payeeName": "集团本级",
+          "payeeAccount": "3901580004001",
+          "acceptorName": "齐商银行滨州支行",
+          "acceptorBank": "齐商银行滨州支行",
+          "receiveDate": "2026-02-08",
+          "bizOrderNo": "SO-2026-0072",
+          "status": "overdue",
+          "handleMethod": "持有待到期",
+          "remark": "托收未到账，已发催收函",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-02-08",
+              "action": "收票登记",
+              "by": "吴跃"
+            },
+            {
+              "at": "2026-08-06",
+              "action": "标记逾期",
+              "by": "系统"
+            }
+          ]
+        },
+        {
+          "holder": "B子公司",
+          "billType": "bank",
+          "billNo": "51080712233442026060100007785",
+          "imageUrl": "/data/fixtures/bill/images/bill-003.jpg",
+          "imageLabel": "票据影像-20260817",
+          "amount": 750000,
+          "issueDate": "2026-06-01",
+          "dueDate": "2026-12-01",
+          "drawerName": "恒力石化股份有限公司",
+          "drawerAccount": "2104057701298",
+          "drawerBank": "浦发银行大连分行",
+          "payeeName": "B子公司",
+          "payeeAccount": "3901588803412",
+          "acceptorName": "浦发银行大连分行",
+          "acceptorBank": "浦发银行大连分行",
+          "receiveDate": "2026-06-03",
+          "bizOrderNo": "SO-2026-0279",
+          "status": "endorsed",
+          "handleMethod": "背书转让",
+          "endorser": "B子公司",
+          "endorsee": "浙江荣盛控股集团有限公司",
+          "remark": "背书支付原料款",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-06-03",
+              "action": "收票登记",
+              "by": "陈蕾"
+            },
+            {
+              "at": "2026-07-15",
+              "action": "背书转让",
+              "by": "陈蕾"
+            }
+          ]
+        },
+        {
+          "holder": "集团本级",
+          "billType": "bank",
+          "billNo": "51020351100992026022800004129",
+          "imageUrl": "/data/fixtures/bill/images/bill-001.jpg",
+          "imageLabel": "票据影像-20260817",
+          "amount": 1500000,
+          "issueDate": "2026-02-28",
+          "dueDate": "2026-08-28",
+          "drawerName": "荣盛石化股份有限公司",
+          "drawerAccount": "3301099117745",
+          "drawerBank": "中国工商银行杭州萧山支行",
+          "payeeName": "集团本级",
+          "payeeAccount": "3901580004001",
+          "acceptorName": "中国工商银行杭州萧山支行",
+          "acceptorBank": "中国工商银行杭州萧山支行",
+          "receiveDate": "2026-03-02",
+          "bizOrderNo": "SO-2026-0103",
+          "status": "collected",
+          "handleMethod": "持有待到期",
+          "collectionDate": "2026-08-10",
+          "remark": "托收在途",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-03-02",
+              "action": "收票登记",
+              "by": "吴跃"
+            },
+            {
+              "at": "2026-08-10",
+              "action": "发起托收",
+              "by": "吴跃"
+            }
+          ]
+        },
+        {
+          "holder": "A子公司",
+          "billType": "commercial",
+          "billNo": "69074520000242026032600051788",
+          "amount": 50000,
+          "issueDate": "2026-03-26",
+          "dueDate": "2026-09-26",
+          "drawerName": "广东海信冰箱营销股份有限公司",
+          "drawerAccount": "99623000000110164265",
+          "drawerBank": "海信集团财务有限公司",
+          "payeeName": "A子公司",
+          "payeeAccount": "99623038000110189921",
+          "acceptorName": "广东海信冰箱营销股份有限公司",
+          "acceptorBank": "海信集团财务有限公司",
+          "receiveDate": "2026-03-28",
+          "bizOrderNo": "SO-2026-0154",
+          "status": "holding",
+          "handleMethod": "持有待到期",
+          "remark": "商承，关注承兑人资信",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-03-28",
+              "action": "收票登记",
+              "by": "吴跃"
+            }
+          ]
+        },
+        {
+          "holder": "集团本级",
+          "billType": "commercial",
+          "billNo": "63081102219002026041500002296",
+          "amount": 300000,
+          "issueDate": "2026-04-15",
+          "dueDate": "2026-10-15",
+          "drawerName": "美的集团楼宇科技事业部",
+          "drawerAccount": "4405013300871",
+          "drawerBank": "中国建设银行佛山顺德支行",
+          "payeeName": "集团本级",
+          "payeeAccount": "3901580004001",
+          "acceptorName": "美的集团股份有限公司",
+          "acceptorBank": "中国建设银行佛山顺德支行",
+          "receiveDate": "2026-04-17",
+          "bizOrderNo": "SO-2026-0195",
+          "status": "holding",
+          "handleMethod": "持有待到期",
+          "remark": "",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-04-17",
+              "action": "收票登记",
+              "by": "吴跃"
+            }
+          ]
+        },
+        {
+          "holder": "B子公司",
+          "billType": "commercial",
+          "billNo": "61103304455662026012000006115",
+          "amount": 220000,
+          "issueDate": "2026-01-20",
+          "dueDate": "2026-07-20",
+          "drawerName": "格力电器（武汉）有限公司",
+          "drawerAccount": "4205017702136",
+          "drawerBank": "交通银行武汉东湖支行",
+          "payeeName": "B子公司",
+          "payeeAccount": "3901588803412",
+          "acceptorName": "珠海格力电器股份有限公司",
+          "acceptorBank": "交通银行珠海分行",
+          "receiveDate": "2026-01-23",
+          "bizOrderNo": "SO-2026-0048",
+          "status": "paid",
+          "handleMethod": "持有待到期",
+          "collectionDate": "2026-07-15",
+          "paidDate": "2026-07-20",
+          "remark": "",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "flowLog": [
+            {
+              "at": "2026-01-23",
+              "action": "收票登记",
+              "by": "陈蕾"
+            },
+            {
+              "at": "2026-07-15",
+              "action": "发起托收",
+              "by": "陈蕾"
+            },
+            {
+              "at": "2026-07-20",
+              "action": "兑付入账",
+              "by": "系统"
+            }
+          ]
+        },
+        {
+          "holder": "A子公司",
+          "billType": "commercial",
+          "billNo": "65521003344772026021000001862",
+          "imageUrl": "/data/fixtures/bill/images/bill-002.jpg",
+          "imageLabel": "票据影像-20260817",
+          "amount": 180000,
+          "issueDate": "2026-02-10",
+          "dueDate": "2026-08-10",
+          "drawerName": "四川长虹电器股份有限公司",
+          "drawerAccount": "5108012209634",
+          "drawerBank": "中国工商银行绵阳分行",
+          "payeeName": "A子公司",
+          "payeeAccount": "3901586602119",
+          "acceptorName": "四川长虹电器股份有限公司",
+          "acceptorBank": "中国工商银行绵阳分行",
+          "receiveDate": "2026-02-13",
+          "bizOrderNo": "SO-2026-0069",
+          "status": "overdue",
+          "handleMethod": "持有待到期",
+          "remark": "商承逾期，法务已介入",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-02-13",
+              "action": "收票登记",
+              "by": "吴跃"
+            },
+            {
+              "at": "2026-08-11",
+              "action": "标记逾期",
+              "by": "系统"
+            }
+          ]
+        },
+        {
+          "holder": "B子公司",
+          "billType": "commercial",
+          "billNo": "63321667788992026052500003740",
+          "amount": 420000,
+          "issueDate": "2026-05-25",
+          "dueDate": "2026-08-25",
+          "drawerName": "青岛啤酒股份有限公司",
+          "drawerAccount": "3703015507812",
+          "drawerBank": "中国农业银行青岛分行",
+          "payeeName": "B子公司",
+          "payeeAccount": "3901588803412",
+          "acceptorName": "青岛啤酒股份有限公司",
+          "acceptorBank": "中国农业银行青岛分行",
+          "receiveDate": "2026-05-27",
+          "bizOrderNo": "SO-2026-0263",
+          "status": "holding",
+          "handleMethod": "持有待到期",
+          "remark": "",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-05-27",
+              "action": "收票登记",
+              "by": "陈蕾"
+            }
+          ]
+        },
+        {
+          "holder": "集团本级",
+          "billType": "commercial",
+          "billNo": "67780990011222026061500008329",
+          "amount": 350000,
+          "issueDate": "2026-06-15",
+          "dueDate": "2026-12-15",
+          "drawerName": "比亚迪汽车工业有限公司",
+          "drawerAccount": "4403018804156",
+          "drawerBank": "中国建设银行深圳坪山支行",
+          "payeeName": "集团本级",
+          "payeeAccount": "3901580004001",
+          "acceptorName": "比亚迪股份有限公司",
+          "acceptorBank": "中国建设银行深圳坪山支行",
+          "receiveDate": "2026-06-17",
+          "bizOrderNo": "SO-2026-0290",
+          "status": "endorsed",
+          "handleMethod": "背书转让",
+          "endorser": "集团本级",
+          "endorsee": "宁波均胜电子股份有限公司",
+          "remark": "背书支付设备款",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-06-17",
+              "action": "收票登记",
+              "by": "吴跃"
+            },
+            {
+              "at": "2026-08-01",
+              "action": "背书转让",
+              "by": "吴跃"
+            }
+          ]
+        },
+        {
+          "holder": "集团本级",
+          "billType": "finance",
+          "billNo": "59075810000702026032600163101",
+          "amount": 243600,
+          "issueDate": "2026-03-26",
+          "dueDate": "2026-09-26",
+          "drawerName": "芜湖威灵电机销售有限公司",
+          "drawerAccount": "1115610123601001",
+          "drawerBank": "美的集团财务有限公司",
+          "payeeName": "集团本级",
+          "payeeAccount": "1115610122801001",
+          "acceptorName": "美的集团财务有限公司",
+          "acceptorBank": "美的集团财务有限公司",
+          "receiveDate": "2026-03-28",
+          "bizOrderNo": "SO-2026-0159",
+          "status": "holding",
+          "handleMethod": "持有待到期",
+          "remark": "",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-03-28",
+              "action": "收票登记",
+              "by": "吴跃"
+            }
+          ]
+        },
+        {
+          "holder": "A子公司",
+          "billType": "finance",
+          "billNo": "59074520000242026040300000525",
+          "amount": 500000,
+          "issueDate": "2026-04-03",
+          "dueDate": "2026-10-03",
+          "drawerName": "广东海信家电集团股份有限公司",
+          "drawerAccount": "99623000000110165500",
+          "drawerBank": "海信集团财务有限公司",
+          "payeeName": "A子公司",
+          "payeeAccount": "99623038000110189921",
+          "acceptorName": "海信集团财务有限公司",
+          "acceptorBank": "海信集团财务有限公司",
+          "receiveDate": "2026-04-06",
+          "bizOrderNo": "SO-2026-0172",
+          "status": "holding",
+          "handleMethod": "持有待到期",
+          "remark": "",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-04-06",
+              "action": "收票登记",
+              "by": "吴跃"
+            }
+          ]
+        },
+        {
+          "holder": "B子公司",
+          "billType": "finance",
+          "billNo": "59075566677882026072000001448",
+          "amount": 660000,
+          "issueDate": "2026-07-20",
+          "dueDate": "2027-01-20",
+          "drawerName": "青岛海尔空调器有限总公司",
+          "drawerAccount": "3803016602147",
+          "drawerBank": "海尔集团财务有限责任公司",
+          "payeeName": "B子公司",
+          "payeeAccount": "3901588803412",
+          "acceptorName": "海尔集团财务有限责任公司",
+          "acceptorBank": "海尔集团财务有限责任公司",
+          "receiveDate": "2026-07-22",
+          "bizOrderNo": "SO-2026-0315",
+          "status": "holding",
+          "handleMethod": "持有待到期",
+          "remark": "",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "collectionDate": "",
+          "paidDate": "",
+          "flowLog": [
+            {
+              "at": "2026-07-22",
+              "action": "收票登记",
+              "by": "陈蕾"
+            }
+          ]
+        },
+        {
+          "holder": "集团本级",
+          "billType": "finance",
+          "billNo": "59074488899002026021500006773",
+          "amount": 280000,
+          "issueDate": "2026-02-15",
+          "dueDate": "2026-08-15",
+          "drawerName": "珠海格力电器（中山）小家电制造有限公司",
+          "drawerAccount": "4402017705398",
+          "drawerBank": "格力集团财务有限责任公司",
+          "payeeName": "集团本级",
+          "payeeAccount": "3901580004001",
+          "acceptorName": "格力集团财务有限责任公司",
+          "acceptorBank": "格力集团财务有限责任公司",
+          "receiveDate": "2026-02-17",
+          "bizOrderNo": "SO-2026-0085",
+          "status": "paid",
+          "handleMethod": "持有待到期",
+          "collectionDate": "2026-08-08",
+          "paidDate": "2026-08-15",
+          "remark": "",
+          "endorser": "",
+          "endorsee": "",
+          "discountDate": "",
+          "discountBank": "",
+          "flowLog": [
+            {
+              "at": "2026-02-17",
+              "action": "收票登记",
+              "by": "吴跃"
+            },
+            {
+              "at": "2026-08-08",
+              "action": "发起托收",
+              "by": "吴跃"
+            },
+            {
+              "at": "2026-08-15",
+              "action": "兑付入账",
+              "by": "系统"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "documents": [],
+  "extractions": []
+}

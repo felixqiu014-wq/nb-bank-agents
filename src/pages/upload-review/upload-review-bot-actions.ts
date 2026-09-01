@@ -3,6 +3,7 @@
 import { sanitizeRichHtml } from '../../utils/html';
 import type { BotRuntimeLike } from '../../types/bot';
 import type { UnmappedField } from './upload-review-annotation-actions';
+import type { DecodedDocumentResult, DecodedFieldResult } from './upload-review-state';
 
 interface BotSheetInfo {
   file?: { fileName?: string };
@@ -28,6 +29,39 @@ interface BotActionsDeps {
 
 function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error || '未知错误');
+}
+
+/**
+ * 字段归一完成摘要：基于已验证 field schema 解码结果（与页面状态同源）。
+ * 统计口径：回填 = 已匹配 + 忽略；待确认 = 未匹配 / 低置信 / reviewFields；忽略单独列出。
+ */
+export function summarizeFieldAlignment(decoded: DecodedFieldResult | null | undefined): string {
+  if (!decoded) return '已完成当前表格字段归一。';
+  const { applied, review, ignore } = decoded.counts;
+  const parts = [`AI 回填 ${applied} 列`];
+  if (review) parts.push(`待确认 ${review} 列`);
+  if (ignore) parts.push(`忽略 ${ignore} 列`);
+  return `已完成当前表格字段归一：${parts.join('，')}。`;
+}
+
+/**
+ * 文档要素提取完成摘要：按 Section 渐进汇报（保留 sectionId 定位，禁止全局汇总）。
+ * 每个 Section 独立统计识别/待确认；未归属 Section 的字段单独提示人工核对。
+ */
+export function summarizeDocumentSections(decoded: DecodedDocumentResult | null | undefined): string {
+  if (!decoded) return '已完成当前文档的 Section 要素提取。';
+  const sections = decoded.sections.filter(section => section.fields.length);
+  if (!sections.length && !decoded.unscoped.length) {
+    return '已完成当前文档的 Section 要素提取：未识别到文档要素。';
+  }
+  const parts = ['已完成当前文档的 Section 要素提取：'];
+  sections.forEach(section => {
+    parts.push(`· 「${section.title}」：识别 ${section.filledCount} 条${section.reviewCount ? `，待确认 ${section.reviewCount} 条` : ''}`);
+  });
+  if (decoded.unscoped.length) {
+    parts.push(`· 另有 ${decoded.unscoped.length} 条未归属 Section，请人工核对。`);
+  }
+  return parts.join('\n');
 }
 
 export function createUploadReviewBotActions(deps: BotActionsDeps) {
@@ -112,6 +146,9 @@ export function createUploadReviewBotActions(deps: BotActionsDeps) {
     runBotAutoAlign,
     sendUploadReviewBotQuestion,
     listUnmappedFieldsAnswer,
-    getBotContext
+    getBotContext,
+    // 基于已验证解码结果的摘要消息（供宿主在解码完成后生成同一来源的机器人消息）。
+    summarizeFieldAlignment,
+    summarizeDocumentSections
   };
 }

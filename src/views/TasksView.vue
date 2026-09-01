@@ -5,12 +5,20 @@
       <PlatformHeader title="我的任务" subtitle="查看分析中、待确认和已完成的 Agent 任务" />
 
       <section class="platform-section task-page-section">
-        <div class="platform-section-head">
-          <div><h2>任务记录</h2><p>按最近更新时间排列，打开任意记录查看完整结果。</p></div>
-          <span class="task-count">{{ tasks.length }} 条记录</span>
+        <div class="platform-section-head task-page-head">
+          <div>
+            <div class="task-page-title"><h2>任务记录</h2><span class="task-count">{{ filteredTasks.length }} 条记录</span></div>
+            <p>按最近更新时间排列，打开任意记录查看完整结果。</p>
+          </div>
+          <div class="task-page-controls">
+            <div class="task-page-filters" role="search" aria-label="任务列表筛选">
+              <UiSelect v-model="taskCategory" label="分类" aria-label="按分类筛选任务" :width="132" :options="taskCategoryOptions" />
+              <UiSelect v-model="taskStatus" label="处理状态" aria-label="按处理状态筛选任务" :width="144" :options="taskStatusOptions" />
+            </div>
+          </div>
         </div>
 
-        <div v-if="tasks.length" class="task-category-list">
+        <div v-if="filteredTasks.length" class="task-category-list">
           <section v-for="group in taskGroups" :key="group.category" class="task-category-section" :aria-label="`${group.category}任务`">
             <div class="platform-section-head task-category-head"><div><h3>{{ group.category }}</h3></div><span>{{ group.tasks.length }} 条任务</span></div>
             <div v-if="group.tasks.length" class="task-list">
@@ -31,10 +39,10 @@
                 </div>
               </article>
             </div>
-            <div v-else class="task-category-empty">暂无任务</div>
+            <div v-else class="task-category-empty">当前筛选条件下暂无任务</div>
           </section>
         </div>
-        <div v-else class="empty-state">暂无任务记录</div>
+        <div v-else class="empty-state">{{ tasks.length ? '当前筛选条件下暂无任务记录' : '暂无任务记录' }}</div>
       </section>
     </main>
 
@@ -98,7 +106,7 @@
         <footer class="task-detail-foot">
           <UiButton @click="closeDetail">关闭</UiButton>
           <UiButton v-if="selectedTask.status === 'awaiting_confirmation'" variant="primary" @click="confirmTask(selectedTask.taskId)">确认结果</UiButton>
-          <UiButton v-else variant="secondary" @click="openAgent(selectedTask.agentKey)">查看 Agent</UiButton>
+          <UiButton v-else variant="secondary" @click="openAgent(selectedTask.agentKey)">查看结果</UiButton>
         </footer>
       </aside>
     </div>
@@ -111,6 +119,7 @@ import { useRouter } from 'vue-router';
 import PlatformHeader from '../components/PlatformHeader.vue';
 import PlatformRail from '../components/PlatformRail.vue';
 import UiButton from '../components/ui/UiButton.vue';
+import UiSelect from '../components/ui/UiSelect.vue';
 import { useAgentPlatform } from '../composables/useAgentPlatform';
 import type { TaskRunStatus } from '../domain/agent-platform';
 import { AGENT_CATEGORY_BY_KEY, AGENT_CATEGORY_ORDER } from '../domain/agent-identity';
@@ -118,12 +127,27 @@ import { AGENT_CATEGORY_BY_KEY, AGENT_CATEGORY_ORDER } from '../domain/agent-ide
 const router = useRouter();
 const { tasks, agents, departments, confirmTask } = useAgentPlatform();
 const selectedTaskId = ref<string | null>(null);
+const taskCategory = ref('');
+const taskStatus = ref('');
 const selectedTask = computed(() => tasks.value.find(task => task.taskId === selectedTaskId.value) || null);
 const selectedAgent = computed(() => selectedTask.value ? agents.value.find(agent => agent.key === selectedTask.value?.agentKey) : null);
 const departmentName = computed(() => departments.value.find(department => department.departmentId === selectedTask.value?.departmentId)?.name || '未指定部门');
 const resultStatusLabel = computed(() => selectedTask.value?.result?.status === 'confirmed' ? '已确认' : selectedTask.value?.result?.status === 'failed' ? '处理失败' : '待确认');
+const taskCategoryOptions = computed(() => [
+  { value: '', label: '全部分类' },
+  ...AGENT_CATEGORY_ORDER.map(category => ({ value: category, label: category }))
+]);
+const taskStatusOptions = computed(() => {
+  const statusOrder: TaskRunStatus[] = ['queued', 'running', 'awaiting_confirmation', 'completed', 'failed'];
+  return [
+    { value: '', label: '全部处理状态' },
+    ...statusOrder.map(status => ({ value: status, label: statusLabel(status) }))
+  ];
+});
+const filteredTasks = computed(() => tasks.value.filter(task => (!taskCategory.value || AGENT_CATEGORY_BY_KEY[task.agentKey] === taskCategory.value)
+  && (!taskStatus.value || task.status === taskStatus.value)));
 const taskGroups = computed(() => AGENT_CATEGORY_ORDER
-  .map(category => ({ category, tasks: tasks.value.filter(task => AGENT_CATEGORY_BY_KEY[task.agentKey] === category) })));
+  .map(category => ({ category, tasks: filteredTasks.value.filter(task => AGENT_CATEGORY_BY_KEY[task.agentKey] === category) })));
 
 function openDetail(taskId: string): void { selectedTaskId.value = taskId; }
 function closeDetail(): void { selectedTaskId.value = null; }
@@ -132,6 +156,19 @@ function formatDateTime(value: string): string { return new Date(value).toLocale
 function statusLabel(status: TaskRunStatus): string { return ({ queued: '排队中', running: '分析中', awaiting_confirmation: '待确认', completed: '已完成', failed: '失败' } as Record<TaskRunStatus, string>)[status]; }
 function openAgent(key: string): void {
   const agent = agents.value.find(item => item.key === key);
-  if (agent) router.push(agent.route);
+  if (!agent?.route) return;
+  // 任务列表进入 = 只读查看分析结果；新建任务请从「我的 Agent」进入。
+  if (typeof agent.route === 'object' && 'name' in agent.route) {
+    router.push({ name: agent.route.name, params: agent.route.params, query: { ...agent.route.query, mode: 'readonly' } });
+  } else {
+    router.push(agent.route);
+  }
 }
 </script>
+
+<style scoped>
+.task-page-head { align-items: flex-end; margin-bottom: 24px; }
+.task-page-title { display: flex; align-items: baseline; gap: 10px; }
+.task-page-controls, .task-page-filters { display: flex; align-items: flex-end; gap: 12px; }
+.task-page-controls { gap: 18px; }
+</style>

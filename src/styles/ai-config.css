@@ -52,6 +52,12 @@
 .config-field input:focus, .config-field select:focus, .config-field textarea:focus, .greeting-add input:focus, .quick-action-add input:focus, .quick-action-add select:focus, .quick-action-row input:focus, .quick-action-row select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px var(--brand-faint); }
 .config-field small { color: var(--ink-mute); font-size: 10px; line-height: 1.5; }
 .config-field input[readonly], .config-field textarea[readonly] { color: var(--ink-soft); background: var(--paper-2); cursor: default; }
+.prompt-config-fields { gap: 16px; }
+.prompt-field > span { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.prompt-field > span small { color: var(--ink-mute); font-family: var(--mono); font-size: 9px; font-weight: 400; letter-spacing: .04em; }
+.prompt-field textarea { min-height: 128px; }
+.prompt-field-system textarea { color: var(--ink-mute); background: var(--paper-2); }
+.prompt-field-variable textarea { color: var(--ink); }
 .config-field select { cursor: pointer; }
 .config-field > .ui-select { flex: 0 0 auto; width: 100%; min-width: 0; }
 .config-avatar-control { display: flex; align-items: center; gap: 12px; min-height: 74px; padding: 8px; border: 1px solid var(--line); border-radius: var(--r-ctrl); background: var(--paper); }

@@ -1,0 +1,129 @@
+/* ============================================================
+   公共基座样式（v3 业务页共享层）
+   T12 收口：analysis / bill / reimb / financing 场景不再互相借用场景样式文件，
+   基座统一收纳到本文件（由各 View 先于场景样式引入），
+   各场景样式文件只保留自身差异样式，渲染效果与收口前完全一致。
+   页面骨架 / 中档按钮 / 模态层 / toast 见 page-shell.css；token 见 system.css。
+   ============================================================ */
+
+/* ================= 台账标签页 ================= */
+.ledger-tabs {
+  display: inline-flex; flex-wrap: nowrap; max-width: 100%;
+  border: 1px solid var(--line); border-radius: 2px; overflow-x: auto; overflow-y: hidden;
+  scrollbar-width: thin;
+}
+.ledger-tabs button {
+  height: 30px; padding: 0 12px; border: 0; border-right: 1px solid var(--line);
+  background: transparent; color: var(--ink-soft); font-size: 11px; cursor: pointer;
+  transition: all .25s var(--expo);
+}
+.ledger-tabs button:last-child { border-right: 0; }
+.ledger-tabs button:hover { color: var(--brand); background: rgba(42, 36, 28, .035); }
+.ledger-tabs button.active { background: rgba(255, 133, 3, .1); color: var(--brand); font-weight: 600; }
+.ledger-tabs button:active { transform: scale(.97); }
+.ledger-tabs button { flex: 0 0 auto; }
+
+/* 表头：点击排序 + 列宽拖拽 + 对齐（金额右 / 文本日期居中） */
+.ledger-table th.th-sort { cursor: pointer; user-select: none; position: relative; text-align: center; }
+.ledger-table th.th-sort:hover { color: var(--brand); background: rgba(255, 133, 3, .06); }
+.ledger-table th .sort-arrow { display: inline-block; margin-left: 4px; color: var(--gold); font-size: 9px; min-width: 10px; }
+.ledger-table th .col-resizer {
+  position: absolute; top: 0; right: -4px; width: 8px; height: 100%;
+  cursor: col-resize; z-index: 3;
+}
+.ledger-table th .col-resizer:hover, .ledger-table th .col-resizer.dragging { background: rgba(255, 133, 3, .4); }
+.ledger-table td.cell-center { text-align: center; }
+.ledger-table th.th-num { text-align: right; }
+.ledger-table th.th-num .col-resizer { right: -4px; }
+body.col-resizing { cursor: col-resize !important; user-select: none !important; }
+body.col-resizing * { pointer-events: none !important; }
+
+/* 下载明细放表格最右下角 */
+.ledger-foot {
+  display: flex; justify-content: flex-end; align-items: center;
+  padding-top: 10px; border-top: 1px solid var(--line); margin-top: 2px;
+}
+
+/* ================= 两栏布局（宽台账 + 侧栏） ================= */
+.layout {
+  display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px;
+  min-width: 0; padding: 14px var(--stage-gutter, clamp(22px, 3.5vw, 52px)) 0; align-items: start;
+}
+.main-flow, .side-column { min-width: 0; }
+.main-flow { display: grid; gap: 16px; }
+/* 侧栏默认跟随页面（financing 宽台账滚动时不覆盖主表；reimb 场景按需 sticky） */
+.side-column { display: grid; gap: 16px; width: 100%; position: static; }
+
+.panel, .side-card { min-width: 0; max-width: 100%; }
+
+/* ================= 图表卡 ================= */
+.chart-card { overflow: hidden; }
+.chart-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+  padding: 16px 18px 10px;
+}
+.chart-head h2 { margin: 0; font-family: var(--serif); font-size: 18px; }
+.chart-head p { margin: 5px 0 0; color: var(--ink-mute); font-size: 11px; }
+.chart-body { padding: 4px 10px 12px; }
+.chart-box { height: 300px; }
+
+/* ================= 侧栏卡 ================= */
+.side-card { border: 1px solid var(--line); border-radius: 3px; background: var(--paper-1); padding: 14px 16px 16px; }
+.side-card h3 { margin: 0 0 10px; font-family: var(--serif); font-size: 15px; letter-spacing: .05em; }
+.side-actions { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+
+/* ================= 无蒙版模态（内容面板，不覆盖或锁定背景） ================= */
+.modal {
+  width: min(720px, calc(100vw - 48px)); max-height: 80vh; display: flex; flex-direction: column;
+  border: 1px solid var(--line-strong); border-radius: 4px; background: var(--paper-1);
+}
+.modal-head {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 14px;
+  padding: 16px 18px; border-bottom: 1px solid var(--line);
+}
+.modal-head h2 { margin: 0; font-family: var(--serif); font-size: 18px; }
+.modal-head p { margin: 4px 0 0; color: var(--ink-mute); font-size: 11px; }
+.modal-body { padding: 16px 18px; overflow-y: auto; }
+.modal-foot { padding: 12px 18px; border-top: 1px solid var(--line); display: flex; justify-content: flex-end; gap: 8px; }
+
+/* ================= 台账表格（可手动编辑） ================= */
+.ledger-wrap { overflow-x: auto; }
+.ledger-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  min-width: 860px;
+}
+.ledger-table th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line-strong);
+  background: var(--paper-2);
+  color: var(--ink-soft);
+  font-family: var(--mono);
+  font-size: 10px;
+  letter-spacing: .12em;
+  text-align: left;
+  white-space: nowrap;
+}
+.ledger-table td {
+  padding: 8px 10px;
+  border-bottom: 1px solid var(--line);
+  color: var(--ink-2);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.ledger-table tbody tr:hover { background: rgba(255, 133, 3, .06); }
+.ledger-table td[contenteditable="true"] { cursor: text; outline: none; }
+.ledger-table td[contenteditable="true"]:focus {
+  background: rgba(255, 133, 3, .08);
+  box-shadow: inset 0 0 0 1px var(--brand);
+}
+.ledger-table .cell-num { text-align: right; font-family: var(--mono); }
+
+@media (max-width: 1100px) {
+  .layout { grid-template-columns: 1fr; }
+  .side-column { position: static; }
+}

@@ -2,7 +2,7 @@
 // 审阅页必须渲染正文、不得出现 JSON 骨架残留（历史遗留问题）。
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mountUploadReviewBootstrap } from './upload-review-bootstrap.js';
+import { mountUploadReviewBootstrap } from './upload-review-bootstrap';
 
 // 文档解析走真实实现 + mock fetch：presign → upload → SSE detail 事件（JSON 载荷）。
 vi.mock('../../services/fastgpt/document-parse.service', async () => {

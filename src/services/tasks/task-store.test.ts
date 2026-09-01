@@ -78,7 +78,7 @@ describe('task-store · 任务行推导（v2 规则）', () => {
     store = markTaskVisited(store, 'financing', CONFIRMED_AT);
     tasks = deriveTasks(store);
     expect(tasks[0]).toMatchObject({ kind: 'analysis', progress: 100, stage: '持续追踪' });
-    expect(tasks[0].href).toBe('/financing');
+    expect(tasks[0].href).toBe('/financing?mode=readonly');
   });
 
   it('进行中的上传流程（晚于所有实例）→ 资料上传 25%', () => {
@@ -101,7 +101,7 @@ describe('task-store · 任务行推导（v2 规则）', () => {
     const store = markTaskVisited({}, 'audit', null);
     const tasks = deriveTasks(store);
     expect(tasks).toHaveLength(1);
-    expect(tasks[0]).toMatchObject({ kind: 'analysis', progress: 75, stage: '智能分析', href: '/audit' });
+    expect(tasks[0]).toMatchObject({ kind: 'analysis', progress: 75, stage: '智能分析', href: '/audit?mode=readonly' });
   });
 
   it('按智能体注册表顺序展示', () => {
@@ -109,6 +109,21 @@ describe('task-store · 任务行推导（v2 规则）', () => {
     store = markTaskVisited(store, 'financing', null);
     const tasks = deriveTasks(store);
     expect(tasks.map(task => task.agentKey)).toEqual(['financing', 'audit']);
+  });
+
+  it('任务链路 href：analysis 行带只读标记，upload/review 行仍指向上传审阅页', () => {
+    let store = markTaskUpload({}, 'financing');
+    store = registerTaskInstance(store, 'financing', CONFIRMED_AT);
+    let tasks = deriveTasks(store);
+    // review 行 → 上传审阅页（可继续操作）
+    expect(tasks.find(task => task.kind === 'review')?.href).toBe('/upload-review?target=financing');
+    // upload 行已被确认实例取代，不出现
+    expect(tasks.find(task => task.kind === 'upload')).toBeUndefined();
+
+    store = markTaskVisited(store, 'financing', CONFIRMED_AT);
+    tasks = deriveTasks(store);
+    // analysis 行 → Agent 页只读查看
+    expect(tasks.find(task => task.kind === 'analysis')?.href).toBe('/financing?mode=readonly');
   });
 });
 

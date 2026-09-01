@@ -4,7 +4,7 @@
       <div class="rp-summary" ref="summary" aria-label="还款计划摘要"></div>
       <div class="rp-list" ref="list" aria-label="近期还款计划"></div>
       <div class="side-actions" style="justify-content:space-between">
-        <button class="ghost-btn" type="button" @click="openPlan">维护明细</button>
+        <button v-if="!readonly" class="ghost-btn" type="button" @click="openPlan">维护明细</button>
         <span style="display:flex;gap:8px">
           <button class="soft-btn" type="button" @click="downloadPlan">下载明细</button>
         </span>
@@ -28,11 +28,11 @@
         </div>
         <div class="modal-foot" style="justify-content:space-between">
           <span style="display:flex;gap:8px">
-            <button class="ghost-btn" type="button" @click="addRow">+ 新增还款</button>
-            <button class="ghost-btn" type="button" @click="openUpload">上传还本台账</button>
+            <button v-if="!readonly" class="ghost-btn" type="button" @click="addRow">+ 新增还款</button>
+            <button v-if="!readonly" class="ghost-btn" type="button" @click="openUpload">上传还本台账</button>
           </span>
           <span style="display:flex;gap:8px">
-            <button class="soft-btn" type="button" @click="overwritePlan">一键覆盖</button>
+            <button v-if="!readonly" class="soft-btn" type="button" @click="overwritePlan">一键覆盖</button>
             <button class="ghost-btn" type="button" @click="planModal = false">关闭</button>
           </span>
         </div>
@@ -48,6 +48,8 @@ import type { FinancingStore } from '../../types/financing';
 const props = defineProps<{
   store: FinancingStore;
   toast: (message: string) => void;
+  /** 只读查看模式：隐藏维护/新增/上传/覆盖等数据维护操作。 */
+  readonly?: boolean;
 }>();
 const emit = defineEmits<{ upload: [] }>();
 

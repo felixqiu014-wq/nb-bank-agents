@@ -4,7 +4,7 @@
       <div class="credit-summary" ref="summary" aria-label="授信摘要"></div>
       <div class="credit-bank-list" ref="bankList" aria-label="授信机构摘要"></div>
       <div class="side-actions" style="justify-content:space-between">
-        <button class="ghost-btn" type="button" @click="creditModal = true">维护明细</button>
+        <button v-if="!readonly" class="ghost-btn" type="button" @click="openCreditModal">维护明细</button>
         <span style="display:flex;gap:8px">
           <button class="soft-btn" type="button" @click="downloadCredit">下载明细</button>
         </span>
@@ -27,9 +27,9 @@
           </table>
         </div>
         <div class="modal-foot" style="justify-content:space-between">
-          <button class="ghost-btn" type="button" @click="addBank">+ 新增银行</button>
+          <button v-if="!readonly" class="ghost-btn" type="button" @click="addBank">+ 新增银行</button>
           <span style="display:flex;gap:8px">
-            <button class="soft-btn" type="button" @click="overwriteCredit">一键覆盖</button>
+            <button v-if="!readonly" class="soft-btn" type="button" @click="overwriteCredit">一键覆盖</button>
             <button class="ghost-btn" type="button" @click="creditModal = false">关闭</button>
           </span>
         </div>
@@ -38,13 +38,15 @@
 </template>
 
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, ref } from 'vue';
 import { useFinancingCredit } from '../../composables/financing/useFinancingCredit';
 import type { FinancingStore } from '../../types/financing';
 
 const props = defineProps<{
   store: FinancingStore;
   toast: (message: string) => void;
+  /** 只读查看模式：隐藏维护/新增/覆盖等数据维护操作。 */
+  readonly?: boolean;
 }>();
 
 const creditModal = ref(false);
@@ -58,13 +60,24 @@ const controller = useFinancingCredit({
   body,
   toast: props.toast
 });
-const { renderCredit, onCreditEdit, onCreditClick, addBank, overwriteCredit, downloadCredit } = controller;
+const { renderCredit, renderCreditSummary, onCreditEdit, onCreditClick, addBank, overwriteCredit, downloadCredit } = controller;
 let unsubscribe: (() => void) | null = null;
 
+/** 打开维护明细弹窗：v-if 渲染后表格 body 才存在，需 nextTick 后渲染明细行。 */
+function openCreditModal(): void {
+  creditModal.value = true;
+  void nextTick(() => renderCredit());
+}
+
 onMounted(() => {
+  // 摘要独立渲染：body（维护明细弹窗表格）默认不存在，renderCredit 会提前 return。
+  renderCreditSummary();
   renderCredit();
   unsubscribe = props.store.subscribe((_state, event) => {
-    if (event.type !== 'report-draft-update') renderCredit();
+    if (event.type !== 'report-draft-update') {
+      renderCreditSummary();
+      renderCredit();
+    }
   });
 });
 

@@ -71,7 +71,16 @@
 
           <div v-if="activeConfigTab === 'prompt'" id="config-module-panel-prompt" class="config-section" role="tabpanel" aria-labelledby="config-module-tab-prompt">
             <div class="config-section-head"><div><span class="config-section-no">02</span><h2>提示词配置</h2></div><span>角色口径与回答边界</span></div>
-            <div class="config-fields"><label class="config-field config-field-wide"><span>系统提示词</span><textarea v-model="currentBot.prompt.system" rows="6" @input="markDirty()" /></label></div>
+            <div class="config-fields prompt-config-fields">
+              <label class="config-field config-field-wide prompt-field prompt-field-system">
+                <span>系统提示词 <small>Role / Background</small></span>
+                <textarea :value="currentBot.prompt.system" rows="7" readonly aria-readonly="true" />
+              </label>
+              <label class="config-field config-field-wide prompt-field prompt-field-variable">
+                <span>可变提示词 <small>Attention</small></span>
+                <textarea v-model="currentBot.prompt.variable" rows="6" @input="markDirty()" />
+              </label>
+            </div>
             <div class="prompt-run-row"><span :class="{ 'is-good': mockRan }">{{ mockRan ? '示例已完成 · 已按当前配置生成示例' : '等待调试 · 本地样例不调用接口' }}</span><UiButton variant="secondary" @click="runMock">运行示例</UiButton></div>
             <div class="mock-response"><div><span>响应示例</span><strong>本地样例</strong></div><p>{{ mockResponse }}</p><div class="config-tags"><span>{{ mountedKnowledgeCount }} 个知识库</span><span>{{ mappingStats.coverage }}% 映射覆盖</span></div></div>
           </div>
@@ -202,7 +211,7 @@ import UiSelect from '../components/ui/UiSelect.vue';
 import KnowledgeUploadDrawer from '../components/knowledge/KnowledgeUploadDrawer.vue';
 import { useToast } from '../composables/useToast';
 import { loadAgentTemplateOverrides, saveAgentTemplateOverride } from '../domain/agent-platform';
-import { STORAGE_KEY, allBotConfigs, knowledgeBaseCatalog, loadConfig, normalizeBotConfig } from '../bot/ai-config-data';
+import { STORAGE_KEY, allBotConfigs, composePrompt, knowledgeBaseCatalog, loadConfig, normalizeBotConfig } from '../bot/ai-config-data';
 import { mappingTemplateStats, mappingTemplatesForAgent } from '../domain/agent-mapping-config';
 import { AGENT_WORKFLOWS } from '../domain/agent-workflows';
 import { knowledgeStatusLabel, loadAgentKnowledgeDocuments, saveAgentKnowledgeDocuments } from '../domain/agent-knowledge-base';
@@ -213,7 +222,7 @@ import '../styles/knowledge-base.css';
 const route = useRoute();
 const router = useRouter();
 const requestedAgentKey = computed(() => typeof route.query.agent === 'string' ? route.query.agent : 'financing');
-const { agents, setAgentStatus, user } = useAgentPlatform();
+const { agents, setAgentStatus, user, canOperateAgents } = useAgentPlatform();
 const activeKey = computed(() => allBotConfigs[requestedAgentKey.value] || agents.value.some(agent => agent.key === requestedAgentKey.value) ? requestedAgentKey.value : 'financing');
 const state = reactive({ config: loadConfig() });
 const greetingInput = ref('');
@@ -249,7 +258,7 @@ const CONFIG_TABS = [
 ];
 const activeConfigTab = ref('prompt');
 const manifestAgent = computed(() => agents.value.find(agent => agent.key === activeKey.value));
-const fallbackTemplates = { home: 'chat', 'upload-review': 'review', forecast: 'dashboard', financing: 'dashboard', analysis: 'dashboard', audit: 'review', reimburse: 'task' };
+const fallbackTemplates = { home: 'chat', 'upload-review': 'review', forecast: 'dashboard', financing: 'dashboard', analysis: 'dashboard', audit: 'review', reimburse: 'task', 'treasury-check': 'task' };
 const agentTemplate = ref(loadAgentTemplateOverrides()[activeKey.value] || manifestAgent.value?.template || fallbackTemplates[activeKey.value] || 'chat');
 const operatorAgent = computed(() => manifestAgent.value ? { ...manifestAgent.value, template: agentTemplate.value } : { name: currentBot.value.name, mark: '智', shortDescription: currentBot.value.subtitle, description: currentBot.value.subtitle, route: { name: activeKey.value }, requiresUpload: false, needsConfirmation: false, template: agentTemplate.value });
 function alignAgentIdentity() {
@@ -274,7 +283,7 @@ const knowledgePageSize = 4;
 const knowledgePages = reactive({ business: 1, rule: 1 });
 const isSuperAdmin = computed(() => user.value.roles.includes('super_admin'));
 const configTabs = computed(() => CONFIG_TABS.filter(tab => tab.key !== 'workflow' || isSuperAdmin.value));
-const canManageKnowledge = computed(() => user.value.roles.includes('operator') || user.value.roles.includes('super_admin'));
+const canManageKnowledge = computed(() => canOperateAgents.value);
 const pendingDeleteDocumentId = ref('');
 const currentAgentWorkflows = computed(() => AGENT_WORKFLOWS[activeKey.value]);
 const businessKnowledgeCatalog = computed(() => knowledgeBaseCatalog.filter(item => item.type === 'business'));
@@ -351,7 +360,7 @@ function editGreeting(index) { const text = window.prompt('修改招呼语', cur
 function deleteGreeting(index) { currentBot.value.greetings.splice(index, 1); markDirty(); }
 function addSuggestedQuestion() { const text = suggestionInput.value.trim(); if (!text) return; currentBot.value.suggestedQuestions.push(text); suggestionInput.value = ''; markDirty(); }
 function deleteSuggestedQuestion(index) { currentBot.value.suggestedQuestions.splice(index, 1); markDirty(); }
-function runMock() { mockRan.value = true; mockResponse.value = `已按“${currentBot.value.name}”的系统提示词完成本地模拟。回答将优先引用 ${selectedKnowledgeBases.value[0]?.label || uploadedDocumentsForAgent.value[0]?.name || '当前知识库'}，并保留已确认事实与推测内容的边界。`; }
+function runMock() { mockRan.value = true; mockResponse.value = `已按“${currentBot.value.name}”的完整提示词完成本地模拟（${composePrompt(currentBot.value.prompt).length} 字）。回答将优先引用 ${selectedKnowledgeBases.value[0]?.label || uploadedDocumentsForAgent.value[0]?.name || '当前知识库'}，并保留已确认事实与推测内容的边界。`; }
 function openUploadDrawer(category = 'business') { uploadDrawerCategory.value = category; knowledgeUploadInput.value?.openFilePicker(); }
 function previewCatalogDocument(knowledgeBaseId) { const documentId = `catalog-${activeKey.value}-${knowledgeBaseId}`; router.push({ name: 'knowledge-preview', query: { agent: activeKey.value, document: documentId } }); }
 function previewMappingKnowledgeDocument(documentId) { router.push({ name: 'knowledge-preview', query: { agent: activeKey.value, category: 'mapping', document: documentId } }); }

@@ -1,7 +1,7 @@
 <template>
   <div class="product-ledger">
-    <!-- F-03 本币明细 -->
-    <section v-if="local.visible" class="product-zone" aria-label="本币明细">
+    <!-- F-03 本币明细（I12：由顶部轨道 ledger-params 币种组控制单区显示，本组件纯受控） -->
+    <section v-if="local.visible" v-show="activeCcy === 'local'" class="product-zone" aria-label="本币明细">
       <div class="product-zone-head">
         <h4>本币明细</h4>
         <span class="stage-pill">{{ local.types.length }} 类产品 · {{ localRowCount }} 笔</span>
@@ -38,8 +38,8 @@
       </div>
     </section>
 
-    <!-- F-03 外币明细（无外币业务时不显示） -->
-    <section v-if="foreign.visible" class="product-zone" aria-label="外币明细">
+    <!-- F-03 外币明细（无外币业务时不显示；有业务时由顶部轨道币种组控制单区显示） -->
+    <section v-if="foreign.visible" v-show="activeCcy === 'foreign'" class="product-zone" aria-label="外币明细">
       <div class="product-zone-head">
         <h4>外币明细</h4>
         <span class="stage-pill">{{ foreign.types.length }} 类产品 · {{ foreignRowCount }} 笔 · 原币不折算</span>
@@ -91,6 +91,8 @@ import type { FinancingProductsResult, FinancingRow, FinancingStore } from '../.
 const props = defineProps<{
   store: FinancingStore;
   toast: (message: string) => void;
+  /** 当前币种形态（顶部轨道 ledger-params 币种组驱动；'local' 默认）。 */
+  activeCcy?: 'local' | 'foreign';
 }>();
 
 /** store 事件触发计数：store 非响应式对象，computed 依赖此 ref 随事件重算。 */
@@ -152,7 +154,13 @@ function downloadForeign(): void {
   props.toast('外币融资明细已导出 Excel');
 }
 
-defineExpose({ downloadLocal, downloadForeign });
+defineExpose({
+  downloadLocal,
+  downloadForeign,
+  /** 可见性布尔（无业务时禁用下载/顶部轨道外币 chip 的依据），I12：显式布尔避免 Boolean(结果对象) 恒真。 */
+  localVisible: computed(() => local.value.visible),
+  foreignVisible: computed(() => foreign.value.visible)
+});
 
 let unsubscribe: (() => void) | null = null;
 

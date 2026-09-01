@@ -1,10 +1,13 @@
 // 融资管理应用层：把上传确认数据装配成看板可消费的会话输入。
-// 当前存储仍由审阅数据 Store 提供；Repository 抽象在第一条闭环验收后再接入。
+// 严格单链路：底表（BI 数据源）只从 review-dataset-store 读取（缓存 → localStorage → IDB 权威
+// 链路），旧快照 key（bon_financing_snapshot_v3）、人工修订（revision/overrides）与报告草稿等
+// 非底表状态一律不作为本装配的业务数据来源。
 
 import { agentData } from '../../domain/agent-data';
+import { text } from '../../utils/coerce';
+import { loadReviewDataset } from '../storage/review-dataset-store';
 import { readFinancingAuxiliary } from './financing-upload';
-import { localFinancingRepository } from './local-financing-repository';
-import type { FinancingRepository } from './financing-repository';
+import { financingSnapshotId } from './local-financing-repository';
 import type { FinancingDomainModel, FinancingLprState } from '../../types/financing';
 
 export const EMPTY_LPR: FinancingLprState = {
@@ -36,7 +39,7 @@ function normalizeUploadDate(value: unknown): string {
   }
   const matched = raw.match(/(\d{4})年(\d{1,2})月(\d{1,2})日?/);
   if (matched) return `${matched[1]}-${String(Number(matched[2])).padStart(2, '0')}-${String(Number(matched[3])).padStart(2, '0')}`;
-  return agentData.dateKey(raw) || raw.slice(0, 10);
+  return agentData.dateKeyStrict(raw) || raw.slice(0, 10);
 }
 
 function parseRate(value: unknown): number | null {
@@ -117,21 +120,32 @@ export function buildUploadedLprState(
   };
 }
 
-/** 读取当前确认快照；历史演示快照只作为无数据处理，不进入业务模型。 */
-export function loadFinancingSession(
-  repository: FinancingRepository = localFinancingRepository
-): FinancingSessionInputs {
-  const snapshot = repository.loadCurrentSnapshot();
-  const persistedDataset = snapshot?.data || null;
-  const dataset = agentData.isSyntheticDataset(persistedDataset) ? null : persistedDataset;
+/**
+ * 读取当前融资底表（BI 数据源唯一）并装配会话：
+ * 只从 review-dataset-store 读取（缓存 → localStorage → IDB 权威链路），
+ * 非合成数据即进入业务模型（含外币 forex 台账）；无有效业务数据 → 空态。
+ * 旧快照 key 与人工修订（revision/overrides）属于页面编辑态/历史版本，绝不进入本装配。
+ */
+export function loadFinancingSession(): FinancingSessionInputs {
+  const unified = loadReviewDataset('financing') as Record<string, unknown> | null;
+  const dataset = unified && !agentData.isSyntheticDataset(unified) ? unified : null;
   const model = agentData.buildFinancingModel(dataset) as FinancingDomainModel | null;
-  const source: FinancingDataSource = model ? 'uploaded' : 'empty';
+  if (!model) {
+    return {
+      snapshotId: '',
+      dataset: null,
+      model: null,
+      lpr: structuredClone(EMPTY_LPR),
+      source: 'empty',
+      sourceType: 'empty'
+    };
+  }
   return {
-    snapshotId: snapshot?.snapshotId || '',
+    snapshotId: financingSnapshotId(text(dataset?.confirmedAt)),
     dataset,
     model,
     lpr: buildUploadedLprState(EMPTY_LPR, dataset),
-    source,
-    sourceType: source === 'uploaded' ? 'review-dataset' : 'empty'
+    source: 'uploaded',
+    sourceType: 'review-dataset'
   };
 }

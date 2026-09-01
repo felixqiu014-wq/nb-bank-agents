@@ -25,6 +25,30 @@ describe('audit-domain · collectAuditItems（AI 流式回答 → 审核要素�
     expect(items[1]).toMatchObject({ tag: '贷款金额', values: ['1000万元'], sectionId: 's2' });
   });
 
+  it('解包 Workflow 再次序列化的 JSON 字符串', () => {
+    const payload = {
+      templateType: 'document_metadata_collection',
+      results: [{ sectionId: 'reimburse:claim-1', annotations: [{
+        tag: '报销金额', values: ['48'], annotation: '金额属于小额日常办公费用。'
+      }] }]
+    };
+    const items = collectAuditItems(JSON.stringify(JSON.stringify(payload)));
+    expect(items).toHaveLength(1);
+    expect(items[0]).toMatchObject({ tag: '报销金额', values: ['48'] });
+  });
+
+  it('从 responseData 字符串中解包结构化 JSON', () => {
+    const payload = {
+      responseData: JSON.stringify({
+        templateType: 'document_metadata_collection',
+        results: [{ sectionId: 's1', annotations: [{ tag: '审批状态', values: ['需补充材料'] }] }]
+      })
+    };
+    expect(collectAuditItems(JSON.stringify(payload))[0]).toMatchObject({
+      tag: '审批状态', values: ['需补充材料']
+    });
+  });
+
   it('从普通文本中提取围栏 JSON 片段', () => {
     const text = '以下是识别结果：\n```json\n{"sectionId":"s1","annotations":[{"tag":"利率","values":["3.5%"]}]}\n```\n请确认。';
     const items = collectAuditItems(text);

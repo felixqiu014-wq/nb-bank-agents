@@ -52,10 +52,13 @@ export function sanitizeTableSectionHtml(value: unknown, section: 'thead' | 'tbo
   return template.content.querySelector(section)?.innerHTML || '';
 }
 
-/** 仅允许项目内部行内 Markdown 生成的格式标签。 */
+/** 仅允许项目内部行内 Markdown 生成的格式标签（含审阅画布的 Markdown 图片，允许 http(s)/blob 本地预览）。 */
 export function sanitizeInlineHtml(value: unknown): string {
   return DOMPurify.sanitize(String(value ?? ''), {
-    ALLOWED_TAGS: ['br', 'strong', 'b', 'em', 'i', 'code'],
-    ALLOWED_ATTR: []
+    ALLOWED_TAGS: ['br', 'strong', 'b', 'em', 'i', 'code', 'img'],
+    ALLOWED_ATTR: ['src', 'alt', 'data-review-img'],
+    ALLOW_DATA_ATTR: true,
+    // DOMPurify 默认只放行 http(s)/mailto/data；本地 objectURL（blob:）需显式加入。
+    ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto|blob|data):|[^a-z]|[a-z+.-]+(?:[^a-z+.-:]|$))/i
   });
 }

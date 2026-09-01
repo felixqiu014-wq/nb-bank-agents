@@ -10,7 +10,7 @@
       </div>
       <div class="modal-body">
         <article class="report-doc" ref="reportDoc"></article>
-        <div class="report-ai-editor">
+        <div v-if="!readonly" class="report-ai-editor">
           <label for="reportEditInstruction">AI 修改报告</label>
           <div class="report-ai-editor-row">
             <input
@@ -29,7 +29,7 @@
         </div>
       </div>
       <div class="modal-foot">
-        <button class="ghost-btn" type="button" :disabled="!reportPreview || reportRunning" @click="adoptReportEdit">采纳 AI 修改</button>
+        <button v-if="!readonly" class="ghost-btn" type="button" :disabled="!reportPreview || reportRunning" @click="adoptReportEdit">采纳 AI 修改</button>
         <button class="ghost-btn" type="button" :disabled="reportRunning" @click="close">关闭</button>
       </div>
     </section>
@@ -43,6 +43,8 @@ import type { FinancingReportController } from '../../composables/financing/useF
 const props = defineProps<{
   open: boolean;
   controller: FinancingReportController;
+  /** 只读查看模式：隐藏 AI 修改与采纳操作，仅展示报告内容。 */
+  readonly?: boolean;
 }>();
 
 const reportSub = ref<HTMLElement | null>(null);

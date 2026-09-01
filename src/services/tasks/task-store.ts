@@ -49,7 +49,7 @@ export const TASK_AGENTS: TaskAgentMeta[] = [
   { key: 'forecast', label: AGENT_DISPLAY_NAMES.forecast, href: '/forecast', icon: '测' },
   { key: 'analysis', label: AGENT_DISPLAY_NAMES.analysis, href: '/analysis', icon: '析' },
   { key: 'audit', label: AGENT_DISPLAY_NAMES.audit, href: '/audit', icon: '审' },
-  { key: 'reimburse', label: '发票报销', href: '/reimburse', icon: '票' },
+  { key: 'reimburse', label: AGENT_DISPLAY_NAMES.reimburse, href: '/reimburse', icon: '票' },
   { key: 'bill', label: AGENT_DISPLAY_NAMES.bill, href: '/bill', icon: '据' }
 ];
 
@@ -204,7 +204,8 @@ export function deriveTasks(store: AgentTaskStore): TaskRow[] {
           kind: 'analysis',
           cid,
           label: `${agent.label} · 分析${time ? ` ${time}` : ''}`,
-          href: agent.href,
+          // 任务链路进入 = 只读查看分析结果
+          href: `${agent.href}?mode=readonly`,
           progress: 100,
           stage: '持续追踪'
         });
@@ -227,7 +228,8 @@ export function deriveTasks(store: AgentTaskStore): TaskRow[] {
         agentKey: agent.key,
         kind: 'analysis',
         label: `${agent.label} · 分析`,
-        href: agent.href,
+        // 任务链路进入 = 只读查看分析结果
+        href: `${agent.href}?mode=readonly`,
         progress: 75,
         stage: '智能分析'
       });

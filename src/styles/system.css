@@ -1,66 +1,66 @@
 /* ============================================================
-   暖橙 WarmOrange · 设计系统底座（v3 唯一 Token 来源）
-   暖米纸面为底、暖墨作文本、亮橙主行动、暖橙辅助。
-   墨色仅用于文字与发丝线，不承担主视觉职能。
+   FastGPT workspace · 设计系统底座（v3 唯一 Token 来源）
+   冷灰工作区、白色操作表面、产品蓝主行动。
+   颜色只承担层级和状态表达，不承担装饰。
    本文件为纯表现层，不承载任何业务逻辑。
    ============================================================ */
 
 :root {
   /* ---------- 纸面：暖米系 ---------- */
-  --paper: #faf6ef;
-  --paper-1: #fffdf9;
-  --paper-2: #f3ede2;
+  --paper: #F4F4F7;
+  --paper-1: #FBFBFC;
+  --paper-2: #F7F8FA;
 
   /* ---------- 墨：暖墨（仅文本/线条） ---------- */
-  --ink: #2a241c;
-  --ink-2: #3d3529;
-  --ink-soft: #57503f;
-  --ink-mute: #8f8674;
-  --ink-placeholder: #b8b0a0;
+  --ink: #111824;
+  --ink-2: #1D2532;
+  --ink-soft: #485264;
+  --ink-mute: #667085;
+  --ink-placeholder: #8A95A7;
 
   /* ---------- 橙：主题 ---------- */
-  --brand: #FF8503;          /* 亮橙：主行动 */
-  --brand-warm: #f5821f;     /* 暖橙：辅助/渐变 */
-  --brand-soft: #FFB60A;     /* 浅橙：高光/渐变起点 */
-  --brand-deep: #B25E00;     /* 深橙：橙底上的文字/chip 文字 */
-  --brand-faint: rgba(255, 133, 3, .08);
+  --brand: #3370FF;          /* 主操作、链接、激活 */
+  --brand-warm: #2B5FD9;     /* 悬浮/激活 */
+  --brand-soft: #5E8FFF;     /* 浅蓝强调 */
+  --brand-deep: #2450B5;     /* 深蓝文本 */
+  --brand-faint: rgba(51, 112, 255, .08);
 
   /* ---------- 兼容别名（旧页面 CSS 零改动生效） ---------- */
   --gold: var(--brand);
   --gold-soft: var(--brand-soft);
   --gold-deep: var(--brand-deep);
-  --gold-faint: rgba(255, 133, 3, .32);
+  --gold-faint: rgba(51, 112, 255, .32);
 
   /* ---------- 语义色 ---------- */
-  --up: #0e7a4f;
-  --down: #c2410c;
-  --risk: #b42318;
+  --up: #039855;
+  --down: #DC6803;
+  --risk: #D92D20;
 
   /* ---------- 发丝线：暖色 ---------- */
-  --line: rgba(42, 36, 28, .14);
-  --line-strong: rgba(42, 36, 28, .30);
-  --line-gold: rgba(255, 133, 3, .45);
+  --line: #E8EBF0;
+  --line-strong: #C4CBD7;
+  --line-gold: rgba(51, 112, 255, .45);
 
   /* ---------- 字体：Ant Design 标准系统字体栈 ---------- */
-  --serif: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif, "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --serif: PingFang, "Noto Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
   --sans: var(--serif);
-  --mono: var(--serif);
+  --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
 
   /* ---------- 圆角三级（上限 8px，杜绝糖果感） ---------- */
-  --r-ctrl: 3px;     /* 按钮/输入框/标签 */
+  --r-ctrl: 6px;     /* 按钮/输入框/标签 */
   --r-card: 8px;     /* 卡片/面板/模态 */
   --r-pill: 999px;   /* 头像/气泡/chip */
 
   /* ---------- 阴影：暖基三层语义 ---------- */
-  --elev-1: 0 1px 2px rgba(42, 36, 28, .05);
-  --elev-2: 0 12px 32px -12px rgba(42, 36, 28, .16);
-  --elev-3: 0 32px 80px -24px rgba(42, 36, 28, .30);
-  --shadow-brand: 0 12px 28px -10px rgba(255, 133, 3, .35);
+  --elev-1: 0 1px 2px rgba(17, 24, 36, .05);
+  --elev-2: 0 12px 32px -12px rgba(17, 24, 36, .16);
+  --elev-3: 0 24px 56px -20px rgba(17, 24, 36, .22);
+  --shadow-brand: 0 12px 28px -10px rgba(51, 112, 255, .30);
 
   /* ---------- 玻璃语义（浮层/抽屉/元数据卡） ---------- */
-  --glass-bg: rgba(255, 253, 248, .72);
-  --glass-bg-strong: rgba(255, 253, 248, .94);
-  --glass-blur: blur(14px) saturate(1.05);
+  --glass-bg: rgba(255, 255, 255, .72);
+  --glass-bg-strong: rgba(255, 255, 255, .96);
+  --glass-blur: blur(14px) saturate(1.02);
 
   /* ---------- 动效 ---------- */
   --expo: cubic-bezier(.16, 1, .3, 1);
@@ -119,8 +119,8 @@ body::after {
 
 /* 全局滚动条 */
 ::-webkit-scrollbar { width: 8px; height: 8px; }
-::-webkit-scrollbar-thumb { background: rgba(42, 36, 28, .22); border-radius: 999px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(42, 36, 28, .36); }
+::-webkit-scrollbar-thumb { background: rgba(17, 24, 36, .22); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(17, 24, 36, .36); }
 ::-webkit-scrollbar-track { background: transparent; }
 
 /* 键盘可达性 */
@@ -303,7 +303,7 @@ table, .kpi-value, .meta-pill, code, pre,
   padding: 0 22px;
   border: 1px solid var(--brand);
   border-radius: var(--r-ctrl);
-  background: linear-gradient(135deg, var(--brand-soft), var(--brand));
+  background: var(--brand);
   color: #FFFFFF;
   font-size: 13px;
   font-weight: 600;
@@ -397,7 +397,7 @@ table, .kpi-value, .meta-pill, code, pre,
   position: relative;
   transition: color .25s var(--expo), background .25s var(--expo), border-color .25s var(--expo);
 }
-.v2-selectable:hover { background: rgba(42, 36, 28, .04); color: var(--ink); }
+.v2-selectable:hover { background: rgba(17, 24, 36, .04); color: var(--ink); }
 .v2-selectable.active, .v2-selectable.is-active {
   background: var(--brand-faint);
   color: var(--brand);

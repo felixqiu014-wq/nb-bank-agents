@@ -2,6 +2,7 @@
 
 import { defaultFastGPTConfigs, type FastGPTConfigKey } from '../../config/fastgpt';
 import type { FastGPTConfig } from '../../types/fastgpt';
+import { isRecord } from '../../utils/coerce';
 
 const DEFAULT_FASTGPT_PATH = '/api/v1/chat/completions';
 const runtimeOverrides = new Map<string, Partial<FastGPTConfig>>();
@@ -71,8 +72,4 @@ function normalizeUrl(value: unknown): string {
 
 function normalizeString(value: unknown): string {
   return typeof value === 'string' ? value : '';
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }

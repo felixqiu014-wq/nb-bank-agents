@@ -54,6 +54,10 @@ export interface AnalysisChart {
   bar?: AnalysisChartSeries;
   line?: AnalysisChartSeries;
   extra?: Record<string, string[]>;
+  /** 图表级关联异动（点击图表元素时优先穿透，L5）。 */
+  anomalyKey?: string;
+  /** 系列名 → 异动 key：点击图表元素时按 seriesName 尽量匹配对应异动（L5/K4）。 */
+  drilldownSeries?: Record<string, string>;
   /** 图表分析卡文案（AI 分析结论融入图表下方）。 */
   insight: string;
 }

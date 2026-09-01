@@ -16,7 +16,7 @@
       transform: translateY(-50%) rotate(90deg);
       transform-origin: center;
       color: transparent;
-      -webkit-text-stroke: 1px rgba(42, 36, 28, .06);
+      -webkit-text-stroke: 1px rgba(17, 24, 36, .06);
       font-family: var(--mono);
       font-size: clamp(72px, 10vw, 160px);
       letter-spacing: .18em;
@@ -75,7 +75,7 @@
       color: var(--ink);
       font-size: 12px;
       letter-spacing: .04em;
-      box-shadow: 0 10px 26px rgba(42, 36, 28, .06);
+      box-shadow: 0 10px 26px rgba(17, 24, 36, .06);
       transition: border-color .2s var(--expo), background .2s var(--expo), transform .2s var(--expo);
     }
     .account-trigger:hover,
@@ -90,7 +90,7 @@
       display: grid;
       place-items: center;
       border-radius: 50%;
-      background: linear-gradient(135deg, var(--gold-soft), var(--brand));
+      background: var(--brand);
       color: #fff;
       font-size: 11px;
       font-weight: 700;
@@ -107,9 +107,9 @@
       right: 0;
       z-index: 1200;
       width: 220px;
-      border: 1px solid rgba(42, 36, 28, .12);
+      border: 1px solid rgba(17, 24, 36, .12);
       background: rgba(255, 255, 255, .98);
-      box-shadow: 0 22px 56px rgba(42, 36, 28, .18);
+      box-shadow: 0 22px 56px rgba(17, 24, 36, .18);
       backdrop-filter: blur(16px);
       animation: accountDrop .22s var(--expo);
       overflow: hidden;
@@ -124,7 +124,7 @@
       gap: 10px;
       padding: 14px 16px;
       border-bottom: 1px solid var(--line);
-      background: linear-gradient(180deg, rgba(255,255,255,.88), rgba(255,255,255,.72));
+      background: rgba(255, 255, 255, .94);
     }
     .account-head .big-avatar {
       width: 36px;
@@ -133,10 +133,10 @@
       place-items: center;
       flex: 0 0 auto;
       border-radius: 50%;
-      background: linear-gradient(135deg, var(--gold-soft), var(--brand));
+      background: var(--brand);
       color: #fff;
       font-weight: 700;
-      box-shadow: 0 10px 22px rgba(255, 133, 3, .22);
+      box-shadow: 0 10px 22px rgba(51, 112, 255, .22);
     }
     .account-user b {
       display: block;
@@ -171,11 +171,11 @@
       font-weight: 500;
     }
     .account-item .arrow {
-      color: rgba(42, 36, 28, .38);
+      color: rgba(17, 24, 36, .38);
       font-size: 18px;
       line-height: 1;
     }
-    .account-item:hover { background: rgba(255, 133, 3, .08); }
+    .account-item:hover { background: rgba(51, 112, 255, .08); }
     .account-item.logout strong { color: var(--risk); }
 
     .hero-band {
@@ -283,14 +283,14 @@
     .filter-btn:hover {
       color: var(--ink);
       border-color: var(--line);
-      background: rgba(42, 36, 28, .04);
+      background: rgba(17, 24, 36, .04);
       transform: translateY(-1px);
     }
     .filter-btn.active {
       color: var(--brand);
-      background: rgba(255, 133, 3, .08);
-      border-color: rgba(255, 133, 3, .45);
-      box-shadow: 0 8px 18px -16px rgba(255, 133, 3, .65);
+      background: rgba(51, 112, 255, .08);
+      border-color: rgba(51, 112, 255, .45);
+      box-shadow: 0 8px 18px -16px rgba(51, 112, 255, .65);
     }
     .filter-btn.active::after { transform: scaleX(1); }
     .filter-btn:active { transform: translateY(0) scale(.96); }
@@ -329,7 +329,7 @@
       position: absolute;
       right: 16px;
       top: 12px;
-      color: rgba(42, 36, 28, .06);
+      color: rgba(17, 24, 36, .06);
       font-family: var(--serif);
       font-size: 62px;
       font-weight: 900;
@@ -341,10 +341,10 @@
     .agent-card.active {
       transform: translateY(-3px);
       border-color: var(--line-gold);
-      box-shadow: 0 26px 58px -34px rgba(42, 36, 28, .4);
+      box-shadow: 0 26px 58px -34px rgba(17, 24, 36, .4);
     }
 
-    .agent-card.active { background: linear-gradient(180deg, var(--paper-1), rgba(255, 133, 3, .055)); }
+    .agent-card.active { background: var(--brand-faint); }
     .agent-card:hover::before,
     .agent-card.active::before { height: 100%; }
     .agent-card:active { transform: translateY(-1px) scale(.99); }
@@ -488,7 +488,7 @@
     .detail-close:hover {
       border-color: var(--brand);
       color: var(--brand);
-      background: rgba(255, 133, 3, .06);
+      background: rgba(51, 112, 255, .06);
       transform: rotate(90deg);
     }
     .detail-close:active { transform: rotate(90deg) scale(.92); }
@@ -545,8 +545,8 @@
     .detail-metrics {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      border-top: 1px solid rgba(255, 133, 3, .25);
-      border-bottom: 1px solid rgba(255, 133, 3, .25);
+      border-top: 1px solid rgba(51, 112, 255, .25);
+      border-bottom: 1px solid rgba(51, 112, 255, .25);
     }
     .detail-metrics div {
       padding: 14px 8px;
@@ -580,7 +580,7 @@
       display: block;
       height: 100%;
       width: var(--w, 70%);
-      background: linear-gradient(90deg, var(--gold), var(--gold-soft));
+      background: var(--brand);
     }
 
     .detail-cta {

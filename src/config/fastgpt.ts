@@ -6,7 +6,10 @@ export const FASTGPT_CONFIG_KEYS = {
   documentParse: 'FASTGPT_DOCUMENT_PARSE_CONFIG',
   documentMetadata: 'FASTGPT_DOCUMENT_METADATA_CONFIG',
   fieldAnnotation: 'FASTGPT_AI_ANNOTATION_CONFIG',
-  auditReview: 'FASTGPT_AUDIT_REVIEW_CONFIG'
+  auditReview: 'FASTGPT_AUDIT_REVIEW_CONFIG',
+  // basic 通用问答 App（真实接入候选）：与 FASTGPT_CONFIG 的既有 App 严格分离，
+  // 只承担纯文本问答，不映射任何结构化业务结论。
+  basicQA: 'FASTGPT_BASIC_QA_CONFIG'
 } as const;
 
 export type FastGPTConfigKey = typeof FASTGPT_CONFIG_KEYS[keyof typeof FASTGPT_CONFIG_KEYS];
@@ -44,10 +47,20 @@ export const defaultFastGPTConfigs: Record<FastGPTConfigKey, Partial<FastGPTConf
     ...proxyConfig,
     appId: '6a703a672cd48dc6df8d3374'
   },
+  // 发票报销普通提示词审阅：使用“ai审阅”，不再复用“AI辅助合同审核”。
   FASTGPT_AUDIT_REVIEW_CONFIG: {
     ...proxyConfig,
-    appId: '6a71895979d0eaf9ea6c1e69',
+    appId: '6a8b15de75358b65b86d3f7e',
     stream: true,
-    detail: true
+    detail: false
+  },
+  // basic 通用问答：App 6a8b15de75358b65b86d3f7e（探测结论：单一通用对话 Agent，
+  // 无场景路由、无稳定结构化契约）。默认非流式以保留 stream/non-stream 选择权，
+  // 调用方可通过 overrides/payload 显式切换为流式。
+  FASTGPT_BASIC_QA_CONFIG: {
+    ...proxyConfig,
+    appId: '6a8b15de75358b65b86d3f7e',
+    stream: false,
+    detail: false
   }
 };

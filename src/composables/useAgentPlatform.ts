@@ -1,9 +1,9 @@
 import { computed, ref } from 'vue';
 import {
-  DEFAULT_DEPARTMENT_POLICY, MOCK_TASKS, PLATFORM_STORAGE_KEYS, PLATFORM_USER, ROLE_USERS,
+  DEFAULT_DEPARTMENT_POLICY, MOCK_TASKS, PLATFORM_STORAGE_KEYS, PLATFORM_USER, ROLE_USERS, SYSTEM_ADMIN_USER_ID,
   loadAgentRegistry, saveAgentRegistry, loadAgentDepartmentBindings, loadDepartments, loadDirectoryUsers,
   saveAgentDepartmentBindings, saveDepartments, saveDirectoryUsers,
-  canManageDepartment, canOperateAgents, canUseAgent, createDemoTask, type AgentManifest, type DepartmentPolicy,
+  canManageDepartment, canAssignDepartmentPermissions, canAssignAgentOpsPermissions, canOperateAgents, canUseAgent, createDemoTask, type AgentManifest, type DepartmentPolicy,
   type AgentDepartmentBinding, type DirectoryUser, type PlatformDepartment, type PlatformRole, type PlatformUser, type TaskRun
 } from '../domain/agent-platform';
 import { AGENT_DISPLAY_NAMES } from '../domain/agent-identity';
@@ -64,7 +64,15 @@ function persist(): void {
 }
 
 export function useAgentPlatform() {
-  const user = computed<PlatformUser>(() => ROLE_USERS[currentRole.value] || PLATFORM_USER);
+  const user = computed<PlatformUser>(() => {
+    const baseUser = ROLE_USERS[currentRole.value] || PLATFORM_USER;
+    const directoryUser = directoryUsers.value.find(item => item.userId === baseUser.userId);
+    return {
+      ...baseUser,
+      departmentAdminGranted: Boolean(directoryUser?.departmentAdminGranted),
+      agentOpsGranted: Boolean(directoryUser?.agentOpsGranted)
+    };
+  });
   const availableAgents = computed(() => agents.value.filter(agent => canUseAgent(user.value, agent, policy.value)));
   const roleOptions = Object.entries(ROLE_USERS).map(([value, roleUser]) => ({ value: value as PlatformRole, label: roleUser.roles.map(role => role === 'business' ? '业务人员' : role === 'department_admin' ? '部门管理员' : role === 'operator' ? '运维人员' : '超级管理员').join(' / '), name: roleUser.displayName }));
   function setRole(role: PlatformRole): void { currentRole.value = role; persist(); }
@@ -85,13 +93,45 @@ export function useAgentPlatform() {
     persist();
   }
   function upsertDirectoryUser(userRecord: DirectoryUser): void {
-    const index = directoryUsers.value.findIndex(item => item.userId === userRecord.userId);
-    if (index < 0) directoryUsers.value = [...directoryUsers.value, userRecord];
-    else directoryUsers.value = directoryUsers.value.map(item => item.userId === userRecord.userId ? userRecord : item);
+    if (userRecord.userId === SYSTEM_ADMIN_USER_ID || userRecord.roles.includes('super_admin')) return;
+    const normalizedUser = {
+      ...userRecord,
+      roles: userRecord.roles.includes('department_admin')
+        ? userRecord.roles.filter(role => role !== 'business')
+        : [...userRecord.roles]
+    };
+    const index = directoryUsers.value.findIndex(item => item.userId === normalizedUser.userId);
+    if (index < 0) directoryUsers.value = [...directoryUsers.value, normalizedUser];
+    else directoryUsers.value = directoryUsers.value.map(item => item.userId === normalizedUser.userId ? normalizedUser : item);
     persist();
   }
   function setDirectoryUserStatus(userId: string, status: DirectoryUser['status']): void {
+    if (userId === SYSTEM_ADMIN_USER_ID) return;
     directoryUsers.value = directoryUsers.value.map(userRecord => userRecord.userId === userId ? { ...userRecord, status } : userRecord);
+    persist();
+  }
+  function setDepartmentAdminGranted(userId: string, granted: boolean): void {
+    const target = directoryUsers.value.find(userRecord => userRecord.userId === userId);
+    if (!target || !canAssignDepartmentPermissions(user.value)
+      || (user.value.roles.includes('department_admin') && target.departmentId !== user.value.departmentId)
+      || !target.roles.includes('business')
+      || target.roles.some(role => role === 'department_admin' || role === 'operator' || role === 'super_admin')
+      || target.userId === user.value.userId) return;
+    directoryUsers.value = directoryUsers.value.map(userRecord => userRecord.userId === userId
+      ? { ...userRecord, departmentAdminGranted: granted }
+      : userRecord);
+    persist();
+  }
+  function setAgentOpsGranted(userId: string, granted: boolean): void {
+    const target = directoryUsers.value.find(userRecord => userRecord.userId === userId);
+    if (!target || !canAssignAgentOpsPermissions(user.value)
+      || !target.roles.some(role => role === 'business' || role === 'department_admin')
+      || target.roles.some(role => role === 'operator' || role === 'super_admin')
+      || (user.value.roles.includes('department_admin') && target.departmentId !== user.value.departmentId)
+      || target.userId === user.value.userId) return;
+    directoryUsers.value = directoryUsers.value.map(userRecord => userRecord.userId === userId
+      ? { ...userRecord, agentOpsGranted: granted }
+      : userRecord);
     persist();
   }
   function upsertDepartment(department: PlatformDepartment): void {
@@ -122,8 +162,11 @@ export function useAgentPlatform() {
   }
   return {
     user, currentRole, roleOptions, policy, tasks, availableAgents, agents, directoryUsers, departments, agentDepartmentBindings,
-    setRole, toggleDepartmentAgent, upsertAgent, setAgentStatus, upsertDirectoryUser, setDirectoryUserStatus, upsertDepartment,
+    setRole, toggleDepartmentAgent, upsertAgent, setAgentStatus, upsertDirectoryUser, setDirectoryUserStatus, setDepartmentAdminGranted, setAgentOpsGranted, upsertDepartment,
     setDepartmentStatus, setAgentDevelopmentDepartment, runAgent, confirmTask,
-    canManageDepartment: computed(() => canManageDepartment(user.value)), canOperateAgents: computed(() => canOperateAgents(user.value))
+    canManageDepartment: computed(() => canManageDepartment(user.value)),
+    canOperateAgents: computed(() => canOperateAgents(user.value)),
+    canAssignDepartmentPermissions: computed(() => canAssignDepartmentPermissions(user.value)),
+    canAssignAgentOpsPermissions: computed(() => canAssignAgentOpsPermissions(user.value))
   };
 }

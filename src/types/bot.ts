@@ -182,6 +182,7 @@ export interface SavedBotConfig {
   };
   prompt: {
     system: string;
+    variable: string;
     userExample: string;
   };
   runtime: {

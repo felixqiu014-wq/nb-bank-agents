@@ -22,7 +22,7 @@ type TableRenderer = (block: DocumentTableBlock) => HTMLElement;
 type EvidenceHighlightResult = { found: boolean; quoteHighlighted: boolean };
 type RenderCanvasOptions = { renderTableBlock: TableRenderer };
 type RenderOutlineOptions = { activeBlockId?: string };
-type MetadataRenderOptions = { activeDocumentId?: string };
+type MetadataRenderOptions = { activeDocumentId?: string; variant?: 'cards' | 'bars' };
 type CanvasBlock = DocumentBlock;
 type SerializedTable = { columns: string[]; rows: string[][]; text: string };
 
@@ -57,13 +57,23 @@ function escapeHtml(value = ''): string {
 // 行内 Markdown → HTML：与文档模型 stripInlineMarkdown 的处理集合保持一致（**、__、反引号）。
 // 同时把 docx 转换残留在单元格/段落里的 <br> 文本还原为真实换行；
 // 字面 \n（反斜杠 n）也按换行渲染，兼容上游把换行转义进文本的场景。
+// 图片语法 ![alt](url) 渲染为 <img data-review-img>，由 hydrateReviewImages 处理 FastGPT 鉴权加载。
+// 支持 http(s)（FastGPT/外链）与 blob:/data:image/（本地 objectURL 预览，图片文件上传本地渲染）。
+const MARKDOWN_IMAGE_RE = /!\[([^\]]*)\]\(((?:https?:|blob:|data:image\/)[^)\s]+)\)/g;
+
+/** 非沉浸模式：只把 Markdown 图片语法渲染为 <img>，其余文本保持纯文本基线。 */
+export function renderInlineImagesOnly(text = ''): string {
+  return sanitizeInlineHtml(escapeHtml(text).replace(MARKDOWN_IMAGE_RE, '<img data-review-img="1" src="$2" alt="$1" loading="lazy" />'));
+}
+
 export function renderInlineMarkdownHtml(text = ''): string {
   return sanitizeInlineHtml(escapeHtml(text)
     .replace(/\\n/g, '<br>')
     .replace(/&lt;br\s*\/?&gt;/gi, '<br>')
     .replace(/`([^`]+)`/g, '<code>$1</code>')
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/__([^_]+)__/g, '<strong>$1</strong>'));
+    .replace(/__([^_]+)__/g, '<strong>$1</strong>')
+    .replace(MARKDOWN_IMAGE_RE, '<img data-review-img="1" src="$2" alt="$1" loading="lazy" />'));
 }
 
 // 可编辑 DOM → 行内 Markdown：renderInlineMarkdownHtml 的对称回读，保证失焦同步后 ** 标记不丢失。
@@ -72,11 +82,23 @@ function serializeInlineMarkdown(
   root: Node,
   { brText = '\n' }: { brText?: string } = {}
 ): string {
-  const walk = (node: Node): string => {
+  // img 无 src 时的兜底：返回其内部文本（一般为空）。
+  function innerOf(node: Node): string {
+    return [...node.childNodes].map(walk).join('');
+  }
+  function walk(node: Node): string {
     if (node.nodeType === 3) return node.nodeValue || '';
     if (node.nodeType !== 1 || !(node instanceof Element)) return '';
     const tag = node.tagName.toLowerCase();
     if (tag === 'br') return brText;
+    // 图片回读为 ![alt](src)：审阅画布的 Markdown 图片（FastGPT 图 / 本地 objectURL）在
+    // DOM 同步时不能丢，否则文档重建后图片语法消失（渲染一次就没了）。
+    if (tag === 'img') {
+      const image = node as HTMLImageElement;
+      const alt = image.getAttribute('alt') || '';
+      const src = image.getAttribute('src') || '';
+      return src ? `![${alt}](${src})` : innerOf(node);
+    }
     const inner = [...node.childNodes].map(walk).join('');
     if (!inner.trim()) return tag === 'div' || tag === 'p' ? `\n${inner}` : inner;
     if (tag === 'strong' || tag === 'b') return `**${inner}**`;
@@ -84,7 +106,7 @@ function serializeInlineMarkdown(
     if (tag === 'code') return `\`${inner}\``;
     if (tag === 'div' || tag === 'p') return `\n${inner}`;
     return inner;
-  };
+  }
   return [...root.childNodes].map(walk).join('');
 }
 
@@ -103,8 +125,11 @@ function createEditableElement(
 ): HTMLElement {
   const element = document.createElement(tagName);
   // 沉浸模式下段落/引用渲染行内 Markdown；标题已被模型层 strip，代码块保持原样。
+  // 非沉浸模式保持纯文本基线，但 Markdown 图片仍渲染为 <img>（FastGPT 索引图需在审阅页可见）。
   if (isImmersiveLayout() && (block.type === 'paragraph' || block.type === 'blockquote')) {
     element.innerHTML = renderInlineMarkdownHtml(block.text || '');
+  } else if (block.type === 'paragraph' || block.type === 'blockquote') {
+    element.innerHTML = renderInlineImagesOnly(block.text || '');
   } else {
     element.textContent = block.text || '';
   }
@@ -130,7 +155,7 @@ function renderListBlock(block: DocumentListBlock): HTMLOListElement | HTMLUList
   items.forEach((item, index) => {
     const row = document.createElement('li');
     if (isImmersiveLayout()) row.innerHTML = renderInlineMarkdownHtml(item.text || '');
-    else row.textContent = item.text || '';
+    else row.innerHTML = renderInlineImagesOnly(item.text || '');
     row.contentEditable = 'true';
     row.spellcheck = false;
     row.className = 'editable-text';
@@ -247,7 +272,7 @@ export function renderDocumentCanvas(
   (documentModel.blocks || []).forEach(block => {
     if (block.blockId) blockMap.set(block.blockId, block);
   });
-  (documentModel.sections || []).forEach(section => {
+  (documentModel.sections || []).forEach((section) => {
     const blocks = (section.blockIds || [])
       .map(blockId => blockMap.get(blockId))
       .filter((block): block is CanvasBlock => Boolean(block));
@@ -259,15 +284,17 @@ export function renderDocumentCanvas(
     sectionNode.dataset.headingPath = (section.headingPath || []).join(' / ');
 
     const headingBlock = blocks.find(block => block.type === 'heading');
-    const sectionHead = document.createElement('div');
-    sectionHead.className = 'document-section-head';
-    sectionHead.dataset.sectionId = section.sectionId;
-    sectionHead.dataset.action = 'focus-outline-section';
-    const sectionTitle = document.createElement('strong');
-    sectionTitle.className = 'document-section-title';
-    sectionTitle.textContent = section.title || '文档正文';
-    sectionHead.appendChild(sectionTitle);
+    // 仅当该 section 有真实标题（文档 heading）才渲染 section 头。
+    // 无标题的 virtual 根壳直接渲染正文内容。
     if (headingBlock) {
+      const sectionHead = document.createElement('div');
+      sectionHead.className = 'document-section-head';
+      sectionHead.dataset.sectionId = section.sectionId;
+      sectionHead.dataset.action = 'focus-outline-section';
+      const sectionTitle = document.createElement('strong');
+      sectionTitle.className = 'document-section-title';
+      sectionTitle.textContent = section.title || '文档正文';
+      sectionHead.appendChild(sectionTitle);
       sectionHead.dataset.blockId = headingBlock.blockId;
       sectionHead.dataset.blockType = headingBlock.type;
       sectionTitle.contentEditable = 'true';
@@ -275,8 +302,8 @@ export function renderDocumentCanvas(
       sectionTitle.dataset.blockContent = 'true';
       sectionTitle.dataset.blockId = headingBlock.blockId;
       sectionTitle.dataset.sectionId = headingBlock.sectionId;
+      sectionNode.appendChild(sectionHead);
     }
-    sectionNode.appendChild(sectionHead);
 
     blocks.forEach(block => {
       // 标题已经作为 Section 行展示，避免画布中重复出现标题。
@@ -424,8 +451,8 @@ export function snapshotDocumentBlocks(
       const items = [...rendered.querySelectorAll<HTMLElement>(':scope > li')].map((item, index) => ({
         depth: Number(item.dataset.depth || 0),
         marker: item.dataset.marker || (block.ordered ? `${index + 1}.` : '-'),
-        // 沉浸模式列表渲染过行内 Markdown，回读时序列化还原 ** 标记。
-        text: (immersive ? serializeInlineMarkdown(item) : item.innerText).trim()
+        // 沉浸模式列表渲染过行内 Markdown，回读时序列化还原 ** 标记；非沉浸保留图片语法。
+        text: (immersive ? serializeInlineMarkdown(item) : contentTextWithImages(item)).trim()
       }));
       return { ...block, items, text: items.map(item => item.text).join('\n') };
     }
@@ -436,8 +463,21 @@ export function snapshotDocumentBlocks(
     if (immersive && (block.type === 'paragraph' || block.type === 'blockquote') && content) {
       return { ...block, text: serializeInlineMarkdown(content).trim() };
     }
-    return { ...block, text: (content?.innerText || content?.textContent || '').trim() };
+    // 非沉浸：纯文本回读，但保留 <img data-review-img> 的图片语法（FastGPT 图 / 本地 objectURL），
+    // 避免 DOM 同步后文档重建丢图。
+    return { ...block, text: (content ? contentTextWithImages(content) : (rendered.innerText || '')).trim() };
   });
+}
+
+/** 取 content 的可见文本，并把 <img data-review-img> 替换为 ![alt](src) 保留图片语法。 */
+function contentTextWithImages(content: HTMLElement): string {
+  const clone = content.cloneNode(true) as HTMLElement;
+  clone.querySelectorAll('img[data-review-img]').forEach(img => {
+    const alt = img.getAttribute('alt') || '';
+    const src = img.getAttribute('src') || '';
+    img.replaceWith(document.createTextNode(src ? `![${alt}](${src})` : ''));
+  });
+  return clone.innerText || clone.textContent || '';
 }
 
 function valueText(value: unknown): string {
@@ -467,7 +507,7 @@ function preferredEvidence(field: MetadataField): MetadataEvidenceReference | nu
 export function renderMetadataReviewTable(
   container: HTMLElement | null,
   extraction: MetadataExtraction = {},
-  { activeDocumentId = '' }: MetadataRenderOptions = {}
+  { activeDocumentId = '', variant }: MetadataRenderOptions = {}
 ): HTMLElement | null {
   if (!container) return null;
   const fields = Array.isArray(extraction.fields) ? extraction.fields : [];
@@ -500,6 +540,74 @@ export function renderMetadataReviewTable(
     empty.className = 'metadata-review-empty';
     empty.textContent = '当前 Agent 尚未提供字段定义。';
     panel.appendChild(empty);
+    container.appendChild(panel);
+    return panel;
+  }
+
+  // 长条标签布局（图片场景 / 统一元数据视图）：一行行标签条（标签名 + 值 + 来源证据 + 置信度 + 状态）。
+  // 编辑与来源定位协议与表格/卡片模式完全一致（data-metadata-value + focus-evidence）。
+  if (variant === 'bars') {
+    panel.classList.add('is-bars');
+    const bars = document.createElement('div');
+    bars.className = 'metadata-bars';
+    fields.forEach((field, fieldIndex) => {
+      const evidence = preferredEvidence(field);
+      const evidenceIndex = evidence ? (field.evidence || []).indexOf(evidence) : -1;
+      const bar = document.createElement('div');
+      bar.className = `metadata-bar ${statusClass(field)}${evidence?.documentId === activeDocumentId ? ' is-active-document' : ''}`;
+      bar.dataset.fieldIndex = String(fieldIndex);
+      bar.dataset.fieldId = field.fieldId || '';
+      bar.dataset.fieldKey = field.key || '';
+      bar.dataset.hasEvidence = evidence ? 'true' : 'false';
+      bar.dataset.evidenceIndex = evidenceIndex >= 0 ? String(evidenceIndex) : '';
+
+      const label = document.createElement('span');
+      label.className = 'metadata-bar-label';
+      label.textContent = field.label || field.key || '未命名字段';
+      label.title = field.key ? `${field.label || field.key}（${field.key}）` : '';
+
+      const fieldValue = valueText(field.normalizedValue ?? field.value);
+      const value = document.createElement('div');
+      value.textContent = fieldValue;
+      value.contentEditable = 'true';
+      value.spellcheck = false;
+      value.className = 'metadata-bar-value metadata-value-cell';
+      value.dataset.metadataValue = String(fieldIndex);
+      value.dataset.placeholder = fieldValue ? '' : '等待提取';
+
+      const meta = document.createElement('div');
+      meta.className = 'metadata-bar-meta';
+      if (evidence) {
+        const jump = document.createElement('button');
+        jump.type = 'button';
+        jump.className = 'metadata-source-jump';
+        jump.dataset.action = 'focus-evidence';
+        jump.dataset.fieldIndex = String(fieldIndex);
+        jump.dataset.evidenceIndex = String(evidenceIndex);
+        jump.textContent = `来源 ${evidence.fileName || '原文'}`;
+        jump.title = evidence.valid
+          ? `${evidence.fileName || '原文'}：${evidence.quote || ''}`
+          : (evidence.validationMessage || '来源证据待确认');
+        meta.appendChild(jump);
+      } else {
+        const none = document.createElement('span');
+        none.className = 'metadata-bar-nosource';
+        none.textContent = '暂无来源';
+        meta.appendChild(none);
+      }
+      const confidence = document.createElement('span');
+      confidence.className = 'metadata-bar-confidence';
+      confidence.textContent = field.confidence == null ? '' : `置信度 ${Math.round(Number(field.confidence) * 100)}%`;
+      meta.appendChild(confidence);
+
+      const status = document.createElement('span');
+      status.className = `metadata-status ${statusClass(field)}`;
+      status.textContent = statusText(field);
+
+      bar.append(label, value, meta, status);
+      bars.appendChild(bar);
+    });
+    panel.appendChild(bars);
     container.appendChild(panel);
     return panel;
   }

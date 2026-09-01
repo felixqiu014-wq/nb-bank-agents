@@ -57,6 +57,11 @@ export function collectAuditItems(text: string): AuditItem[] {
   }
 
   function walk(value: unknown): void {
+    // FastGPT detail/responseData 可能把内层 JSON 放在字符串字段中，继续解包一层。
+    if (typeof value === 'string') {
+      try { walk(JSON.parse(value)); } catch { /* 普通文本不是结构化结果 */ }
+      return;
+    }
     if (!value || typeof value !== 'object') return;
     if (Array.isArray(value)) { value.forEach(walk); return; }
     const record = value as Record<string, unknown>;
@@ -78,12 +83,15 @@ export function collectAuditItems(text: string): AuditItem[] {
     if (record.schema) walk(record.schema);
     for (const key of Object.keys(record)) {
       const child = record[key];
-      if (child && typeof child === 'object') walk(child);
+      if (child && (typeof child === 'object' || typeof child === 'string')) walk(child);
     }
   }
 
   const raw = String(text || '');
   const candidates: string[] = [];
+  // Workflow 有时把 JSON 再序列化成字符串（例如 "{\\\"templateType\\\":...}"），
+  // 先保留完整回答，后续最多解包两层，避免把原始 JSON 直接泄漏到 UI。
+  if (raw.trim()) candidates.push(raw.trim());
   if (raw.trim().startsWith('{')) candidates.push(raw);
   const fenced = raw.match(/```(?:json)?\s*([\s\S]*?)```/i);
   if (fenced) candidates.push(fenced[1]);
@@ -108,7 +116,17 @@ export function collectAuditItems(text: string): AuditItem[] {
     }
   }
   for (const candidate of candidates) {
-    try { walk(JSON.parse(candidate)); } catch { /* 忽略非 JSON 候选 */ }
+    try {
+      let parsed: unknown = JSON.parse(candidate);
+      for (let depth = 0; depth < 2 && typeof parsed === 'string'; depth += 1) {
+        parsed = JSON.parse(parsed);
+      }
+      walk(parsed);
+    } catch {
+      // 某些 Workflow 返回带反斜杠的 JSON 文本，作为最后兜底尝试反转义。
+      try { walk(JSON.parse(candidate.replace(/\\\\"/g, '"').replace(/\\\\\\\\/g, '\\\\'))); }
+      catch { /* 忽略非 JSON 候选 */ }
+    }
   }
   return items;
 }

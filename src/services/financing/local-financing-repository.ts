@@ -1,6 +1,14 @@
 // localStorage 融资 Repository：当前 POC 的可替换基础设施实现。
+//
+// 职责边界（严格单链路收口后）：
+//  - 融资底表（确认数据集 / BI 数据源）权威读写统一走 review-dataset-store
+//    （saveReviewDataset / loadReviewDataset('financing')：统一 key + 内存缓存 + IDB 持久层），
+//    本实现不再双写、不再作为业务底表读源；
+//  - bon_financing_snapshot_v3 仅为历史快照版本（旧双写时代遗留，只读展示/兼容）；
+//  - 人工修订（bon_financing_revision_v3 / 旧 overrides key）是非底表页面编辑态，保留独立 key。
 
 import { readJson, removeItem, writeJson } from '../../utils/storage';
+import { isRecord, text } from '../../utils/coerce';
 import type {
   FinancingRepository,
   FinancingRevision,
@@ -8,24 +16,14 @@ import type {
   FinancingSnapshot
 } from './financing-repository';
 
-export const FINANCING_SNAPSHOT_STORAGE_KEY = 'bon_financing_snapshot_v1';
-export const FINANCING_REVISION_STORAGE_KEY = 'bon_financing_revision_v1';
-export const LEGACY_FINANCING_OVERRIDE_STORAGE_KEY = 'bon_financing_overrides_v1';
-export const FINANCING_DATA_STORAGE_KEY = 'bon_review_confirmed_dataset_v2_financing';
-export const LEGACY_FINANCING_DATA_STORAGE_KEY = 'bon_review_confirmed_dataset_v1';
+export const FINANCING_SNAPSHOT_STORAGE_KEY = 'bon_financing_snapshot_v3';
+export const FINANCING_REVISION_STORAGE_KEY = 'bon_financing_revision_v3';
+export const LEGACY_FINANCING_OVERRIDE_STORAGE_KEY = 'bon_financing_overrides_v3';
 
 interface LegacyOverride {
   sourceConfirmedAt?: string;
   ledgers?: Record<string, unknown>;
   lpr?: Record<string, unknown>;
-}
-
-function text(value: unknown): string {
-  return String(value ?? '').trim();
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 function clone<T>(value: T): T {
@@ -54,22 +52,6 @@ function normalizeSnapshot(value: unknown): FinancingSnapshot | null {
     snapshotId: text(value.snapshotId) || snapshotIdFor(confirmedAt, createdAt),
     target: 'financing',
     revision: typeof value.revision === 'number' && value.revision > 0 ? value.revision : 1,
-    confirmedAt,
-    createdAt,
-    data
-  };
-}
-
-function snapshotFromDataset(value: unknown): FinancingSnapshot | null {
-  const data = normalizeData(value);
-  if (!data || data.target !== 'financing') return null;
-  const confirmedAt = text(data.confirmedAt);
-  const createdAt = confirmedAt || new Date().toISOString();
-  return {
-    // 旧快照没有 confirmedAt 时使用稳定兼容 ID，避免每次读取都生成不同 revision 关联键。
-    snapshotId: financingSnapshotId(confirmedAt, 'legacy-current'),
-    target: 'financing',
-    revision: 1,
     confirmedAt,
     createdAt,
     data
@@ -124,15 +106,13 @@ function revisionFromLegacy(value: unknown, snapshot: FinancingSnapshot): Financ
 export function createLocalFinancingRepository(
   storage: Storage = window.localStorage
 ): FinancingRepository {
+  /**
+   * 读取最后一次保存的历史快照版本（bon_financing_snapshot_v3，旧双写时代遗留）。
+   * 仅用于版本展示 / 兼容读取；**不**代表当前 BI 底表——当前底表唯一来源是
+   * review-dataset-store.loadReviewDataset('financing')（session/upload 装配不再经本方法）。
+   */
   function loadCurrentSnapshot(): FinancingSnapshot | null {
-    const scoped = normalizeSnapshot(readJson<unknown>(FINANCING_SNAPSHOT_STORAGE_KEY, null, storage));
-    if (scoped) return scoped;
-
-    const dataset = readJson<unknown>(FINANCING_DATA_STORAGE_KEY, null, storage);
-    const snapshot = snapshotFromDataset(dataset) || snapshotFromDataset(
-      readJson<unknown>(LEGACY_FINANCING_DATA_STORAGE_KEY, null, storage)
-    );
-    return snapshot;
+    return normalizeSnapshot(readJson<unknown>(FINANCING_SNAPSHOT_STORAGE_KEY, null, storage));
   }
 
   function saveSnapshot(data: Record<string, unknown>): FinancingSnapshot {
@@ -148,9 +128,10 @@ export function createLocalFinancingRepository(
       createdAt: now,
       data: normalizedData
     };
+    // 只写快照 key：快照退化为「迁移期兼容读取源 + 版本列表展示」。
+    // 融资底表的权威写入统一走 review-dataset-store（saveReviewDataset：统一 key + 缓存 + IDB），
+    // 此处不再双写确认数据 key，避免与统一 store 双源不一致。
     writeJson(FINANCING_SNAPSHOT_STORAGE_KEY, snapshot, storage);
-    writeJson(FINANCING_DATA_STORAGE_KEY, normalizedData, storage);
-    writeJson(LEGACY_FINANCING_DATA_STORAGE_KEY, normalizedData, storage);
     return clone(snapshot);
   }
 

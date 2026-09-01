@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mountUploadReviewBootstrap } from './upload-review-bootstrap.js';
+import { mountUploadReviewBootstrap } from './upload-review-bootstrap';
 
 // docx 解析依赖 FastGPT Workflow：mock 配置与解析结果，绕过真实网络。
 vi.mock('../../services/fastgpt/document-parse.service', () => ({
@@ -128,11 +128,12 @@ describe('docx 场景 AI 辅助对齐链路', () => {
 
       window.uploadReviewPageApi.handleFiles([new File(['docx-bytes'], '开户申请.docx')]);
 
-      // 等待解析完成：reviewFiles 填充且 document.sections 非空
+      // 等待解析完成：reviewFiles 填充且 document.sections 非空；同时等自动元数据提取消费完 fetch 队列
       await vi.waitFor(() => {
         const files = window.uploadReviewPageDeps.getReviewFiles();
         expect(files.length).toBe(1);
         expect(files[0].document).toBeTruthy();
+        expect(fetchQueue.length).toBe(0);
       });
       const document = window.uploadReviewPageDeps.getReviewFiles()[0].document;
       expect(document.sections.length).toBeGreaterThan(0);
@@ -177,6 +178,8 @@ describe('docx 场景 AI 辅助对齐链路', () => {
       window.uploadReviewPageApi.handleFiles([new File(['docx-bytes'], '开户申请.docx')]);
       await vi.waitFor(() => {
         expect(window.uploadReviewPageDeps.getReviewFiles().length).toBe(1);
+        // 等自动元数据提取消费完 fetch 队列，避免与手动对齐抢顺序
+        expect(fetchQueue.length).toBe(0);
       });
       // AI 返回空 results
       fetchQueue.push(() => sseResponse({ templateType: 'document_metadata_collection', results: [] }));

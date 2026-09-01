@@ -1,12 +1,9 @@
 <template>
   <div class="upload-review-view" :class="viewClasses">
-    <AgentRail active="upload-review" />
-
-    <AgentBackButton
-      v-if="!viewClasses['is-embedded'] && !viewClasses['is-drawer']"
-      class="upload-page-back"
-      label="返回 Agent 首页"
-    />
+    <AgentRail active="agents" />
+    <header v-if="!viewClasses['is-embedded'] && !viewClasses['is-drawer']" class="upload-review-page-head">
+      <AgentBackButton :to="backRoute" label="返回 Agent" />
+    </header>
 
     <UploadReviewPanel
       :target="target"
@@ -20,21 +17,31 @@
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { useRoute } from 'vue-router';
-import AgentRail from '../components/AgentRail.vue';
+import { useRoute, type RouteLocationRaw } from 'vue-router';
 import AgentBackButton from '../components/AgentBackButton.vue';
+import AgentRail from '../components/AgentRail.vue';
 import UploadReviewPanel, { type UploadReviewTarget } from '../components/upload-review/UploadReviewPanel.vue';
-import { SUPPORTED_UPLOAD_REVIEW_TARGETS } from '../pages/upload-review/upload-review-targets';
 
 const route = useRoute();
-const supportedTargets: readonly UploadReviewTarget[] = SUPPORTED_UPLOAD_REVIEW_TARGETS;
+type SupportedUploadTarget = Exclude<UploadReviewTarget, 'unknown'>;
+const supportedTargets: SupportedUploadTarget[] = ['forecast', 'financing', 'analysis', 'audit', 'reimburse', 'bill'];
 
-const target = computed<UploadReviewTarget>(() => {
+const target = computed<SupportedUploadTarget>(() => {
   const value = String(route.query.target || '');
-  return supportedTargets.includes(value as UploadReviewTarget)
-    ? value as UploadReviewTarget
+  return supportedTargets.includes(value as SupportedUploadTarget)
+    ? value as SupportedUploadTarget
     : 'forecast';
 });
+
+const agentRoutes: Record<SupportedUploadTarget, RouteLocationRaw> = {
+  forecast: { name: 'forecast' },
+  financing: { name: 'financing' },
+  analysis: { name: 'analysis' },
+  audit: { name: 'audit' },
+  reimburse: { name: 'reimburse' },
+  bill: { name: 'bill' }
+};
+const backRoute = computed(() => agentRoutes[target.value]);
 
 const viewClasses = computed(() => ({
   'is-embedded': route.query.embedded === '1',
@@ -50,19 +57,19 @@ function queryValue(key: string): string {
 <style scoped>
 .upload-review-view {
   min-height: 100vh;
+  background: var(--surface-page, var(--paper));
 }
-
-.upload-page-back {
-  position: fixed;
-  top: 64px;
-  left: max(188px, calc(50% - 436px));
-  z-index: 20;
+.upload-review-page-head {
+  display: flex;
+  align-items: center;
+  height: 64px;
+  margin-left: 220px;
+  padding: 0 var(--stage-gutter, 42px);
+  border-bottom: 1px solid var(--border-default, var(--line));
+  background: var(--surface-page, var(--paper));
 }
-
-@media (max-width: 760px) {
-  .upload-page-back {
-    top: 52px;
-    left: 78px;
-  }
+.upload-review-page-head .agent-title-back {
+  position: relative;
+  z-index: var(--z-popover);
 }
 </style>

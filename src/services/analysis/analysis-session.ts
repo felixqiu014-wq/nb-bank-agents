@@ -1,6 +1,7 @@
 // 经营分析应用层：读取指标底表（预计算指标层数据），装配页面会话。
 
 import { loadReviewDataset } from '../storage/review-dataset-store';
+import { buildAnalysisIndicatorModel } from './analysis-model';
 import type { AnalysisIndicatorModel } from '../../types/business-analysis';
 
 export type AnalysisDataSource = 'uploaded' | 'empty';
@@ -11,18 +12,27 @@ export interface AnalysisSessionInputs {
   source: AnalysisDataSource;
 }
 
-/** 从确认快照中提取指标模型；结构不符按空数据处理（页面显示空状态）。 */
+/**
+ * 从确认快照提取指标模型；历史完整快照优先使用已确认的 indicatorModel，
+ * 新上传的标准 tables/records 则通过领域适配层实时计算，避免确认后数据断链。
+ */
 export function parseIndicatorModel(dataset: unknown): AnalysisIndicatorModel | null {
   if (!dataset || typeof dataset !== 'object') return null;
-  const model = (dataset as Record<string, unknown>).indicatorModel;
-  if (!model || typeof model !== 'object') return null;
-  const candidate = model as Partial<AnalysisIndicatorModel>;
-  if (!Array.isArray(candidate.modules) || !candidate.periods || !candidate.conclusions) return null;
-  return candidate as AnalysisIndicatorModel;
+  const source = dataset as Record<string, unknown>;
+  const model = source.indicatorModel;
+  if (model && typeof model === 'object') {
+    const candidate = model as Partial<AnalysisIndicatorModel>;
+    if (Array.isArray(candidate.modules) && candidate.periods && candidate.conclusions) {
+      return candidate as AnalysisIndicatorModel;
+    }
+  }
+  return buildAnalysisIndicatorModel(dataset);
 }
 
 export function loadAnalysisSession(): AnalysisSessionInputs {
-  const dataset = loadReviewDataset('analysis') as Record<string, unknown> | null;
+  const persisted = loadReviewDataset('analysis') as Record<string, unknown> | null;
+  // 仅从正式确认数据装配；无确认数据时保持空态（source='empty'），不伪造演示数据。
+  const dataset = persisted;
   const model = parseIndicatorModel(dataset);
   return {
     snapshotId: String(dataset?.confirmedAt || ''),

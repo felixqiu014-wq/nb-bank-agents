@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { readSseText } from './sse-parser';
+import { readSseEvents, readSseText } from './sse-parser';
 
 describe('FastGPT SSE AI 输出解析', () => {
   it('跨 chunk 拼接增量文本，并按顺序通知 onText', async () => {
@@ -16,6 +16,23 @@ describe('FastGPT SSE AI 输出解析', () => {
     expect(onText.mock.calls).toEqual([
       ['融资', '融资'],
       ['风险', '融资风险']
+    ]);
+  });
+
+  it('数组类型 flowResponses 事件保留为可递归解码的事件', async () => {
+    const stream = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new TextEncoder().encode(
+          'data: [{"schema":{"templateType":"field_mapping_collection","columns":[]}}]\n\ndata: [DONE]\n\n'
+        ));
+        controller.close();
+      }
+    });
+    const onEvent = vi.fn();
+
+    await readSseEvents(new Response(stream), onEvent);
+    expect(onEvent).toHaveBeenCalledWith([
+      { schema: { templateType: 'field_mapping_collection', columns: [] } }
     ]);
   });
 

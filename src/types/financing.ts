@@ -1,5 +1,15 @@
 export type FinancingCell = string | number | null | undefined;
-export type FinancingLedgerKey = 'loans' | 'bonds' | 'others' | 'credit' | 'repayment' | 'products';
+/** 7-sheet 台账：loans/bills/forex/lc/advance/credit/repayment；bonds 保留兼容；products 为产品分类视图。 */
+export type FinancingLedgerKey =
+  | 'loans'
+  | 'bills'
+  | 'forex'
+  | 'lc'
+  | 'advance'
+  | 'credit'
+  | 'repayment'
+  | 'bonds'
+  | 'products';
 export type FinancingAlertKey = 'nextDate' | 'principal' | 'interest' | 'other';
 export type FinancingUploadSource = 'sheet' | 'contract' | 'other' | 'lpr' | 'report-template';
 export type FinancingModalKey = 'detailModal' | 'reportModal';
@@ -350,6 +360,8 @@ export interface FinancingStore {
   /** F-09 按银行融资余额分布（欠多少钱，含本外币不折算）。 */
   getBankBalanceDistribution(): FinancingBankBalance[];
   getEntityDistribution(): FinancingEntityDistribution[];
+  /** 授信分布（8.2 圆环图口径）：按借款主体聚合授信额度。 */
+  getCreditDistribution(): FinancingEntityDistribution[];
   getInterest(period: string): FinancingInterestData;
   /** F-07 未来半年融资到期分布（本币+外币，从下个月起 6 个月）。 */
   getMaturityDistribution(): FinancingMaturityDistribution;

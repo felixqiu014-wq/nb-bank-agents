@@ -18,12 +18,12 @@ export interface AppearanceTheme {
 export const PLATFORM_APPEARANCE_STORAGE_KEY = 'bon_platform_appearance_v1';
 export const DEFAULT_PLATFORM_APPEARANCE: PlatformAppearance = {
   platformLogo: '/assets/bon-logo.png',
-  theme: 'orange'
+  theme: 'blue'
 };
 
 export const APPEARANCE_THEMES: AppearanceTheme[] = [
   { key: 'orange', label: '暖橙', description: '沿用当前平台识别色', color: '#ff8503', warm: '#f5821f', soft: '#ffb60a', deep: '#b25e00' },
-  { key: 'blue', label: '深海蓝', description: '稳重、清晰的工作色调', color: '#2672c8', warm: '#3d8bdd', soft: '#78b4ed', deep: '#18508f' },
+  { key: 'blue', label: '深海蓝', description: '稳重、清晰的工作色调', color: '#3370FF', warm: '#2B5FD9', soft: '#5E8FFF', deep: '#2450B5' },
   { key: 'green', label: '松柏绿', description: '克制、可靠的运营色调', color: '#2c8a68', warm: '#42a77f', soft: '#79c5a5', deep: '#1e644b' },
   { key: 'red', label: '朱砂红', description: '强调行动和风险提示', color: '#c4513b', warm: '#d86a52', soft: '#ef9b84', deep: '#8f3425' },
   { key: 'ink', label: '砚墨黑', description: '低彩度、专注内容本身', color: '#5d5a54', warm: '#77736b', soft: '#aaa59b', deep: '#3d3a35' }

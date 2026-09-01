@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import fixture from '../../../tests/fixtures/financing/standard-dataset.json';
 import { createFinancingStore } from './financing-store';
 import { buildFinancingAiContext } from './financing-ai-context';
-import { LEDGER_TABS } from '../../views/financing-data';
+import { buildFinancingLedgerTabs } from './financing-ledger-template';
 import { agentData } from '../../domain/agent-data';
 
 function createStore() {
@@ -11,7 +11,7 @@ function createStore() {
     model,
     dataset: fixture,
     snapshotId: 'snapshot-ai-test',
-    tabs: LEDGER_TABS,
+    tabs: buildFinancingLedgerTabs(),
     sourceType: 'review-dataset'
   });
 }
@@ -37,7 +37,7 @@ describe('融资管理 AI 上下文', () => {
   });
 
   it('空态上下文明确标记数据不足，不能伪造演示指标', () => {
-    const store = createFinancingStore({ tabs: LEDGER_TABS, sourceType: 'empty' });
+    const store = createFinancingStore({ tabs: buildFinancingLedgerTabs(), sourceType: 'empty' });
     const context = buildFinancingAiContext(store);
 
     expect(context.dataSource).toBe('empty');

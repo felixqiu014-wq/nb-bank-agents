@@ -51,7 +51,8 @@ export const botLabels: Record<string, string> = {
   financing: '融资管理助手',
   analysis: '数据指标动态看板',
   audit: '方案预审',
-  bill: '票据管理助手'
+  bill: '票据管理助手',
+  'treasury-check': '司库核对'
 };
 
 // 配置页展示知识库的挂载关系，数据来源对应旧版配置页的字段映射库和业务知识库目录。
@@ -69,18 +70,25 @@ export const knowledgeBaseCatalog: KnowledgeBaseMeta[] = [
   { id: 'materials', label: '申请材料清单', type: 'business', description: '开户、变更、融资及预算申请的必交材料。', source: '申请材料清单-开户.md', updatedAt: '2026-07-28', chunks: 5 },
   { id: 'bank-whitelist', label: '银行白名单', type: 'business', description: '合作银行白名单及准入规则。', source: '合作银行白名单.xlsx', updatedAt: '2026-07-30', chunks: 6 },
   { id: 'expense-policy', label: '费用报销知识库', type: 'business', description: '费用标准、报销流程与单据要求。', source: '费用报销制度.docx', updatedAt: '2026-07-22', chunks: 12 },
-  { id: 'invoice-rules', label: '发票合规校验规则', type: 'business', description: '发票连号、抬头、金额与支付记录匹配规则。', source: '发票合规校验规则.md', updatedAt: '2026-07-22', chunks: 6 }
+  { id: 'invoice-rules', label: '发票合规校验规则', type: 'business', description: '发票连号、抬头、金额与支付记录匹配规则。', source: '发票合规校验规则.md', updatedAt: '2026-07-22', chunks: 6 },
+  { id: 'treasury-contract-rules', label: '合同数据报送规范库', type: 'business', description: '合同数据审核规范、19 项字段规则与文件命名规范。', source: '合同字段报送规范.pdf', updatedAt: '2026-08-20', chunks: 24 },
+  { id: 'treasury-code-rules', label: '司库编码标准库', type: 'business', description: 'GB/T 12406 币种代码、统一社会信用代码与枚举口径。', source: '司库编码标准.md', updatedAt: '2026-08-20', chunks: 8 }
 ];
 
-const promptDefaults: Record<string, { system: string; userExample: string }> = {
-  home: { system: '你是财资智能助手，只基于已确认的业务上下文回答。', userExample: '请解释当前页面的关键入口，并告诉我如何开始资金头寸管理。' },
-  'upload-review': { system: '你是文档与字段审阅助手，只按目标页面声明的字段规则进行归一，并按文档 Section 保留原文证据。', userExample: '请检查当前表格中尚未确认的字段，并说明需要人工复核的原因。' },
-  forecast: { system: '你是资金头寸管理，回答必须区分预测值、人工调整值与已确认事实。', userExample: '如果未来 15 天有一笔 100 万付款延期，对最低水位有什么影响？' },
-  financing: { system: '你是融资管理助手，优先引用融资台账、授信和还款计划中的已确认数据。', userExample: '请说明未来三个月的还款压力，并提示利率风险。' },
-  analysis: { system: '你是数据指标动态看板，回答需绑定当前图表锚点，并给出指标口径。', userExample: '请解释本月毛利率下降的主要原因，并给出下一步建议。' },
-  audit: { system: '你是方案预审，只依据当前场景的材料清单、制度规则和白名单回答。', userExample: '开户申请缺少一项材料时，审核意见应该如何表达？' },
-  reimburse: { system: '你是报销复核助手，只依据费用制度、发票校验规则与当前单据事实回答。', userExample: '这张发票为什么被打回？' },
-  bill: { system: '你是票据管理助手，只依据当前票据台账和已确认的业务事实回答。', userExample: '请列出未来 30 天内到期的票据，并按承兑人汇总。' }
+const promptDefaults: Record<string, { system: string; variable: string; userExample: string }> = {
+  home: { system: '你是财资智能助手，只基于已确认的业务上下文回答。', variable: '', userExample: '请解释当前页面的关键入口，并告诉我如何开始资金头寸管理。' },
+  'upload-review': { system: '你是文档与字段审阅助手，只按目标页面声明的字段规则进行归一，并按文档 Section 保留原文证据。', variable: '', userExample: '请检查当前表格中尚未确认的字段，并说明需要人工复核的原因。' },
+  forecast: { system: '你是资金头寸管理，回答必须区分预测值、人工调整值与已确认事实。', variable: '', userExample: '如果未来 15 天有一笔 100 万付款延期，对最低水位有什么影响？' },
+  financing: { system: '你是融资管理助手，优先引用融资台账、授信和还款计划中的已确认数据。', variable: '', userExample: '请说明未来三个月的还款压力，并提示利率风险。' },
+  analysis: { system: '你是数据指标动态看板，回答需绑定当前图表锚点，并给出指标口径。', variable: '', userExample: '请解释本月毛利率下降的主要原因，并给出下一步建议。' },
+  audit: { system: '你是方案预审，只依据当前场景的材料清单、制度规则和白名单回答。', variable: '', userExample: '开户申请缺少一项材料时，审核意见应该如何表达？' },
+  reimburse: { system: '你是报销复核助手，只依据费用制度、发票校验规则与当前单据事实回答。', variable: '', userExample: '这张发票为什么被打回？' },
+  bill: { system: '你是票据管理助手，只依据当前票据台账和已确认的业务事实回答。', variable: '', userExample: '请列出未来 30 天内到期的票据，并按承兑人汇总。' },
+  'treasury-check': {
+    system: '你是司库数据审核智能助手，基于已确认的业务上下文和规范，对合同数据进行全面审核。审核范围包括：\n1. 字段完整性校验：检查所有必填字段是否已填写\n2. 字段格式校验：检查日期格式（YYYY-MM-DD）、数值格式（不含逗号）、币种代码（大写三位字母）等\n3. 枚举值校验：检查合同类型（N01-N09、N99）、结算类型（N01/N02/N03）、框架标识（T00/T01）等\n4. 业务规则校验：已结算金额≤合同总金额、框架合同标识正确等\n5. 命名规范校验：文件名是否符合「央企序号_企业全称_表名_序号_日期.csv」格式\n\n请逐项检查并输出审核结果，标注每个字段的问题类型和具体原因。',
+    variable: '',
+    userExample: '请帮我检查合同数据的字段完整性和格式是否正确'
+  }
 };
 
 const knowledgeDefaults: Record<string, string[]> = {
@@ -91,7 +99,8 @@ const knowledgeDefaults: Record<string, string[]> = {
   analysis: ['analysis-rules', 'financial-mapping', 'metadata-rules'],
   audit: ['audit-rules', 'materials', 'bank-whitelist'],
   reimburse: ['expense-policy', 'invoice-rules'],
-  bill: ['metadata-rules']
+  bill: ['metadata-rules'],
+  'treasury-check': ['treasury-contract-rules', 'treasury-code-rules']
 };
 
 const runtimeDefaults: Record<string, { temperature: number; contextWindow: number; maxTokens: number }> = {
@@ -102,7 +111,8 @@ const runtimeDefaults: Record<string, { temperature: number; contextWindow: numb
   analysis: { temperature: 0.15, contextWindow: 8192, maxTokens: 2048 },
   audit: { temperature: 0.1, contextWindow: 6144, maxTokens: 1536 },
   reimburse: { temperature: 0.1, contextWindow: 6144, maxTokens: 1536 },
-  bill: { temperature: 0.15, contextWindow: 8192, maxTokens: 2048 }
+  bill: { temperature: 0.15, contextWindow: 8192, maxTokens: 2048 },
+  'treasury-check': { temperature: 0.1, contextWindow: 6144, maxTokens: 1536 }
 };
 
 const basicProfileDefaults: Record<string, BotBasicProfile> = {
@@ -113,7 +123,8 @@ const basicProfileDefaults: Record<string, BotBasicProfile> = {
   analysis: { detail: '从成本、利润和现金流看板定位经营变化。' },
   audit: { detail: '校验申请材料和制度规则，生成可复核的审批意见。' },
   reimburse: { detail: '核对发票、支付记录和报销事项，输出异常清单。' },
-  bill: { detail: '查看票据台账、到期安排和承兑风险。' }
+  bill: { detail: '查看票据台账、到期安排和承兑风险。' },
+  'treasury-check': { detail: '校验司库合同报送数据的字段完整性与规范口径，输出逐行审核结论、未通过原因与整改建议。' }
 };
 
 export const STORAGE_KEY = 'bon_ai_config_page_v1';
@@ -160,6 +171,10 @@ export function normalizeBotConfig(bot: BotConfig): SavedBotConfig {
     suggestedQuestions: [...(bot.suggestedQuestions || [])],
     quickActions: (bot.quickActions || []).map((action, index) => ({ ...action, enabled: action.enabled ?? true, id: action.id || `action-${index + 1}` } as BotQuickAction))
   };
+}
+
+export function composePrompt(prompt: SavedBotConfig['prompt']): string {
+  return [prompt.system.trim(), prompt.variable.trim()].filter(Boolean).join('\n\n');
 }
 
 export function mergeBotConfig(base: SavedBotConfig, saved: Partial<SavedBotConfig>): SavedBotConfig {
@@ -280,9 +295,23 @@ function normalizeUiConfig(base: SavedBotConfig['ui'], saved: Partial<SavedBotCo
 }
 
 function normalizePromptConfig(base: SavedBotConfig['prompt'], saved: Partial<SavedBotConfig['prompt']> | undefined): SavedBotConfig['prompt'] {
+  const rawSystem = asString(saved?.system) || base.system;
+  const hasSavedVariable = typeof saved?.variable === 'string';
+  const split = splitFastGptPrompt(rawSystem);
   return {
-    system: asString(saved?.system) || base.system,
+    system: hasSavedVariable ? rawSystem : split.system,
+    variable: hasSavedVariable ? saved.variable as string : split.variable,
     userExample: asString(saved?.userExample) || base.userExample
+  };
+}
+
+function splitFastGptPrompt(prompt: string): { system: string; variable: string } {
+  const lines = prompt.split(/\r?\n/);
+  const attentionIndex = lines.findIndex(line => /^\s*Attention\s*:?[\s]*$/i.test(line));
+  if (attentionIndex < 0) return { system: prompt, variable: '' };
+  return {
+    system: lines.slice(0, attentionIndex).join('\n').trim(),
+    variable: lines.slice(attentionIndex + 1).join('\n').trim()
   };
 }
 

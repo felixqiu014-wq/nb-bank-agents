@@ -72,15 +72,12 @@ export function createAnalysisStore(options: CreateAnalysisStoreOptions): Analys
       if (!Number.isFinite(inputValue) || inputValue <= 0) return { ok: false, message: '请输入有效的正数' };
       const value = computeManualValue(metric, inputValue);
       if (value == null) return { ok: false, message: '该指标暂不支持手动补录计算' };
+      // L7：补录值单独存储于 manualMetrics（单一数据源），不原地改写模型，避免状态漂移。
       state.manualMetrics[metricKey] = {
         value,
         inputValue,
         note: `手动补录：${metric.manualInput?.label || '缺失数据'} = ${inputValue.toLocaleString('zh-CN')}，即时计算结果`
       };
-      metric.current = value;
-      metric.changeText = '手动补录';
-      metric.reading = '基于手动补录数据计算，仅供单指标参考';
-      metric.completeness = 'approx';
       emit({ type: 'manual-metric' });
       return { ok: true, message: `已按补录数据计算：${metric.label} = ${value}${metric.unit}`, value };
     },

@@ -2,22 +2,36 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://meridian.local/schemas/payload/field-annotation-output.schema.json",
   "title": "FieldAnnotationOutput",
-  "description": "字段归一输出：AI 只回填 tag；前端根据 tag 与元数据字段表匹配 key 并赋值。兼容 field_mapping_collection 外壳。",
+  "description": "字段归一输出：AI 只回填 tag；前端根据 tag 与元数据字段表匹配 key 并赋值。兼容 field_mapping_collection 外壳（含 thresholds/schemas/reviewFields 的完整 Workflow 契约，2026-08 真实探测对齐）。",
   "type": "object",
-  "required": ["templateType", "columns"],
+  "required": ["templateType"],
   "properties": {
-    "schemaVersion": { "type": "string", "default": "1.2" },
+    "schemaVersion": { "type": "string", "default": "1.1" },
     "templateType": { "const": "field_mapping_collection" },
+    "templateName": { "type": "string" },
     "filename": { "type": "string" },
     "sheetName": { "type": "string" },
+    "thresholds": {
+      "type": "object",
+      "description": "置信度阈值：lowConfidenceThreshold 以下必须进入 reviewFields（Gate 派生依据）。",
+      "properties": {
+        "lowConfidenceThreshold": { "type": "number" },
+        "reviewConfidenceThreshold": { "type": "number" }
+      },
+      "additionalProperties": true
+    },
     "columns": {
       "type": "array",
+      "description": "顶层列映射（旧 Workflow 形状）；新 Workflow 输出在 schemas[0].columns。",
       "items": {
         "type": "object",
-        "required": ["columnIndex", "tag"],
+        "required": ["columnIndex"],
         "properties": {
           "columnIndex": { "type": "integer", "minimum": 0 },
           "tag": { "type": "string", "description": "AI 判断后的最终标签；不确定为空；忽略列为 __ignore__。" },
+          "key": { "type": "string" },
+          "label": { "type": "string" },
+          "sourceHeader": { "type": "string" },
           "confidence": { "type": ["number", "null"] },
           "reason": { "type": "string" },
           "requiresReview": { "type": "boolean" }
@@ -25,11 +39,71 @@
         "additionalProperties": true
       }
     },
-    "reviewFields": { "type": "array" },
     "schemas": {
       "type": "array",
-      "description": "兼容旧工作流的字段映射外壳；若存在，前端会读取 schemas[0].columns。"
-    }
+      "description": "新 Workflow 的字段映射外壳数组；前端优先读取 schemas[0].columns。",
+      "items": {
+        "type": "object",
+        "properties": {
+          "schemaVersion": { "type": "string" },
+          "schemaId": { "type": "string" },
+          "target": {
+            "type": "object",
+            "properties": {
+              "tableId": { "type": "string" },
+              "schemaId": { "type": "string" },
+              "sheetName": { "type": "string" },
+              "tableIndex": { "type": "integer" }
+            },
+            "additionalProperties": true
+          },
+          "range": { "type": "object", "additionalProperties": true },
+          "columns": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "required": ["columnIndex"],
+              "properties": {
+                "columnIndex": { "type": "integer", "minimum": 0 },
+                "absoluteColumnIndex": { "type": "integer" },
+                "sourceHeader": { "type": "string" },
+                "key": { "type": "string" },
+                "label": { "type": "string" },
+                "action": { "type": "string" },
+                "confidence": { "type": ["number", "null"] },
+                "reason": { "type": "string" },
+                "requiresReview": { "type": "boolean" }
+              },
+              "additionalProperties": true
+            }
+          },
+          "warnings": { "type": "array" }
+        },
+        "additionalProperties": true
+      }
+    },
+    "reviewFields": {
+      "type": "array",
+      "description": "待人工确认字段；页面据此渲染 ai-review 徽标并挂确认门禁。",
+      "items": {
+        "type": "object",
+        "required": ["columnIndex"],
+        "properties": {
+          "columnIndex": { "type": "integer", "minimum": 0 },
+          "sourceHeader": { "type": "string" },
+          "key": { "type": "string" },
+          "label": { "type": "string" },
+          "confidence": { "type": ["number", "null"] },
+          "reason": { "type": "string" },
+          "requiresReview": { "type": "boolean", "default": true },
+          "reviewTypes": { "type": "array", "items": { "type": "string" } }
+        },
+        "additionalProperties": true
+      }
+    },
+    "lowConfidenceFields": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+    "emptyFields": { "type": "array", "items": { "type": "object", "additionalProperties": true } },
+    "generatedAt": { "type": "string" }
   },
   "additionalProperties": true
 }

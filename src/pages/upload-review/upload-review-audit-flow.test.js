@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { mountUploadReviewBootstrap } from './upload-review-bootstrap.js';
+import { mountUploadReviewBootstrap } from './upload-review-bootstrap';
 import { loadReviewDataset } from '../../services/storage/review-dataset-store';
 
 vi.mock('../../utils/vendor-loader.js', () => ({

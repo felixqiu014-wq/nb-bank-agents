@@ -224,7 +224,7 @@ function submit(): void {
 </script>
 
 <style scoped>
-.mapping-editor-layer { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; justify-content: flex-end; background: rgba(42, 36, 28, .26); }
+.mapping-editor-layer { position: fixed; inset: 0; z-index: var(--z-modal); display: flex; justify-content: flex-end; background: rgba(17, 24, 36, .26); }
 .mapping-editor-drawer { position: relative; display: flex; flex-direction: column; width: min(1040px, 100vw); height: 100%; overflow: hidden; background: var(--paper-1); box-shadow: var(--elev-3); }
 .mapping-editor-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 18px; padding: 24px 26px 18px; border-bottom: 1px solid var(--line); background: var(--paper-2); }
 .mapping-editor-head > div { display: grid; gap: 6px; min-width: 0; }
@@ -261,7 +261,7 @@ function submit(): void {
 .mapping-remove-field:hover { border-color: var(--risk); color: var(--risk); }
 .mapping-editor-empty { padding: 28px 12px; border: 1px dashed var(--line-strong); color: var(--ink-mute); font-size: 11px; text-align: center; }
 .mapping-editor-error { margin: 0; color: var(--risk); font-size: 10px; }
-.mapping-confirm-layer { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 24px; background: rgba(42, 36, 28, .24); }
+.mapping-confirm-layer { position: absolute; inset: 0; z-index: 2; display: grid; place-items: center; padding: 24px; background: rgba(17, 24, 36, .24); }
 .mapping-confirm-dialog { width: min(420px, 100%); padding: 22px; border: 1px solid var(--line); border-radius: var(--r-card); background: var(--paper-1); box-shadow: var(--elev-3); }
 .mapping-confirm-dialog > span { color: var(--brand); font-family: var(--mono); font-size: 9px; letter-spacing: .12em; }
 .mapping-confirm-dialog h3 { margin: 8px 0 0; font-family: var(--serif); font-size: 18px; }

@@ -1,115 +1,83 @@
+// AI 配置页 · 导出配置按钮纵向工作流复原（C4 恢复）测试
+// 覆盖：标题栏动作区提供「导出配置」入口（与保存/恢复默认同级，不再收进轨道工具区）；
+//       导出 ai-config.json，内容为当前配置（JSON Blob 真实下载）。
 import { nextTick } from 'vue';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mount } from '@vue/test-utils';
-import { createMemoryHistory, createRouter } from 'vue-router';
-import { AGENT_KNOWLEDGE_STORAGE_KEY } from '../domain/agent-knowledge-base';
+import { STORAGE_KEY } from '../bot/ai-config-data';
 
-describe('AiConfigView 知识库上传入口', () => {
-  beforeEach(() => localStorage.clear());
-  afterEach(() => localStorage.clear());
+/** jsdom 的 Blob 无 text()，用 FileReader 读取内容。 */
+function readBlobText(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsText(blob);
+  });
+}
 
-  it('进入配置页默认展示提示词配置', async () => {
-    const { default: AiConfigView } = await import('./AiConfigView.vue');
-    const router = createRouter({
-      history: createMemoryHistory(),
-      routes: [{ path: '/ai-config', name: 'ai-config', component: { template: '<div />' } }]
+describe('AiConfigView 导出配置恢复（T26-P2）', () => {
+  let createObjectUrl: ReturnType<typeof vi.fn>;
+  let createElementSpy: { mockRestore(): void };
+  let lastAnchor: HTMLAnchorElement | null = null;
+
+  beforeEach(() => {
+    localStorage.clear();
+    lastAnchor = null;
+    createObjectUrl = vi.fn((_blob: Blob) => `blob:mock-${Math.random().toString(36).slice(2)}`);
+    URL.createObjectURL = createObjectUrl as unknown as typeof URL.createObjectURL;
+    URL.revokeObjectURL = vi.fn() as unknown as typeof URL.revokeObjectURL;
+    // 先在 spy 前保存原生实现，避免 mock 内部递归调用自身。
+    const nativeCreateElement = document.createElement.bind(document);
+    createElementSpy = vi.spyOn(document, 'createElement').mockImplementation((tag: string) => {
+      const el = nativeCreateElement(tag);
+      if (tag === 'a') {
+        lastAnchor = el as HTMLAnchorElement;
+        el.click = vi.fn();
+      }
+      return el;
     });
-    await router.push('/ai-config?agent=financing');
-    await router.isReady();
-
-    const wrapper = mount(AiConfigView, { global: { plugins: [router] } });
-
-    expect(wrapper.find('#config-module-tab-prompt').attributes('aria-selected')).toBe('true');
-    expect(wrapper.find('#config-module-panel-prompt').exists()).toBe(true);
-    expect(wrapper.find('#config-module-panel-basic').exists()).toBe(false);
+    if (!window.requestAnimationFrame) {
+      window.requestAnimationFrame = callback => window.setTimeout(callback, 0);
+    }
   });
 
-  it('点击业务知识上传按钮后直接打开文件选择器', async () => {
+  afterEach(() => {
+    localStorage.clear();
+    createElementSpy.mockRestore();
+    URL.createObjectURL = undefined as unknown as typeof URL.createObjectURL;
+    URL.revokeObjectURL = undefined as unknown as typeof URL.revokeObjectURL;
+  });
+
+  it('标题栏动作区提供导出配置入口，导出 ai-config.json 且内容为当前配置', async () => {
+    // 预置一条 localStorage 配置（覆盖默认），导出内容应包含覆盖值
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      version: 1,
+      bots: { home: { name: '自定义首页助手', subtitle: '自定义副标题' } }
+    }));
+
     const { default: AiConfigView } = await import('./AiConfigView.vue');
-    const router = createRouter({
-      history: createMemoryHistory(),
-      routes: [{ path: '/ai-config', name: 'ai-config', component: { template: '<div />' } }]
+    const wrapper = mount(AiConfigView, {
+      global: { stubs: { RouterLink: { template: '<a><slot /></a>' } } }
     });
-    await router.push('/ai-config?agent=financing');
-    await router.isReady();
-
-    const wrapper = mount(AiConfigView, { global: { plugins: [router] } });
-    await wrapper.find('#config-module-tab-knowledge').trigger('click');
-    const uploadButton = wrapper.find('.kb-actions .ui-button');
-
-    expect(uploadButton.exists()).toBe(true);
-    await uploadButton.trigger('click');
     await nextTick();
 
-    const input = wrapper.find('.knowledge-upload-input');
-    expect(input.exists()).toBe(true);
-    expect(input.attributes('accept')).toContain('.csv');
-    expect(wrapper.find('.knowledge-drawer-layer').exists()).toBe(false);
+    // 标题栏动作区出现「导出配置」按钮（与保存/恢复默认同级，C4 动作分级恢复）
+    const exportBtn = wrapper.findAll('.actions .btn').find(btn => btn.text().includes('导出配置'));
+    expect(exportBtn).toBeTruthy();
+    await exportBtn?.trigger('click');
+    await nextTick();
 
-    const file = new File(['日期,金额\n2026-08-25,100'], '业务数据.csv', { type: 'text/csv' });
-    Object.defineProperty(input.element, 'files', { configurable: true, value: [file] });
-    await input.trigger('change');
-    await vi.waitFor(() => {
-      const documents = JSON.parse(localStorage.getItem(AGENT_KNOWLEDGE_STORAGE_KEY) || '[]');
-      expect(documents.some((document: { name?: string }) => document.name === '业务数据.csv')).toBe(true);
-    });
-  });
+    // 轨道不再承载导出工具（无重复入口）
+    expect(wrapper.find('.sr-export').exists()).toBe(false);
 
-  it('上传 Agent logo 后更新预览和当前配置', async () => {
-    const { default: AiConfigView } = await import('./AiConfigView.vue');
-    const router = createRouter({
-      history: createMemoryHistory(),
-      routes: [{ path: '/ai-config', name: 'ai-config', component: { template: '<div />' } }]
-    });
-    await router.push('/ai-config?agent=financing');
-    await router.isReady();
-
-    const wrapper = mount(AiConfigView, { global: { plugins: [router] } });
-    await wrapper.find('#config-module-tab-basic').trigger('click');
-    const input = wrapper.find('input[type="file"]');
-    const file = new File(['logo'], 'agent-logo.png', { type: 'image/png' });
-
-    Object.defineProperty(input.element, 'files', { configurable: true, value: [file] });
-    await input.trigger('change');
-
-    await vi.waitFor(() => {
-      expect(wrapper.find('.config-avatar-preview img').attributes('src')).toMatch(/^data:image\/png;base64,/);
-    });
-  });
-
-  it('从规则知识预览返回后定位到对应记录', async () => {
-    localStorage.setItem(AGENT_KNOWLEDGE_STORAGE_KEY, JSON.stringify([{
-      id: 'uploaded-financing-rule-focus',
-      agentKey: 'financing',
-      category: 'rule',
-      name: '共性需求.docx',
-      description: '审核制度规则',
-      source: '共性需求.docx',
-      type: 'DOCX',
-      mimeType: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      sizeLabel: '352 KB',
-      updatedAt: '2026-08-25',
-      chunks: 4,
-      status: 'local',
-      previewText: '',
-      rules: []
-    }]));
-    const scrollSpy = vi.fn();
-    Object.defineProperty(HTMLElement.prototype, 'scrollIntoView', { configurable: true, value: scrollSpy });
-    const { default: AiConfigView } = await import('./AiConfigView.vue');
-    const router = createRouter({
-      history: createMemoryHistory(),
-      routes: [{ path: '/ai-config', name: 'ai-config', component: { template: '<div />' } }]
-    });
-    await router.push('/ai-config?agent=financing&focusKnowledge=uploaded-financing-rule-focus&focusCategory=rule');
-    await router.isReady();
-
-    const wrapper = mount(AiConfigView, { attachTo: document.body, global: { plugins: [router] } });
-    await vi.waitFor(() => expect(wrapper.find('#knowledge-panel-rule').exists()).toBe(true));
-    await vi.waitFor(() => expect(wrapper.find('#knowledge-record-uploaded-financing-rule-focus').exists()).toBe(true));
-    await new Promise(resolve => setTimeout(resolve, 180));
-    expect(scrollSpy).toHaveBeenCalled();
-    wrapper.unmount();
-    delete (HTMLElement.prototype as unknown as { scrollIntoView?: unknown }).scrollIntoView;
+    // JSON Blob 下载：文件名 ai-config.json + 内容为当前配置（含 localStorage 覆盖值）
+    expect(createObjectUrl).toHaveBeenCalledTimes(1);
+    const blob = createObjectUrl.mock.calls[0][0] as Blob;
+    expect(blob.type).toContain('application/json');
+    const content = JSON.parse(await readBlobText(blob)) as { bots: { home: { name: string } } };
+    expect(content.bots.home.name).toBe('自定义首页助手');
+    expect(lastAnchor?.download).toBe('ai-config.json');
+    expect(lastAnchor?.href).toMatch(/^blob:/);
   });
 });

@@ -24,13 +24,8 @@ export interface BillRecord {
   drawerBank?: string;
   payeeName: string;
   payeeAccount?: string;
-  payeeBank?: string;
   acceptorName: string;
-  acceptorAccount?: string;
   acceptorBank?: string;
-  acceptorBankNo?: string;
-  tradeContractNo?: string;
-  transferable?: string;
   receiveDate: string;
   bizOrderNo?: string;
   status: BillStatus;
@@ -42,6 +37,10 @@ export interface BillRecord {
   collectionDate?: string;
   paidDate?: string;
   remark?: string;
+  /** 票据影像（演示数据：public/data/fixtures/bill/images/ 下真实票据图），无影像记录缺省 */
+  imageUrl?: string;
+  /** 影像展示标签（如 '票据影像-20260817'），便于展示层区分多张影像 */
+  imageLabel?: string;
   flowLog: BillFlowLogItem[];
 }
 
@@ -112,12 +111,6 @@ export interface BillWarning {
   daysToDue: number;
 }
 
-/** 模拟 OCR 识别结果：字段 + 置信度。 */
-export interface BillRecognition {
-  fileName: string;
-  fields: Record<string, { value: string; confidence: number }>;
-}
-
 export interface BillStore {
   getState(): BillStoreState;
   subscribe(listener: (state: BillStoreState, event: BillStoreEvent) => void): () => void;
@@ -131,8 +124,8 @@ export interface BillStore {
   addRecord(input: Omit<BillRecord, '__id' | 'flowLog'> & { flowLog?: BillFlowLogItem[] }): BillRecord;
   updateRecord(id: string, patch: Partial<BillRecord>): { ok: boolean; message: string };
   changeStatus(id: string, next: BillStatus, extra?: Partial<BillRecord>): { ok: boolean; message: string };
-  /** 卡片 / 预警点击后的明细行。 */
-  detailRows(kind: BillCardKey | 'dueSoon' | 'dueNextMonth'): BillRecord[];
+  /** 统计卡点击后的明细行。 */
+  detailRows(kind: BillCardKey): BillRecord[];
   /** 上传审阅确认后原地回流（无刷新重建看板）。 */
   refresh(input: { records: BillRecord[]; snapshotId?: string; sourceType?: 'review-dataset' | 'empty'; today?: string }): void;
 }

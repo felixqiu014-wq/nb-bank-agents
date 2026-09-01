@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/service/fastgpt-document-metadata-input.schema.json",
+  "title": "FastGPTDocumentMetadataServiceInput",
+  "description": "fastgpt.documentMetadata 服务的调用选项层入参（executeService 直接收到的 payload）。业务字段由服务内部 normalize 成 Workflow 入参（见 payload/document-metadata-extraction-input.schema.json），此层只约束调用选项形状；signal/onText/onEvent 等运行时字段属于宽松边界，不做类型断言，由 additionalProperties 放行。",
+  "type": "object",
+  "properties": {
+    "documentId": { "type": "string" },
+    "filename": { "type": "string" },
+    "target": { "type": "string" },
+    "sections": {
+      "type": "array",
+      "description": "待抽取元数据的文稿片段；sectionId 是唯一标识，缺失的项会被服务丢弃，故在此层必填。",
+      "items": {
+        "type": "object",
+        "required": ["sectionId"],
+        "properties": {
+          "sectionId": { "type": "string" },
+          "headingPath": { "type": "array", "items": { "type": "string" } },
+          "titlePath": { "type": "array", "items": { "type": "string" } },
+          "pageRange": { "type": "array", "items": { "type": "integer" }, "maxItems": 2 },
+          "text": { "type": "string" }
+        },
+        "additionalProperties": true
+      }
+    }
+  },
+  "additionalProperties": true
+}

@@ -7,6 +7,7 @@
         class="ui-select-trigger"
         type="button"
         :disabled="disabled"
+        :aria-label="ariaLabel || label || '选择选项'"
         :aria-expanded="open"
         aria-haspopup="listbox"
         @click="toggle"
@@ -38,7 +39,7 @@
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 interface Option { value: string; label: string }
-const props = withDefaults(defineProps<{ modelValue: string; options: Option[]; label?: string; disabled?: boolean; width?: number; overlay?: boolean }>(), { label: '', disabled: false, width: 240, overlay: false });
+const props = withDefaults(defineProps<{ modelValue: string; options: Option[]; label?: string; ariaLabel?: string; disabled?: boolean; width?: number; overlay?: boolean }>(), { label: '', ariaLabel: '', disabled: false, width: 240, overlay: false });
 const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
 const root = ref<HTMLElement | null>(null);
 const trigger = ref<HTMLElement | null>(null);

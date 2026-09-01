@@ -2,7 +2,6 @@
 // Controller 只协调 DOM 事件和页面 API，不直接修改业务数据。
 
 import { mountBot } from '../../bot/index';
-import { loadConfig } from '../../bot/ai-config-data';
 import type { BotRuntimeLike } from '../../types/bot';
 import type { UploadReviewPageApi } from '../../types/upload-review';
 
@@ -14,7 +13,6 @@ type ControllerWindow = Window & {
 
 export interface UploadReviewControllerOptions {
   scope?: HTMLElement | null;
-  target?: string;
 }
 
 function invokeApi(
@@ -28,7 +26,7 @@ function invokeApi(
 }
 
 export function mountUploadReviewController(
-  { scope = null, target = '' }: UploadReviewControllerOptions = {}
+  { scope = null }: UploadReviewControllerOptions = {}
 ): () => void {
   const pageWindow = window as ControllerWindow;
   const root = scope || document;
@@ -77,12 +75,8 @@ export function mountUploadReviewController(
 
   listen(query<HTMLElement>('#confirmReviewBtn'), 'click', 'confirmReviewAction');
   listen(query<HTMLElement>('#nextStepBtn'), 'click', 'nextStepAction');
-  listen(query<HTMLElement>('#metadataToggleBtn'), 'click', 'toggleMetadataReview');
-  listen(query<HTMLElement>('#metadataReviewCloseBtn'), 'click', 'closeMetadataReview');
-  listen(query<HTMLElement>('.metadata-review-backdrop'), 'click', 'closeMetadataReview');
 
   const reviewContent = query<HTMLElement>('#reviewContent');
-  const metadataReviewHost = query<HTMLElement>('#metadataReviewHost');
   const reviewSide = query<HTMLElement>('#reviewSide');
   const documentOutline = query<HTMLElement>('#documentOutline');
   const documentRemarkPanel = query<HTMLElement>('#documentRemarkPanel');
@@ -94,8 +88,6 @@ export function mountUploadReviewController(
   listen(reviewContent, 'dragleave', 'handleReviewContentDragLeave');
   listen(reviewContent, 'drop', 'handleReviewContentDrop');
   listen(reviewContent, 'blur', 'handleReviewContentBlur', true);
-  listen(metadataReviewHost, 'click', 'handleReviewContentClick');
-  listen(metadataReviewHost, 'blur', 'handleReviewContentBlur', true);
   listen(reviewSide, 'mouseenter', 'handleReviewSideMouseEnter');
   listen(reviewSide, 'mouseleave', 'handleReviewSideMouseLeave');
   listen(documentOutline, 'click', 'handleDocumentOutlineClick');
@@ -110,10 +102,9 @@ export function mountUploadReviewController(
   };
   const guideRoot = query<HTMLElement>('#guideRoot');
   if (!guideRoot) throw new Error('缺少 #guideRoot，上传审阅页机器人无法启动');
-  const targetBotConfig = target ? loadConfig().bots[target] : undefined;
-  const botAdapter = {
+  runtime = mountBot('upload-review', guideRoot, {
     actions: botActions,
-    send: (text: string, { runtime: botRuntime }: { runtime: BotRuntimeLike }) => (
+    send: (text, { runtime: botRuntime }) => (
       invokeApi(pageApi, 'sendUploadReviewBotQuestion', text, { runtime: botRuntime })
     ),
     getContext: () => {
@@ -122,10 +113,7 @@ export function mountUploadReviewController(
         ? context as Record<string, unknown>
         : {};
     }
-  };
-  runtime = targetBotConfig
-    ? mountBot('upload-review', guideRoot, botAdapter, { suggestedQuestions: targetBotConfig.suggestedQuestions })
-    : mountBot('upload-review', guideRoot, botAdapter);
+  });
   pageWindow.uploadReviewBotRuntime = runtime;
 
   return function disposeUploadReviewController(): void {

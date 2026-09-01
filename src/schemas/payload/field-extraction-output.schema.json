@@ -1,0 +1,33 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://meridian.local/schemas/payload/field-extraction-output.schema.json",
+  "title": "FieldExtractionOutput",
+  "description": "非表格字段提取结果：图片等输入按知识库字段返回结构化事实和来源证据。",
+  "type": "object",
+  "required": ["templateType", "fields"],
+  "properties": {
+    "templateType": { "const": "field_extraction_collection" },
+    "schemaVersion": { "type": "string" },
+    "source": { "type": "object", "additionalProperties": true },
+    "fields": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["tag", "values"],
+        "properties": {
+          "fieldId": { "type": "string" },
+          "tag": { "type": "string" },
+          "values": { "type": "array", "items": { "type": "string" } },
+          "annotation": { "type": "string" },
+          "confidence": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+          "requiresReview": { "type": "boolean" },
+          "reason": { "type": "string" },
+          "evidence": { "type": ["object", "null"], "additionalProperties": true }
+        },
+        "additionalProperties": true
+      }
+    },
+    "warnings": { "type": "array" }
+  },
+  "additionalProperties": true
+}

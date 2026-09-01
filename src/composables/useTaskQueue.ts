@@ -12,7 +12,8 @@ import {
   saveTaskStore,
   TARGET_TO_AGENT,
   type AgentKey,
-  type TaskKind
+  type TaskKind,
+  type TaskRow
 } from '../services/tasks/task-store';
 
 const panelOpen = ref(false);
@@ -22,11 +23,27 @@ function refresh(): void {
   revision.value += 1;
 }
 
+export interface TodoSummary {
+  upload: TaskRow[];
+  review: TaskRow[];
+  analysis: TaskRow[];
+}
+
+/** 将任务队列按平台首页的三种待办状态聚合。 */
+export function summarizeTodos(tasks: TaskRow[]): TodoSummary {
+  return {
+    upload: tasks.filter(task => task.kind === 'upload'),
+    review: tasks.filter(task => task.kind === 'review'),
+    analysis: tasks.filter(task => task.kind === 'analysis')
+  };
+}
+
 export function useTaskQueue() {
   const tasks = computed(() => {
     void revision.value; // 依赖 revision，任务变化时重算
     return deriveTasks(readTaskStore());
   });
+  const todoSummary = computed(() => summarizeTodos(tasks.value));
 
   function open(): void {
     panelOpen.value = true;
@@ -73,6 +90,7 @@ export function useTaskQueue() {
   return {
     panelOpen,
     tasks,
+    todoSummary,
     open,
     close,
     toggle,

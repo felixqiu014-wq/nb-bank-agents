@@ -51,7 +51,7 @@ vi.mock('../utils/vendor-loader', () => ({
       on: vi.fn(),
       off: vi.fn()
     });
-    window.echarts = { init: chart };
+    window.echarts = { init: chart, getInstanceByDom: () => undefined };
   })
 }));
 
@@ -103,7 +103,7 @@ describe('FinancingView 前端闭环', () => {
 
     await nextTick();
     expect(wrapper.text()).toContain('暂无可用业务数据');
-    expect(wrapper.text()).toContain('上传资料');
+    expect(wrapper.text()).toContain('待上传');
 
     await wrapper.get('.back-upload-btn').trigger('click');
     expect(wrapper.find('[data-test="upload-drawer"]').exists()).toBe(true);
@@ -112,17 +112,9 @@ describe('FinancingView 前端闭环', () => {
     await new Promise(resolve => setTimeout(resolve, 30));
     await nextTick();
 
-    expect(wrapper.text()).toContain('存量融资总额');
+    expect(wrapper.text()).toContain('业务数据');
     expect(wrapper.text()).not.toContain('暂无可用业务数据');
     expect(wrapper.find('.ledger-table tbody tr').exists()).toBe(true);
-
-    for (const key of ['nextDate', 'principal', 'interest', 'other'] as const) {
-      await wrapper.get(`.alert-mini[data-alert="${key}"]`).trigger('click');
-      await nextTick();
-      expect(wrapper.find('.financing-pivot-modal').exists()).toBe(true);
-      await wrapper.get('.financing-pivot-modal .close-btn').trigger('click');
-      await nextTick();
-    }
 
     const botConfig = agentBotOptions.buildConfig({
       id: 'financing',
@@ -257,12 +249,197 @@ describe('FinancingView 前端闭环', () => {
       context: expect.objectContaining({ source: 'financing-dashboard' })
     }), expect.any(Function), expect.any(AbortSignal));
     expect(reportReply).toHaveBeenCalledWith(expect.stringContaining('AI 修改草案已生成'));
-    expect(JSON.stringify(JSON.parse(localStorage.getItem('bon_financing_revision_v1') || '{}'))).not.toContain('AI 改写后的融资报告');
+    expect(JSON.stringify(JSON.parse(localStorage.getItem('bon_financing_revision_v3') || '{}'))).not.toContain('AI 改写后的融资报告');
 
     const adoptButton = wrapper.findAll('button').find(button => button.text().includes('采纳 AI 修改'));
     expect(adoptButton).toBeTruthy();
     await adoptButton?.trigger('click');
-    expect(localStorage.getItem('bon_financing_revision_v1')).toContain('AI 改写后的融资报告');
+    expect(localStorage.getItem('bon_financing_revision_v3')).toContain('AI 改写后的融资报告');
+
+    wrapper.unmount();
+  });
+
+  it('FN-03 台账 contenteditable 编辑 → dirty 胶囊 → 2s 自动暂存 → ✓已保存', async () => {
+    const { default: FinancingView } = await import('./FinancingView.vue');
+    const wrapper = mount(FinancingView, {
+      global: {
+        stubs: {
+          AgentRail: true,
+          UploadReviewDrawer: UploadReviewDrawerStub,
+          ToastNotice: true,
+          RouterLink: { template: '<a><slot /></a>' }
+        }
+      }
+    });
+
+    await nextTick();
+    await wrapper.get('.back-upload-btn').trigger('click');
+    await wrapper.get('[data-test="confirm-upload"]').trigger('click');
+    await new Promise(resolve => setTimeout(resolve, 30));
+    await nextTick();
+
+    // 快照胶囊 info 态：替代原 stage-pill 展示台账看板来源
+    expect(wrapper.find('.snap-capsule.is-info').exists()).toBe(true);
+    expect(wrapper.text()).toContain('台账看板');
+
+    // 编辑台账单元格（contenteditable）→ 触发 dirty
+    const editableTd = wrapper.find('.ledger-table tbody td[contenteditable="true"]');
+    expect(editableTd.exists()).toBe(true);
+    editableTd.element.textContent = '某测试银行';
+    await editableTd.trigger('focusout');
+    await nextTick();
+    expect(wrapper.find('.snap-capsule.is-dirty').exists()).toBe(true);
+    expect(wrapper.text()).toContain('未保存修改');
+
+    // 2s debounce 自动暂存 → dirty 复位 → saved 胶囊
+    await new Promise(resolve => setTimeout(resolve, 2100));
+    await nextTick();
+    expect(wrapper.find('.snap-capsule.is-saved').exists()).toBe(true);
+    expect(wrapper.text()).toContain('已保存');
+    expect(JSON.parse(localStorage.getItem('bon_financing_draft_v3') || '{}').payload).toContain('某测试银行');
+
+    wrapper.unmount();
+  });
+
+  it('横向切片按钮复原：台账 8-sheet/字段/币种/图表期间/测算参数回到面板内原位并驱动联动', async () => {
+    const { default: FinancingView } = await import('./FinancingView.vue');
+    const wrapper = mount(FinancingView, {
+      global: {
+        stubs: {
+          AgentRail: true,
+          UploadReviewDrawer: UploadReviewDrawerStub,
+          ToastNotice: true,
+          RouterLink: { template: '<a><slot /></a>' }
+        }
+      }
+    });
+
+    await nextTick();
+    await wrapper.get('.back-upload-btn').trigger('click');
+    await wrapper.get('[data-test="confirm-upload"]').trigger('click');
+    await new Promise(resolve => setTimeout(resolve, 30));
+    await nextTick();
+
+    // k1 顶部多层轨道：module + 台账子层/参数 + 图表期间 + 测算参数
+    const rail = wrapper.find('.financing-rails');
+    expect(rail.exists()).toBe(true);
+    const railTexts = () => wrapper.findAll('.financing-rails button').map(button => button.text());
+    expect(railTexts()).toContain('概览');
+    expect(railTexts()).toContain('台账');
+    expect(railTexts()).toContain('图表');
+    expect(railTexts()).not.toContain('测算');
+    expect(railTexts()).not.toContain('产品分类');
+    expect(railTexts()).not.toContain('核心字段');
+    expect(railTexts()).not.toContain('月');
+    expect(railTexts()).not.toContain('360 天');
+
+    // 先点击顶部 module「台账」，再显示 k1 的台账子层与参数层。
+    await wrapper.findAll('.financing-rails button').find(button => button.text() === '台账')!.trigger('click');
+    await nextTick();
+    const railTextsAfterLedger = railTexts();
+    expect(railTextsAfterLedger).toContain('产品分类');
+    expect(railTextsAfterLedger).toContain('核心字段');
+
+    // 字段视图由顶部 ledger-params 参数层驱动。
+    const allFields = wrapper.findAll('.financing-rails .sr-chip').find(button => button.text().includes('全部字段'));
+    expect(allFields).toBeDefined();
+    await allFields!.trigger('click');
+    await nextTick();
+
+    // 台账分类切换由顶部 ledger-sheet 子层驱动；切到产品台账后参数层变为本币/外币。
+    const ledgerButton = wrapper.findAll('.financing-rails button').find(button => button.text() === '产品分类');
+    expect(ledgerButton).toBeDefined();
+    await ledgerButton!.trigger('click');
+    await nextTick();
+    expect(wrapper.find('.product-ledger').exists()).toBe(true);
+    const local = wrapper.findAll('.financing-rails .sr-chip').find(button => button.text().includes('本币'));
+    expect(local).toBeDefined();
+
+    // 图表期间仍在顶部轨道，面板内不再有可切换 tabs；利息计算配置已隐藏。
+    expect(wrapper.findAll('.interest-chart-card .seg-mini button')).toHaveLength(0);
+    expect(wrapper.findAll('.calc-mode')).toHaveLength(0);
+    expect(wrapper.find('#fn-calculator').exists()).toBe(false);
+    // 统计大卡保留，预警小卡已下线。
+    expect(wrapper.find('.alert-strip').exists()).toBe(false);
+
+    wrapper.unmount();
+  });
+});
+
+describe('FinancingView · 只读查看模式（任务链路进入）', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    reportEditMock.stream.mockReset().mockResolvedValue('AI 改写后的融资报告');
+    unifiedAgentMock.chat.mockReset();
+    window.echarts = undefined;
+    if (!window.requestAnimationFrame) {
+      window.requestAnimationFrame = callback => window.setTimeout(callback, 0);
+    }
+  });
+
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it('mode=readonly 时隐藏全部上传与维护入口，保留查看与导出', async () => {
+    saveMergedFinancingData(fixture, 'sheet', null);
+    const { default: FinancingView } = await import('./FinancingView.vue');
+    const { routeLocationKey } = await import('vue-router');
+    const wrapper = mount(FinancingView, {
+      global: {
+        provide: {
+          [routeLocationKey as symbol]: { query: { mode: 'readonly' } }
+        },
+        stubs: {
+          AgentRail: true,
+          UploadReviewDrawer: UploadReviewDrawerStub,
+          ToastNotice: true,
+          RouterLink: { template: '<a><slot /></a>' }
+        }
+      }
+    });
+    await nextTick();
+    await new Promise(resolve => setTimeout(resolve, 30));
+    await nextTick();
+
+    // 页头「智能上传台账」隐藏
+    expect(wrapper.find('.back-upload-btn').exists()).toBe(false);
+    // 侧栏上传/生成入口全部隐藏
+    expect(wrapper.text()).not.toContain('智能上传合同');
+    expect(wrapper.text()).not.toContain('智能上传文件');
+    expect(wrapper.text()).not.toContain('智能上传报告模版');
+    expect(wrapper.text()).not.toContain('一键生成报告');
+    // 子组件维护入口隐藏（维护明细 / 更新）
+    expect(wrapper.text()).not.toContain('维护明细');
+    expect(wrapper.text()).not.toContain('智能上传 LPR');
+    // 快照回滚胶囊隐藏
+    expect(wrapper.find('.snap-capsule').exists()).toBe(false);
+    // 业务看板数据仍正常渲染（只读查看）
+    expect(wrapper.find('.ledger-table tbody tr').exists()).toBe(true);
+
+    wrapper.unmount();
+  });
+
+  it('无 mode=readonly 时保持完整功能（对照组）', async () => {
+    saveMergedFinancingData(fixture, 'sheet', null);
+    const { default: FinancingView } = await import('./FinancingView.vue');
+    const wrapper = mount(FinancingView, {
+      global: {
+        stubs: {
+          AgentRail: true,
+          UploadReviewDrawer: UploadReviewDrawerStub,
+          ToastNotice: true,
+          RouterLink: { template: '<a><slot /></a>' }
+        }
+      }
+    });
+    await nextTick();
+    await new Promise(resolve => setTimeout(resolve, 30));
+    await nextTick();
+
+    expect(wrapper.find('.back-upload-btn').exists()).toBe(true);
+    expect(wrapper.text()).toContain('一键生成报告');
+    expect(wrapper.text()).toContain('维护明细');
 
     wrapper.unmount();
   });
